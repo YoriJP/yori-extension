@@ -1,0 +1,269 @@
+import './style.css';
+import ReactDOM from 'react-dom/client';
+import { DraggableCard } from '@/components/DraggableCard';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { getSettings } from '@/lib/storage';
+import { colors, radius, shadows, zIndex } from '@/lib/design';
+
+const CONTAINER_ID = 'yori-translator-container';
+const THUMB_ID = 'yori-translator-thumb';
+const THUMB_SIZE = 24;
+const CARD_OFFSET = 8;
+
+let root: ReactDOM.Root | null = null;
+let stylesLoaded = false;
+let debounceTimer: number | undefined;
+
+function getContainer(): HTMLDivElement {
+  let container = document.getElementById(CONTAINER_ID) as HTMLDivElement;
+  if (!container) {
+    container = document.createElement('div');
+    container.id = CONTAINER_ID;
+    container.style.zIndex = String(zIndex.overlay);
+    const shadow = container.attachShadow({ mode: 'open' });
+
+    // Inject Tailwind styles
+    if (!stylesLoaded) {
+      const tailwindLink = document.createElement('link');
+      tailwindLink.rel = 'stylesheet';
+      tailwindLink.href = browser.runtime.getURL('content-scripts/content.css' as import('wxt/browser').PublicPath);
+      shadow.appendChild(tailwindLink);
+      stylesLoaded = true;
+    }
+    
+    // Add base styles for shadow DOM
+    const baseStyle = document.createElement('style');
+    baseStyle.textContent = `
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+      :host {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+    `;
+    shadow.appendChild(baseStyle);
+
+    const inner = document.createElement('div');
+    inner.id = 'yori-inner';
+    shadow.appendChild(inner);
+
+    document.body.appendChild(container);
+
+    const stopEvents = ['mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchstart', 'touchend'] as const;
+    stopEvents.forEach((eventName) => {
+      container.addEventListener(eventName, (event) => {
+        event.stopPropagation();
+      });
+    });
+  }
+  return container;
+}
+
+function getInnerContainer(): HTMLDivElement {
+  const container = getContainer();
+  // Use querySelector instead of getElementById (getElementById not available on ShadowRoot)
+  return container.shadowRoot!.querySelector('#yori-inner') as HTMLDivElement;
+}
+
+function createThumb(): HTMLDivElement {
+  const inner = getInnerContainer();
+  let thumb = inner.querySelector(`#${THUMB_ID}`) as HTMLDivElement;
+
+  if (!thumb) {
+    thumb = document.createElement('div');
+    thumb.id = THUMB_ID;
+
+    // Use inline styles for shadow DOM reliability (matching ai-translator approach)
+    thumb.style.position = 'absolute';
+    thumb.style.zIndex = String(zIndex.overlay);
+    thumb.style.background = colors.surface.light;
+    thumb.style.padding = '4px';
+    thumb.style.borderRadius = radius.sm;
+    thumb.style.boxShadow = shadows.float;
+    thumb.style.cursor = 'pointer';
+    thumb.style.userSelect = 'none';
+    thumb.style.width = `${THUMB_SIZE}px`;
+    thumb.style.height = `${THUMB_SIZE}px`;
+    thumb.style.overflow = 'hidden';
+    thumb.style.visibility = 'hidden';
+
+    // Use the extension icon image
+    const img = document.createElement('img');
+    img.src = browser.runtime.getURL('icon/16.png' as import('wxt/browser').PublicPath);
+    img.style.display = 'block';
+    img.style.width = '100%';
+    img.style.height = '100%';
+    thumb.appendChild(img);
+
+    // Prevent event propagation
+    thumb.addEventListener('mousemove', (e) => e.stopPropagation());
+
+    inner.appendChild(thumb);
+  }
+
+  attachThumbClickHandler(thumb);
+
+  return thumb;
+}
+
+// Thumb only handles click - no dragging
+function attachThumbClickHandler(thumb: HTMLDivElement) {
+  if (thumb.dataset.handlersBound === 'true') return;
+
+  thumb.addEventListener('click', (event) => {
+    const text = thumb.dataset.text ?? '';
+    if (!text) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    hideThumb();
+    const rect = thumb.getBoundingClientRect();
+    showCard(text, rect.left, rect.top);
+  });
+
+  thumb.dataset.handlersBound = 'true';
+}
+
+function showThumb(pageX: number, pageY: number, selectedText: string) {
+  const thumb = createThumb();
+
+  // Position using page coordinates (includes scroll offset)
+  const posX = pageX + CARD_OFFSET;
+  const posY = pageY + CARD_OFFSET;
+
+  thumb.style.left = `${posX}px`;
+  thumb.style.top = `${posY}px`;
+  thumb.style.visibility = 'visible';
+  thumb.style.opacity = '1';
+  thumb.dataset.text = selectedText;
+}
+
+function hideThumb() {
+  const inner = getInnerContainer();
+  const thumb = inner.querySelector(`#${THUMB_ID}`) as HTMLDivElement;
+  if (thumb) {
+    thumb.style.visibility = 'hidden';
+  }
+}
+
+function showCard(text: string, x: number, y: number) {
+  const inner = getInnerContainer();
+
+  hideCard();
+
+  const wrapper = document.createElement('div');
+  wrapper.id = 'yori-card-wrapper';
+  inner.appendChild(wrapper);
+
+  root = ReactDOM.createRoot(wrapper);
+  root.render(
+    <ErrorBoundary>
+      <DraggableCard
+        initialText={text}
+        initialX={x}
+        initialY={y}
+        onClose={hideCard}
+        onOpenSettings={() => {
+          hideCard();
+          browser.runtime.sendMessage({ type: 'open-options-page' });
+        }}
+      />
+    </ErrorBoundary>
+  );
+}
+
+function hideCard() {
+  if (root) {
+    root.unmount();
+    root = null;
+  }
+
+  const inner = getInnerContainer();
+  const wrapper = inner.querySelector('#yori-card-wrapper');
+  if (wrapper) {
+    wrapper.remove();
+  }
+}
+
+async function handleSelection(e: MouseEvent) {
+  const settings = await getSettings();
+
+  if (!settings.showIconOnSelection) return;
+
+  if (debounceTimer) window.clearTimeout(debounceTimer);
+
+  debounceTimer = window.setTimeout(async () => {
+    const selection = window.getSelection();
+    
+    if (!selection || selection.isCollapsed) return;
+
+    const selectedText = selection.toString().trim();
+
+    if (selectedText.length > 0) {
+      // Always show icon first when text is selected
+      // autoTranslate controls whether translation starts automatically when card opens
+      showThumb(e.pageX, e.pageY, selectedText);
+    }
+  }, 300);
+}
+
+function handleMouseDown(e: MouseEvent) {
+  const container = document.getElementById(CONTAINER_ID);
+  if (!container) return;
+
+  const path = e.composedPath();
+  const isInsideContainer = path.some((el) => el === container);
+
+  if (!isInsideContainer) {
+    hideThumb();
+    hideCard();
+  }
+}
+
+browser.runtime.onMessage.addListener((message) => {
+  if (message.type === 'translate-selection') {
+    const selection = window.getSelection();
+    const selectedText = selection?.toString().trim() || '';
+
+    if (selectedText) {
+      let x = 100;
+      let y = 100;
+      
+      try {
+        const range = selection?.getRangeAt(0);
+        const rect = range?.getBoundingClientRect();
+        // Only use rect if it has valid dimensions (not collapsed/empty)
+        if (rect && (rect.width > 0 || rect.height > 0)) {
+          x = rect.left + rect.width / 2;
+          y = rect.bottom + 8;
+        } else {
+          // Fallback: center of viewport
+          x = window.innerWidth / 2 - 240;
+          y = window.innerHeight / 3;
+        }
+      } catch {
+        // Selection might be invalid, use center fallback
+        x = window.innerWidth / 2 - 240;
+        y = window.innerHeight / 3;
+      }
+      
+      showCard(selectedText, x, y);
+    }
+  }
+});
+
+export default defineContentScript({
+  matches: ['<all_urls>'],
+  cssInjectionMode: 'ui',
+
+  main() {
+    document.addEventListener('mouseup', handleSelection);
+    document.addEventListener('mousedown', handleMouseDown);
+
+    window.addEventListener('beforeunload', () => {
+      document.removeEventListener('mouseup', handleSelection);
+      document.removeEventListener('mousedown', handleMouseDown);
+    });
+  },
+});

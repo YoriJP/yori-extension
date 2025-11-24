@@ -1,0 +1,23 @@
+## Unified "Frosted Titanium" Layout
+
++-------------------------------------------------------+
+|  [ Icon ] Yori Translator             [ Settings ] [X]|  <-- Header (Glassy, Sticky)
++-------------------------------------------------------+
+|                                                       |
+|   [ English v ]   <->   [ Japanese v ]                |  <-- Language Bar (Minimal, No background)
+|                                                       |
++-------------------------------------------------------+
+|                                                       |
+|  Input Text...                                        |  <-- Input Area (Large, airy, no border)
+|  (Auto-expanding textarea)                            |
+|                                                       |
+|  [Translate Button] (Floating bottom-right or inline) |
+|                                                       |
++ - - - - - - - - - - - - - - - - - - - - - - - - - - - +  <-- Subtle Separator (Linear style)
+|                                                       |
+|  Result Text...                                       |  <-- Result Area (Appears smoothly)
+|  (Selectable, copyable)                               |
+|                                                       |
+|  [Copy] [Speak]                                       |  <-- Action Row (Subtle icons)
+|                                                       |
++-------------------------------------------------------+
