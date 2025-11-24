@@ -71,7 +71,7 @@ export const defaultSettings: Settings = {
   ttsVolume: 100,
   theme: 'system',
   fontSize: 14,
-  autoTranslate: false,
+  autoTranslate: true,
   showIconOnSelection: true,
   thinkingLevel: 'default',
 };

@@ -16,26 +16,24 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={disabled || isLoading}
         className={cn(
           'inline-flex items-center justify-center rounded-lg font-medium transition-colors duration-150',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900',
+          'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
           'disabled:pointer-events-none disabled:opacity-50',
 
-          // Variants
           variant === 'primary' &&
-            'bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 active:bg-indigo-800 dark:bg-indigo-500 dark:hover:bg-indigo-400',
+            'bg-primary text-primary-foreground shadow hover:bg-primary/90',
           variant === 'secondary' &&
-            'bg-zinc-100 text-zinc-900 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700',
+            'bg-muted text-muted-foreground hover:bg-muted/80',
           variant === 'ghost' &&
-            'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100',
+            'hover:bg-muted hover:text-muted-foreground',
           variant === 'outline' &&
-            'border border-zinc-200 bg-transparent text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800',
+            'border border-input bg-transparent shadow-sm hover:bg-muted hover:text-muted-foreground',
           variant === 'destructive' &&
-            'bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-500',
+            'bg-destructive text-destructive-foreground hover:bg-destructive/90',
 
-          // Sizes
           size === 'sm' && 'h-8 px-3 text-xs',
           size === 'md' && 'h-9 px-4 text-sm',
-          size === 'lg' && 'h-10 px-6 text-base',
-          size === 'icon' && 'h-9 w-9 p-0',
+          size === 'lg' && 'h-10 px-8',
+          size === 'icon' && 'h-9 w-9',
 
           className
         )}

@@ -5,7 +5,7 @@
 
 export const colors = {
   surface: {
-    light: '#ffffff',
+    light: 'oklch(1 0 none)',
   },
 } as const;
 
@@ -14,7 +14,7 @@ export const radius = {
 } as const;
 
 export const shadows = {
-  float: '0 4px 12px rgb(0 0 0 / 0.15)',
+  float: '0 4px 12px oklch(0 0 none / 0.15)',
 } as const;
 
 export const zIndex = {

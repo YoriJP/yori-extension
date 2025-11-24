@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { ArrowRightLeft, Copy, Check, X, Settings, Volume2, Square, Sparkles, Languages } from 'lucide-react';
-import { Button, Select, Textarea } from './ui';
+import { Copy, Check, X, Settings, Volume2, Square, ArrowRightLeft, Sparkles, Languages } from 'lucide-react';
+import { Button, Textarea } from './ui';
 import { useTranslate, useSettings, useTTS } from '@/hooks';
 import { getLanguageOptions, detectLanguage, isRTL } from '@/lib/lang';
 import { cn } from '@/lib/utils';
@@ -44,10 +44,24 @@ export function TranslatorCard({
   const [copied, setCopied] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [speakingTarget, setSpeakingTarget] = useState<'input' | 'output' | null>(null);
+  const hasCheckedInitialSettings = useRef(false);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const languageOptions = getLanguageOptions();
   const { isSpeaking, speak, stop } = useTTS();
+
+  useEffect(() => {
+    if (settingsLoading || hasCheckedInitialSettings.current) return;
+    
+    const hasKey = 
+      (settings.provider === 'google' && settings.googleApiKey) ||
+      (settings.provider === 'openai' && settings.openaiApiKey);
+    
+    if (!hasKey) {
+      setShowSettings(true);
+    }
+    hasCheckedInitialSettings.current = true;
+  }, [settingsLoading, settings.provider, settings.googleApiKey, settings.openaiApiKey]);
 
   const handleSpeak = useCallback(
     (text: string, lang: LangCode, target: 'input' | 'output') => {
@@ -73,15 +87,12 @@ export function TranslatorCard({
     }
   }, [settings.defaultTargetLanguage]);
 
-  // Sync source language with user's primary language when no text is provided
   useEffect(() => {
     if (!initialText && settings.primaryLanguage) {
       setSourceLang(settings.primaryLanguage);
     }
   }, [settings.primaryLanguage, initialText]);
 
-  // Auto-translate when initialText is provided (e.g., from content script selection)
-  // Wait for settings to load so we use the correct target language
   useEffect(() => {
     if (!initialText || settingsLoading) return;
 
@@ -91,15 +102,16 @@ export function TranslatorCard({
 
     let target = settings.defaultTargetLanguage || 'en';
     if (detected === target) {
-      // Swap to a sensible fallback based on user's primary language
       target = settings.primaryLanguage === detected
         ? (detected === 'en' ? 'ja' : 'en')
         : settings.primaryLanguage;
     }
     setTargetLang(target);
 
-    doTranslate(initialText, 'translate', detected, target);
-  }, [initialText, settingsLoading]);
+    if (settings.autoTranslate) {
+      doTranslate(initialText, 'translate', detected, target);
+    }
+  }, [initialText, settingsLoading, settings.autoTranslate]);
 
   useEffect(() => {
     if (detectedSourceLang) setSourceLang(detectedSourceLang);
@@ -145,88 +157,53 @@ export function TranslatorCard({
     (settings.provider === 'openai' && settings.openaiApiKey);
 
   const handleOpenSettings = onOpenSettings || (() => setShowSettings(true));
-  const useExternalSettings = !!onOpenSettings;
+
+  const LanguagePill = ({ 
+    value, 
+    onChange 
+  }: { 
+    value: LangCode, 
+    onChange: (v: LangCode) => void 
+  }) => (
+    <div className="relative group min-w-[100px]">
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value as LangCode)}
+        className="w-full appearance-none bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs font-medium py-2.5 pl-3 pr-8 rounded-lg transition-colors cursor-pointer focus:outline-none focus:ring-1 focus:ring-zinc-600"
+      >
+        {languageOptions.map(opt => (
+          <option key={opt.value} value={opt.value}>{opt.label}</option>
+        ))}
+      </select>
+      <div className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400">
+         <svg width="10" height="6" viewBox="0 0 10 6" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M2.5 2L5 4.5L7.5 2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+         </svg>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="font-sans w-full max-w-lg bg-white dark:bg-zinc-900 flex flex-col h-full">
-      {!hasApiKey && useExternalSettings ? (
-        <div className="flex flex-col items-center justify-center p-8 text-center min-h-[280px] bg-white dark:bg-zinc-900">
-          <div className="w-14 h-14 bg-zinc-100 dark:bg-zinc-800 rounded-lg flex items-center justify-center mb-5">
-            <Settings className="h-7 w-7 text-zinc-400" />
+    <div className="font-sans w-full h-full flex flex-col bg-zinc-900 text-zinc-100 overflow-hidden">
+      {!hasApiKey && onOpenSettings ? (
+        <div className="flex flex-col items-center justify-center p-8 text-center min-h-[280px]">
+           <div className="w-12 h-12 bg-zinc-800 rounded-xl flex items-center justify-center mb-4">
+            <Settings className="h-5 w-5 text-zinc-400" />
           </div>
-          <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 mb-2">
-            Setup Required
-          </h3>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-5 max-w-[220px]">
-            Configure your API key to start translating.
-          </p>
-          <Button onClick={onOpenSettings}>Open Settings</Button>
+          <h3 className="text-sm font-medium text-zinc-200 mb-1">Setup Required</h3>
+          <p className="text-xs text-zinc-500 mb-4">Add your API key to start.</p>
+          <Button onClick={onOpenSettings} size="sm" variant="secondary">Settings</Button>
         </div>
-      ) : showSettings || !hasApiKey ? (
-        <InlineSettings onBack={() => setShowSettings(false)} showBackButton={!!hasApiKey} />
+      ) : showSettings ? (
+        <InlineSettings 
+          onBack={() => setShowSettings(false)} 
+          showBackButton={true}
+          onStart={() => setShowSettings(false)}
+        />
       ) : (
         <>
-          {/* Header */}
-          <div className="bg-zinc-50 dark:bg-zinc-900 p-3 border-b border-zinc-200 dark:border-zinc-800 space-y-3 sticky top-0 z-10">
-            <div className="flex items-center gap-2">
-              {/* Language Controls */}
-              <div className="flex-1 flex items-center gap-2">
-                <Select
-                  aria-label="Source language"
-                  className="flex-1 min-w-0 h-9"
-                  options={languageOptions}
-                  value={sourceLang}
-                  onChange={(v) => setSourceLang(v as LangCode)}
-                />
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={handleSwapLanguages}
-                  className="h-9 w-9 shrink-0 rounded-lg text-zinc-500 hover:text-indigo-600 dark:text-zinc-400 dark:hover:text-indigo-400"
-                  title="Swap languages"
-                  aria-label="Swap languages"
-                >
-                  <ArrowRightLeft className="h-4 w-4" />
-                </Button>
-                <Select
-                  aria-label="Target language"
-                  className="flex-1 min-w-0 h-9"
-                  options={languageOptions}
-                  value={targetLang}
-                  onChange={(v) => setTargetLang(v as LangCode)}
-                  disabled={mode === 'polish'}
-                />
-              </div>
-
-              {/* Right Actions */}
-              <div className="flex items-center gap-1">
-                {showSettingsIcon && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={handleOpenSettings}
-                    className="h-9 w-9 rounded-lg text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-                    aria-label="Open settings"
-                  >
-                    <Settings className="h-4 w-4" />
-                  </Button>
-                )}
-                {showCloseButton && onClose && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={onClose}
-                    className="h-9 w-9 rounded-lg text-zinc-500 hover:text-red-600 dark:text-zinc-400 dark:hover:text-red-400"
-                    aria-label="Close"
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            {/* Mode Selector */}
-            <div className="flex p-1 bg-zinc-100 dark:bg-zinc-800 rounded-lg">
+          <div className="flex items-center justify-between px-5 py-3 z-20 bg-zinc-900">
+            <div className="flex items-center gap-1 bg-zinc-800 p-1 rounded-lg">
               {[
                 { id: 'translate', label: 'Translate', icon: Languages },
                 { id: 'polish', label: 'Polish', icon: Sparkles },
@@ -234,144 +211,148 @@ export function TranslatorCard({
                 <button
                   key={m.id}
                   onClick={() => setMode(m.id as TranslateMode)}
-                  aria-pressed={mode === m.id}
                   className={cn(
-                    'flex-1 flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                    "flex items-center gap-2 px-3 py-1.5 rounded-md text-[12px] font-medium transition-all",
                     mode === m.id
-                      ? 'bg-white dark:bg-zinc-700 shadow-sm text-zinc-900 dark:text-zinc-100'
-                      : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
+                      ? "bg-zinc-700 text-white shadow-sm"
+                      : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800"
                   )}
                 >
-                  <m.icon className={cn("w-4 h-4", mode === m.id ? "text-indigo-500" : "opacity-50")} />
+                  <m.icon className={cn("w-3.5 h-3.5", mode === m.id ? "text-blue-400" : "opacity-70")} />
                   {m.label}
                 </button>
               ))}
             </div>
+
+            <div className="flex items-center gap-1">
+               {showSettingsIcon && (
+                <button 
+                  onClick={handleOpenSettings}
+                  className="p-2 text-zinc-500 hover:text-zinc-200 rounded-lg hover:bg-zinc-800 transition-colors"
+                >
+                  <Settings className="w-4 h-4" />
+                </button>
+              )}
+              {showCloseButton && onClose && (
+                <button 
+                  onClick={onClose}
+                  className="p-2 text-zinc-500 hover:text-red-400 rounded-lg hover:bg-zinc-800 transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
           </div>
 
-          {/* Content Area */}
-          <div className="flex-1 flex flex-col relative overflow-y-auto">
-            <div className="p-4 space-y-4">
-              {/* Input Section */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between px-1">
-                  <span className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                    Input
-                  </span>
-                  <div className="flex items-center gap-2">
-                    {inputText.trim() && settings.ttsEnabled && (
-                      <button
+          <div className="px-5 py-3 bg-zinc-900">
+             <div className="flex items-center gap-2">
+               <LanguagePill value={sourceLang} onChange={setSourceLang} />
+               
+               <button 
+                  onClick={handleSwapLanguages}
+                  className="p-2 rounded-full text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 transition-colors shrink-0"
+                  title="Swap Languages"
+                >
+                   <ArrowRightLeft className="w-3.5 h-3.5" />
+                </button>
+
+                <LanguagePill value={targetLang} onChange={setTargetLang} />
+              </div>
+          </div>
+
+          <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-zinc-700 scrollbar-track-transparent">
+            <div className="px-5 pb-5 space-y-4 pt-4">
+              <div className="group relative min-h-[140px] bg-zinc-800 rounded-xl transition-colors p-4 flex flex-col shadow-sm">
+                 <Textarea
+                  ref={inputRef}
+                  value={inputText}
+                  onChange={(e) => setInputText(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder={mode === 'translate' ? "Enter text to translate..." : "Paste text to polish..."}
+                  className="flex-1 w-full resize-none bg-transparent border-none p-0 text-[15px] leading-relaxed placeholder:text-zinc-500 focus:ring-0 text-white selection:bg-blue-500/30 scrollbar-none"
+                  spellCheck={false}
+                  autoFocus
+                />
+                
+                <div className="flex items-center justify-end gap-2 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    {inputText && settings.ttsEnabled && (
+                       <button
                         onClick={() => handleSpeak(inputText, sourceLang, 'input')}
-                        className="text-zinc-400 hover:text-indigo-500 transition-colors"
-                        title="Listen"
+                        className={cn("p-1.5 rounded-md hover:bg-zinc-700 transition-colors", speakingTarget === 'input' ? "text-blue-400" : "text-zinc-500 hover:text-zinc-300")}
                       >
-                        {speakingTarget === 'input' ? (
-                          <Square className="h-3.5 w-3.5 fill-current" />
-                        ) : (
-                          <Volume2 className="h-3.5 w-3.5" />
-                        )}
+                        {speakingTarget === 'input' ? <Square className="w-3.5 h-3.5 fill-current" /> : <Volume2 className="w-3.5 h-3.5" />}
                       </button>
                     )}
-                    <span className="text-[10px] text-zinc-400 tabular-nums">
-                      {inputText.length > 0 && `${inputText.length}`}
-                    </span>
-                  </div>
-                </div>
-                
-                <div className="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm focus-within:ring-2 focus-within:ring-indigo-500/20 focus-within:border-indigo-500/50 transition-all">
-                  <Textarea
-                    ref={inputRef}
-                    value={inputText}
-                    onChange={(e) => setInputText(e.target.value)}
-                    onKeyDown={handleKeyDown}
-                    placeholder={
-                      mode === 'translate' ? 'Enter text to translate...' : 'Paste text to improve...'
-                    }
-                    className={cn(
-                      'w-full min-h-[100px] text-base leading-relaxed resize-none bg-transparent p-3 focus:ring-0 focus:border-transparent',
-                      isRTL(sourceLang) && 'text-right'
+                    {inputText.length > 0 && (
+                       <button 
+                        onClick={() => { setInputText(''); clear(); }} 
+                        className="px-2 py-1 text-[10px] font-medium text-zinc-500 hover:text-zinc-300 hover:bg-zinc-700 rounded transition-colors"
+                      >
+                        Clear
+                      </button>
                     )}
-                    dir={isRTL(sourceLang) ? 'rtl' : 'ltr'}
-                    autoFocus
-                  />
-                  <div className="flex justify-end px-2 py-2 border-t border-zinc-50 dark:border-zinc-800">
-                    <Button
-                      onClick={handleTranslate}
-                      disabled={isLoading || !inputText.trim()}
-                      isLoading={isLoading}
-                      size="sm"
-                      className="min-w-[80px]"
-                    >
-                      {mode === 'translate' ? 'Translate' : 'Polish'}
-                    </Button>
-                  </div>
                 </div>
               </div>
 
-              {/* Result Section */}
-              {(result || isLoading || error) && (
-                <div className="space-y-2 animate-in fade-in slide-in-from-bottom-2 duration-200">
-                  <div className="flex items-center justify-between px-1">
-                    <span className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                      Result
-                    </span>
-                    <div className="flex items-center gap-2">
-                      {result && settings.ttsEnabled && (
-                        <button
-                          onClick={() => handleSpeak(result, targetLang, 'output')}
-                          className="text-zinc-400 hover:text-indigo-500 transition-colors"
-                          title="Listen"
-                        >
-                          {speakingTarget === 'output' ? (
-                            <Square className="h-3.5 w-3.5 fill-current" />
-                          ) : (
-                            <Volume2 className="h-3.5 w-3.5" />
-                          )}
-                        </button>
-                      )}
-                      <button
-                        onClick={handleCopy}
-                        disabled={!result}
-                        className="text-zinc-400 hover:text-indigo-500 transition-colors"
-                        title="Copy"
-                      >
-                        {copied ? (
-                          <Check className="h-3.5 w-3.5 text-emerald-500" />
-                        ) : (
-                          <Copy className="h-3.5 w-3.5" />
-                        )}
-                      </button>
-                    </div>
-                  </div>
+              <Button 
+                onClick={handleTranslate}
+                disabled={isLoading || !inputText.trim()}
+                className="w-full h-11 bg-white hover:bg-zinc-200 text-black border-none font-semibold text-sm rounded-xl shadow-lg shadow-white/5 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              >
+                {isLoading ? (
+                  <span className="flex items-center gap-2">
+                    <span className="w-4 h-4 border-2 border-zinc-300 border-t-black rounded-full animate-spin" />
+                    Processing...
+                  </span>
+                ) : (
+                  <span>
+                     {mode === 'polish' ? 'Polish' : 'Translate'}
+                  </span>
+                )}
+              </Button>
 
-                  <div
-                    className={cn(
-                      'min-h-[80px] text-base leading-relaxed whitespace-pre-wrap rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 p-4 shadow-sm',
-                      error ? 'text-red-500' : 'text-zinc-800 dark:text-zinc-200',
-                      isRTL(targetLang) && 'text-right'
-                    )}
-                    dir={isRTL(targetLang) ? 'rtl' : 'ltr'}
-                  >
-                    {error ? (
-                      <span className="flex items-center gap-2 text-sm">
-                        <X className="w-4 h-4" />
-                        {error.message}
-                      </span>
-                    ) : result ? (
-                      result
-                    ) : (
-                      <span className={cn('text-sm text-zinc-400 flex items-center gap-2', isLoading && 'animate-pulse')}>
-                        {mode === 'polish' ? (
-                          <Sparkles className="w-4 h-4" />
+              {(result || error) && (
+                <div className="animate-in fade-in slide-in-from-top-2 duration-200">
+                  <div className="bg-zinc-800 rounded-xl p-4 relative overflow-hidden shadow-sm max-h-[300px] flex flex-col">
+                    
+                    <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-zinc-700 scrollbar-track-transparent">
+                        {error ? (
+                          <div className="text-red-400 text-sm flex items-center gap-2 py-2">
+                             <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
+                             {error.message}
+                          </div>
                         ) : (
-                          <Languages className="w-4 h-4" />
+                          <div className={cn(
+                            "text-[15px] leading-relaxed text-zinc-100 whitespace-pre-wrap",
+                            isRTL(targetLang) && "text-right"
+                          )} dir={isRTL(targetLang) ? 'rtl' : 'ltr'}>
+                             {result}
+                          </div>
+                         )}
+                      </div>
+
+                      <div className="flex items-center justify-end gap-2 mt-3 pt-3 border-t border-zinc-700/50 shrink-0">
+                         {settings.ttsEnabled && (
+                           <button
+                            onClick={() => handleSpeak(result, targetLang, 'output')}
+                            className={cn("p-1.5 rounded-md hover:bg-zinc-700 transition-colors", speakingTarget === 'output' ? "text-blue-400" : "text-zinc-500 hover:text-zinc-300")}
+                            title="Listen"
+                          >
+                            {speakingTarget === 'output' ? <Square className="w-3.5 h-3.5 fill-current" /> : <Volume2 className="w-3.5 h-3.5" />}
+                          </button>
                         )}
-                        {mode === 'polish' ? 'Polishing...' : 'Translating...'}
-                      </span>
-                    )}
+                        <button
+                          onClick={handleCopy}
+                          className="flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-zinc-500 hover:text-zinc-200 hover:bg-zinc-700 rounded-md transition-colors"
+                        >
+                          {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                          {copied ? 'Copied' : 'Copy'}
+                        </button>
+                     </div>
                   </div>
                 </div>
               )}
+
             </div>
           </div>
         </>

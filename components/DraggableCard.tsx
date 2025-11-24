@@ -119,6 +119,7 @@ export function DraggableCard({
     };
 
     dragHandle.addEventListener('pointerdown', handlePointerDown);
+
     return () => {
       dragHandle.removeEventListener('pointerdown', handlePointerDown);
       dragHandle.removeEventListener('pointermove', handlePointerMove);
@@ -126,14 +127,10 @@ export function DraggableCard({
     };
   }, [updatePosition]);
 
-  const handleSettings = () => {
-    onOpenSettings?.();
-  };
-
   return (
     <div
       ref={wrapperRef}
-      className="fixed z-[2147483647] shadow-lg rounded-lg overflow-hidden border border-zinc-200 dark:border-zinc-700"
+      className="fixed z-2147483647 shadow-2xl rounded-xl overflow-hidden border border-zinc-800 bg-zinc-900"
       style={{
         left: `${position.x}px`,
         top: `${position.y}px`,
@@ -142,22 +139,22 @@ export function DraggableCard({
     >
       <div
         ref={dragHandleRef}
-        className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 cursor-move select-none"
+        className="flex items-center justify-between gap-3 px-4 py-3 bg-zinc-900 cursor-move select-none"
       >
-        <div className="flex items-center gap-2 text-zinc-700 dark:text-zinc-200">
-          <Languages className="w-4 h-4 text-indigo-500 dark:text-indigo-400" />
-          <span className="text-sm font-semibold">Yori Translator</span>
+        <div className="flex items-center gap-2 text-zinc-200">
+          <Languages className="w-4 h-4 text-blue-400" />
+          <span className="text-sm font-semibold tracking-tight">Yori Translator</span>
         </div>
         <div className="flex items-center gap-1" data-disable-drag>
           {onOpenSettings && (
             <Button
               variant="ghost"
               size="icon"
-              onClick={handleSettings}
-              className="h-8 w-8 rounded-lg text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+              onClick={onOpenSettings}
+              className="h-7 w-7 rounded-md text-zinc-400 hover:text-white hover:bg-zinc-800"
               aria-label="Open settings"
             >
-              <Settings className="h-4 w-4" />
+              <Settings className="h-3.5 w-3.5" />
             </Button>
           )}
           {onClose && (
@@ -165,10 +162,10 @@ export function DraggableCard({
               variant="ghost"
               size="icon"
               onClick={onClose}
-              className="h-8 w-8 rounded-lg text-zinc-500 hover:text-red-600 dark:text-zinc-400 dark:hover:text-red-400"
+              className="h-7 w-7 rounded-md text-zinc-400 hover:text-red-400 hover:bg-zinc-800"
               aria-label="Close"
             >
-              <X className="h-4 w-4" />
+              <X className="h-3.5 w-3.5" />
             </Button>
           )}
         </div>
@@ -178,7 +175,7 @@ export function DraggableCard({
         onClose={onClose}
         onOpenSettings={onOpenSettings}
         showCloseButton={false}
-        showSettingsIcon={!onOpenSettings}
+        showSettingsIcon={false}
       />
     </div>
   );

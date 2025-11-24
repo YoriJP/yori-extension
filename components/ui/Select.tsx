@@ -22,12 +22,10 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           value={value}
           onChange={(e) => onChange?.(e.target.value)}
           className={cn(
-            'h-9 w-full appearance-none rounded-lg border border-zinc-200 bg-white pl-3 pr-9 text-sm leading-tight transition-colors',
-            'placeholder:text-zinc-400',
-            'focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent',
+            'h-9 w-full appearance-none rounded-lg border border-input bg-transparent pl-3 pr-9 text-sm shadow-sm transition-colors',
+            'placeholder:text-muted-foreground',
+            'focus:outline-none focus:ring-1 focus:ring-ring',
             'disabled:cursor-not-allowed disabled:opacity-50',
-            'dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100',
-            'hover:border-zinc-300 dark:hover:border-zinc-600',
             className
           )}
           {...props}
@@ -44,7 +42,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           ))}
         </select>
         <div className="pointer-events-none absolute inset-y-0 right-2 flex items-center">
-          <ChevronDown className="h-4 w-4 text-zinc-400" />
+          <ChevronDown className="h-4 w-4 text-muted-foreground opacity-50" />
         </div>
       </div>
     );
