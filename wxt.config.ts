@@ -1,5 +1,38 @@
 import { defineConfig } from 'wxt';
 import tailwindcss from '@tailwindcss/vite';
+import type { Plugin } from 'vite';
+
+/**
+ * Custom Vite plugin to convert rem units to px.
+ * This ensures consistent sizing in Shadow DOM regardless of the host page's root font-size.
+ * Uses generateBundle hook to transform final CSS output after Tailwind processing.
+ */
+function remToPx(): Plugin {
+  return {
+    name: 'rem-to-px',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      for (const fileName of Object.keys(bundle)) {
+        const chunk = bundle[fileName];
+        
+        // Only process CSS files
+        if (fileName.endsWith('.css') && chunk.type === 'asset') {
+          const asset = chunk as { type: 'asset'; source: string | Uint8Array };
+          if (typeof asset.source === 'string') {
+            // Replace rem with px (1rem = 16px base)
+            asset.source = asset.source.replace(
+              /(-?\d*\.?\d+)rem/g,
+              (_match: string, value: string) => {
+                const px = parseFloat(value) * 16;
+                return `${px}px`;
+              }
+            );
+          }
+        }
+      }
+    },
+  };
+}
 
 // See https://wxt.dev/api/config.html
 export default defineConfig({
@@ -26,6 +59,6 @@ export default defineConfig({
     ],
   },
   vite: () => ({
-    plugins: [tailwindcss()],
+    plugins: [tailwindcss(), remToPx()],
   }),
 });
