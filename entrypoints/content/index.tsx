@@ -12,7 +12,6 @@ const CARD_OFFSET = 8;
 
 let root: ReactDOM.Root | null = null;
 let stylesLoaded = false;
-let debounceTimer: number | undefined;
 
 function getContainer(): HTMLDivElement {
   let container = document.getElementById(CONTAINER_ID) as HTMLDivElement;
@@ -187,25 +186,16 @@ function hideCard() {
 }
 
 async function handleSelection(e: MouseEvent) {
-  const settings = await getSettings();
+  const selection = window.getSelection();
+  if (!selection || selection.isCollapsed) return;
 
+  const selectedText = selection.toString().trim();
+  if (selectedText.length === 0) return;
+
+  const settings = await getSettings();
   if (!settings.showIconOnSelection) return;
 
-  if (debounceTimer) window.clearTimeout(debounceTimer);
-
-  debounceTimer = window.setTimeout(async () => {
-    const selection = window.getSelection();
-    
-    if (!selection || selection.isCollapsed) return;
-
-    const selectedText = selection.toString().trim();
-
-    if (selectedText.length > 0) {
-      // Always show icon first when text is selected
-      // autoTranslate controls whether translation starts automatically when card opens
-      showThumb(e.pageX, e.pageY, selectedText);
-    }
-  }, 300);
+  showThumb(e.pageX, e.pageY, selectedText);
 }
 
 function handleMouseDown(e: MouseEvent) {

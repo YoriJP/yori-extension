@@ -31,7 +31,7 @@ export function DraggableCard({
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
     const width = 480;
-    const height = 450;
+    const height = 726;
 
     let posX = initialX;
     let posY = initialY;
