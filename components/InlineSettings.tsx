@@ -10,7 +10,7 @@ import {
   getThinkingConfig,
   refreshModelCache,
 } from '@/lib/ai';
-import type { LangCode, Provider, ThinkingLevel } from '@/lib/types';
+import type { LangCode, Provider, ThinkingLevel, ResponseStyle, TranslationFormality } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 interface InlineSettingsProps {
@@ -22,6 +22,18 @@ interface InlineSettingsProps {
 const providerOptions = [
   { value: 'google', label: 'Google AI' },
   { value: 'openai', label: 'OpenAI' },
+];
+
+const responseStyleOptions = [
+  { value: 'educational', label: 'Educational' },
+  { value: 'simple', label: 'Simple' },
+];
+
+const formalityOptions = [
+  { value: 'auto', label: 'Match original' },
+  { value: 'casual', label: 'Casual' },
+  { value: 'neutral', label: 'Neutral' },
+  { value: 'formal', label: 'Formal' },
 ];
 
 export function InlineSettings({ onBack, showBackButton = true, onStart }: InlineSettingsProps) {
@@ -293,6 +305,27 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
                     options={languageOptions}
                     value={settings.defaultTargetLanguage}
                     onChange={(v) => updateSetting('defaultTargetLanguage', v as LangCode)}
+                    className="bg-zinc-900/50 border-none text-zinc-100 focus:ring-zinc-600"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-1.5 pt-2 border-t border-zinc-700/50">
+                <div className="flex flex-col gap-2">
+                  <label className="text-xs font-medium text-zinc-400 ml-1">Response Style</label>
+                  <Select
+                    options={responseStyleOptions}
+                    value={settings.responseStyle}
+                    onChange={(v) => updateSetting('responseStyle', v as ResponseStyle)}
+                    className="bg-zinc-900/50 border-none text-zinc-100 focus:ring-zinc-600"
+                  />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <label className="text-xs font-medium text-zinc-400 ml-1">Formality</label>
+                  <Select
+                    options={formalityOptions}
+                    value={settings.translationFormality}
+                    onChange={(v) => updateSetting('translationFormality', v as TranslationFormality)}
                     className="bg-zinc-900/50 border-none text-zinc-100 focus:ring-zinc-600"
                   />
                 </div>

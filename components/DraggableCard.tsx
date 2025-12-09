@@ -1,17 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { TranslatorCard } from './TranslatorCard';
 import { Button } from './ui';
-import { Settings, X, Languages } from 'lucide-react';
+import { Settings, X } from 'lucide-react';
+
+const iconUrl = browser.runtime.getURL('/icon/32.png');
 
 interface DraggableCardProps {
   initialText?: string;
   initialX: number;
   initialY: number;
+  initialMode?: 'translate' | 'polish' | 'summarize';
+  autoStartSummarize?: boolean;
   onClose?: () => void;
   onOpenSettings?: () => void;
 }
 
 const EDGE_PADDING = 12;
+const CARD_WIDTH = 480;
+const CARD_MAX_HEIGHT = 600;
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
@@ -19,6 +25,8 @@ export function DraggableCard({
   initialText = '',
   initialX,
   initialY,
+  initialMode,
+  autoStartSummarize,
   onClose,
   onOpenSettings,
 }: DraggableCardProps) {
@@ -30,17 +38,17 @@ export function DraggableCard({
   const computeInitialPosition = useCallback(() => {
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
-    const width = 480;
-    const height = 726;
 
     let posX = initialX;
     let posY = initialY;
 
-    if (posX + width > viewportWidth - EDGE_PADDING) {
-      posX = Math.max(EDGE_PADDING, viewportWidth - width - EDGE_PADDING);
+    // Ensure card doesn't overflow right edge
+    if (posX + CARD_WIDTH > viewportWidth - EDGE_PADDING) {
+      posX = Math.max(EDGE_PADDING, viewportWidth - CARD_WIDTH - EDGE_PADDING);
     }
-    if (posY + height > viewportHeight - EDGE_PADDING) {
-      posY = Math.max(EDGE_PADDING, viewportHeight - height - EDGE_PADDING);
+    // Ensure card doesn't overflow bottom edge (using max height)
+    if (posY + CARD_MAX_HEIGHT > viewportHeight - EDGE_PADDING) {
+      posY = Math.max(EDGE_PADDING, viewportHeight - CARD_MAX_HEIGHT - EDGE_PADDING);
     }
 
     return { x: posX, y: posY };
@@ -130,28 +138,29 @@ export function DraggableCard({
   return (
     <div
       ref={wrapperRef}
-      className="fixed z-2147483647 shadow-2xl rounded-xl overflow-hidden border border-zinc-800 bg-zinc-900"
+      className="fixed z-2147483647 shadow-2xl rounded-2xl overflow-hidden border border-zinc-800/50 bg-zinc-900 flex flex-col ring-1 ring-white/5"
       style={{
         left: `${position.x}px`,
         top: `${position.y}px`,
-        width: 480,
+        width: CARD_WIDTH,
+        maxHeight: CARD_MAX_HEIGHT,
       }}
     >
       <div
         ref={dragHandleRef}
-        className="flex items-center justify-between gap-3 px-4 py-3 bg-zinc-900 cursor-move select-none"
+        className="flex items-center justify-between gap-3 px-3 pl-4 h-11 border-b border-white/5 bg-zinc-900 cursor-move select-none"
       >
         <div className="flex items-center gap-2 text-zinc-200">
-          <Languages className="w-4 h-4 text-blue-400" />
-          <span className="text-sm font-semibold tracking-tight">Yori Translator</span>
+          <img src={iconUrl} alt="" className="w-5 h-5" />
+          <span className="text-[13px] font-semibold tracking-wide text-zinc-100">Yori</span>
         </div>
-        <div className="flex items-center gap-1" data-disable-drag>
+        <div className="flex items-center gap-0.5" data-disable-drag>
           {onOpenSettings && (
             <Button
               variant="ghost"
               size="icon"
               onClick={onOpenSettings}
-              className="h-7 w-7 rounded-md text-zinc-400 hover:text-white hover:bg-zinc-800"
+              className="h-7 w-7 rounded-lg text-zinc-400 hover:text-white hover:bg-white/5 transition-all"
               aria-label="Open settings"
             >
               <Settings className="h-3.5 w-3.5" />
@@ -162,7 +171,7 @@ export function DraggableCard({
               variant="ghost"
               size="icon"
               onClick={onClose}
-              className="h-7 w-7 rounded-md text-zinc-400 hover:text-red-400 hover:bg-zinc-800"
+              className="h-7 w-7 rounded-lg text-zinc-400 hover:text-red-300 hover:bg-red-500/10 transition-all"
               aria-label="Close"
             >
               <X className="h-3.5 w-3.5" />
@@ -172,6 +181,8 @@ export function DraggableCard({
       </div>
       <TranslatorCard
         initialText={initialText}
+        initialMode={initialMode}
+        autoStartSummarize={autoStartSummarize}
         onClose={onClose}
         onOpenSettings={onOpenSettings}
         showCloseButton={false}

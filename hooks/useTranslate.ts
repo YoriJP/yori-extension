@@ -1,37 +1,55 @@
 import { useState, useCallback, useRef } from 'react';
 import { translate } from '@/lib/ai';
-import type { LangCode, TranslateMode } from '@/lib/types';
+import type {
+  LangCode,
+  TranslateMode,
+  StructuredResult,
+  ResponseStyle,
+  TranslationFormality,
+} from '@/lib/types';
 
 interface UseTranslateOptions {
   onError?: (error: Error) => void;
 }
 
 interface UseTranslateReturn {
-  result: string;
+  result: StructuredResult | null;
+  partialResult: Partial<StructuredResult> | null;
   isLoading: boolean;
   error: Error | null;
   sourceLang: LangCode | null;
   targetLang: LangCode | null;
   isWordMode: boolean;
+  isContextMode: boolean;
   doTranslate: (
     text: string,
     mode: TranslateMode,
     sourceLang?: LangCode,
-    targetLang?: LangCode
+    targetLang?: LangCode,
+    responseStyle?: ResponseStyle,
+    formality?: TranslationFormality,
+    context?: string,
+    contextLang?: LangCode,
+    explainInLang?: LangCode
   ) => Promise<void>;
   abort: () => void;
   clear: () => void;
 }
 
 export function useTranslate(options: UseTranslateOptions = {}): UseTranslateReturn {
-  const [result, setResult] = useState('');
+  const [result, setResult] = useState<StructuredResult | null>(null);
+  const [partialResult, setPartialResult] = useState<Partial<StructuredResult> | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [sourceLang, setSourceLang] = useState<LangCode | null>(null);
   const [targetLang, setTargetLang] = useState<LangCode | null>(null);
   const [isWordMode, setIsWordMode] = useState(false);
+  const [isContextMode, setIsContextMode] = useState(false);
 
   const abortControllerRef = useRef<AbortController | null>(null);
+  // Store options in a ref to prevent doTranslate from changing identity
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
 
   const abort = useCallback(() => {
     if (abortControllerRef.current) {
@@ -41,11 +59,13 @@ export function useTranslate(options: UseTranslateOptions = {}): UseTranslateRet
   }, []);
 
   const clear = useCallback(() => {
-    setResult('');
+    setResult(null);
+    setPartialResult(null);
     setError(null);
     setSourceLang(null);
     setTargetLang(null);
     setIsWordMode(false);
+    setIsContextMode(false);
   }, []);
 
   const doTranslate = useCallback(
@@ -53,10 +73,16 @@ export function useTranslate(options: UseTranslateOptions = {}): UseTranslateRet
       text: string,
       mode: TranslateMode,
       inputSourceLang?: LangCode,
-      inputTargetLang?: LangCode
+      inputTargetLang?: LangCode,
+      responseStyle?: ResponseStyle,
+      formality?: TranslationFormality,
+      context?: string,
+      contextLang?: LangCode,
+      explainInLang?: LangCode
     ) => {
       abort();
-      setResult('');
+      setResult(null);
+      setPartialResult(null);
       setError(null);
       setIsLoading(true);
 
@@ -68,37 +94,52 @@ export function useTranslate(options: UseTranslateOptions = {}): UseTranslateRet
           mode,
           sourceLang: inputSourceLang,
           targetLang: inputTargetLang,
+          responseStyle,
+          formality,
+          context,
+          contextLang,
+          explainInLang,
           signal: abortControllerRef.current.signal,
-          onChunk: (chunk) => setResult((prev) => prev + chunk),
+          onPartialResult: (partial) => setPartialResult(partial),
           onError: (err) => {
             setError(err);
-            options.onError?.(err);
+            optionsRef.current.onError?.(err);
           },
         });
 
+        setResult(translateResult.result);
         setSourceLang(translateResult.sourceLang);
         setTargetLang(translateResult.targetLang);
         setIsWordMode(translateResult.isWordMode);
+        setIsContextMode(translateResult.isContextMode);
       } catch (err) {
-        if (err instanceof Error && err.name !== 'AbortError') {
-          setError(err);
-          options.onError?.(err);
+        if (err instanceof Error) {
+          const isAbortError =
+            err.name === 'AbortError' ||
+            err.message.toLowerCase().includes('aborted');
+
+          if (!isAbortError) {
+            setError(err);
+            optionsRef.current.onError?.(err);
+          }
         }
       } finally {
         setIsLoading(false);
         abortControllerRef.current = null;
       }
     },
-    [abort, options]
+    [abort]
   );
 
   return {
     result,
+    partialResult,
     isLoading,
     error,
     sourceLang,
     targetLang,
     isWordMode,
+    isContextMode,
     doTranslate,
     abort,
     clear,

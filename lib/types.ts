@@ -42,6 +42,45 @@ export type TranslateMode = 'translate' | 'polish';
 
 export type ThinkingLevel = 'default' | 'off' | 'low' | 'high';
 
+export type ResponseStyle = 'educational' | 'simple';
+
+export type TranslationFormality = 'auto' | 'casual' | 'neutral' | 'formal';
+
+// Re-export result types from schemas
+export type {
+  WordTranslateResult,
+  SimpleWordTranslateResult,
+  TextTranslateResult,
+  SimpleTextTranslateResult,
+  PolishResult,
+  SimplePolishResult,
+  ContextWordResult,
+  SimpleContextWordResult,
+  TranslateResult,
+} from './ai/schemas';
+
+// Alias for backward compatibility
+export type { TranslateResult as StructuredResult } from './ai/schemas';
+
+// Common types used across results
+export interface Idiom {
+  phrase: string;
+  meaning: string;
+}
+
+export interface BilingualExample {
+  sentence: string;
+  translation: string;
+}
+
+export interface OtherMeaning {
+  meaning: string;
+  context: string;
+}
+
+// Formality type (for display purposes, not part of schema anymore)
+export type Formality = 'casual' | 'neutral' | 'formal';
+
 export interface Settings {
   onboardingComplete: boolean;
   primaryLanguage: LangCode;
@@ -58,6 +97,8 @@ export interface Settings {
   autoTranslate: boolean;
   showIconOnSelection: boolean;
   thinkingLevel: ThinkingLevel;
+  responseStyle: ResponseStyle;
+  translationFormality: TranslationFormality;
 }
 
 export const defaultSettings: Settings = {
@@ -74,21 +115,9 @@ export const defaultSettings: Settings = {
   autoTranslate: true,
   showIconOnSelection: true,
   thinkingLevel: 'default',
+  responseStyle: 'educational',
+  translationFormality: 'auto',
 };
-
-export interface TranslationResult {
-  text: string;
-  isWordMode: boolean;
-  detectedLanguage?: LangCode;
-}
-
-export interface WordModeResult {
-  word: string;
-  pronunciation?: string;
-  partOfSpeech: string;
-  definition: string;
-  examples: string[];
-}
 
 /**
  * Maps browser locale codes to our supported LangCode values.
@@ -97,12 +126,11 @@ export interface WordModeResult {
 export function detectSystemLanguage(): LangCode {
   const browserLang = (typeof navigator !== 'undefined' ? navigator.language : 'en').toLowerCase();
   
-  // Direct matches and common mappings
   const langMap: Record<string, LangCode> = {
     'en': 'en',
     'en-us': 'en',
     'en-gb': 'en',
-    'zh': 'zh-Hans',
+    'zh': 'zh-Hant',
     'zh-cn': 'zh-Hans',
     'zh-hans': 'zh-Hans',
     'zh-tw': 'zh-Hant',
@@ -154,12 +182,10 @@ export function detectSystemLanguage(): LangCode {
     'et': 'et',
   };
 
-  // Try exact match first
   if (langMap[browserLang]) {
     return langMap[browserLang];
   }
 
-  // Try prefix match (e.g., "en-AU" -> "en")
   const prefix = browserLang.split('-')[0];
   if (langMap[prefix]) {
     return langMap[prefix];

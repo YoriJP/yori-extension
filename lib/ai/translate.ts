@@ -1,34 +1,67 @@
-import { streamText } from 'ai';
+import { streamObject } from 'ai';
 import { getModel } from './providers';
-import { getSystemPrompt } from './prompts';
+import { getSystemPrompt, getSchema, wrapUserInput, wrapContextWordInput, truncateContext } from './prompts';
 import { buildThinkingOptions } from './thinking-config';
 import { detectLanguage, isSingleWord } from '../lang';
 import { getSettings } from '../storage';
-import type { LangCode, TranslateMode } from '../types';
+import type { TranslateResult } from './schemas';
+import type {
+  LangCode,
+  TranslateMode,
+  ResponseStyle,
+  TranslationFormality,
+} from '../types';
 
 export interface TranslateOptions {
   text: string;
   mode: TranslateMode;
   sourceLang?: LangCode;
   targetLang?: LangCode;
-  onChunk?: (chunk: string) => void;
-  onComplete?: (fullText: string) => void;
+  responseStyle?: ResponseStyle;
+  formality?: TranslationFormality;
+  // Context-aware word lookup params
+  context?: string;        // The full sentence/paragraph containing the word
+  contextLang?: LangCode;  // Language of the context
+  explainInLang?: LangCode; // Language to explain in (user's native language)
+  onPartialResult?: (partial: Partial<TranslateResult>) => void;
+  onComplete?: (result: TranslateResult) => void;
   onError?: (error: Error) => void;
   signal?: AbortSignal;
 }
 
-export interface TranslateResult {
-  text: string;
+export interface TranslateOutput {
+  result: TranslateResult;
   sourceLang: LangCode;
   targetLang: LangCode;
   isWordMode: boolean;
+  isContextMode: boolean;
 }
 
-export async function translate(options: TranslateOptions): Promise<TranslateResult> {
-  const { text, mode, onChunk, onComplete, onError, signal } = options;
+export async function translate(options: TranslateOptions): Promise<TranslateOutput> {
+  const {
+    text,
+    mode,
+    context,
+    onPartialResult,
+    onComplete,
+    onError,
+    signal,
+  } = options;
 
   const settings = await getSettings();
-  const { provider, model, googleApiKey, openaiApiKey, primaryLanguage, thinkingLevel } = settings;
+  const {
+    provider,
+    model,
+    googleApiKey,
+    openaiApiKey,
+    primaryLanguage,
+    thinkingLevel,
+    responseStyle: settingsResponseStyle,
+    translationFormality: settingsFormality,
+  } = settings;
+
+  const responseStyle = options.responseStyle ?? settingsResponseStyle;
+  const formality = options.formality ?? settingsFormality;
 
   const apiKey = provider === 'google' ? googleApiKey : openaiApiKey;
   if (!apiKey) {
@@ -42,7 +75,11 @@ export async function translate(options: TranslateOptions): Promise<TranslateRes
   let targetLang = options.targetLang;
   if (!targetLang) {
     if (sourceLang === primaryLanguage) {
-      targetLang = primaryLanguage === 'en' ? 'zh-Hans' : 'en';
+      if (primaryLanguage === 'en') {
+        targetLang = 'zh-Hant';
+      } else {
+        targetLang = 'en';
+      }
     } else {
       targetLang = primaryLanguage;
     }
@@ -52,31 +89,72 @@ export async function translate(options: TranslateOptions): Promise<TranslateRes
     targetLang = sourceLang;
   }
 
-  const isWordMode = mode === 'translate' && isSingleWord(text);
-  const systemPrompt = getSystemPrompt(mode, sourceLang, targetLang, isWordMode);
-  const modelInstance = getModel(provider, apiKey, model);
+  // Determine if this is context-aware word lookup
+  // Context mode: we have context AND the context is different from just the text
+  const isContextMode = mode === 'translate' && 
+    !!context && 
+    context.trim() !== text.trim() &&
+    context.length > text.length;
 
-  let fullText = '';
+  const isWordMode = mode === 'translate' && !isContextMode && isSingleWord(text);
+  
+  // For context mode, use the context language; otherwise detect from text
+  const contextLang = options.contextLang || (isContextMode ? detectLanguage(context) : sourceLang);
+  const explainInLang = options.explainInLang || primaryLanguage;
+
+  const systemPrompt = getSystemPrompt(
+    mode, 
+    sourceLang, 
+    targetLang, 
+    isWordMode, 
+    responseStyle, 
+    formality,
+    isContextMode,
+    contextLang,
+    explainInLang
+  );
+  
+  const schema = getSchema(mode, isWordMode, responseStyle, isContextMode);
+  const modelInstance = getModel(provider, apiKey, model);
+  
+  // Prepare input: context word format or regular text format
+  let wrappedInput: string;
+  if (isContextMode && context) {
+    const truncatedContext = truncateContext(context, text);
+    wrappedInput = wrapContextWordInput(truncatedContext, text);
+  } else {
+    wrappedInput = wrapUserInput(text);
+  }
 
   try {
     const thinkingOptions = buildThinkingOptions(provider, model, thinkingLevel);
 
-    const result = streamText({
+    const { partialObjectStream, object } = streamObject({
       model: modelInstance,
+      schema,
       system: systemPrompt,
-      prompt: text,
+      prompt: wrappedInput,
       abortSignal: signal,
-      ...(thinkingOptions && { providerOptions: thinkingOptions as any }),
-    });
+      ...(thinkingOptions && { providerOptions: thinkingOptions }),
+    } as Parameters<typeof streamObject>[0]);
 
-    for await (const chunk of result.textStream) {
-      fullText += chunk;
-      onChunk?.(chunk);
+    // Stream partial results
+    for await (const partial of partialObjectStream) {
+      onPartialResult?.(partial as Partial<TranslateResult>);
     }
 
-    onComplete?.(fullText);
+    // Get the final complete object
+    const finalResult = await object as TranslateResult;
 
-    return { text: fullText, sourceLang, targetLang, isWordMode };
+    onComplete?.(finalResult);
+
+    return {
+      result: finalResult,
+      sourceLang,
+      targetLang,
+      isWordMode,
+      isContextMode,
+    };
   } catch (error) {
     const err = error instanceof Error ? error : new Error(String(error));
     onError?.(err);
@@ -93,15 +171,14 @@ export async function validateApiKey(
     const modelInstance = getModel(provider, apiKey, model);
     const thinkingOptions = buildThinkingOptions(provider, model, 'off');
 
-    const result = streamText({
+    const { object } = streamObject({
       model: modelInstance,
-      prompt: 'Hi',
-      ...(thinkingOptions && { providerOptions: thinkingOptions as any }),
-    });
+      schema: getSchema('translate', false, 'simple'),
+      prompt: wrapUserInput('Hi'),
+      ...(thinkingOptions && { providerOptions: thinkingOptions }),
+    } as Parameters<typeof streamObject>[0]);
 
-    for await (const _ of result.textStream) {
-      break;
-    }
+    await object;
 
     return true;
   } catch {

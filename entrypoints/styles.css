@@ -7,6 +7,8 @@
   --color-surface-foreground: var(--surface-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
@@ -27,11 +29,13 @@
     --surface-highlight: oklch(0.3705 0.012 286);
     --primary: oklch(0.9848 0 none);
     --primary-foreground: oklch(0.2103 0.0059 286);
+    --accent: oklch(0.6824 0.1479 248.89);  /* Blue-400 #60a5fa */
+    --accent-foreground: oklch(0.9848 0 none);
     --muted: oklch(0.2741 0.0055 286);
     --muted-foreground: oklch(0.7119 0.0129 286);
     --border: oklch(0.2741 0.0055 286);
     --input: oklch(0.2741 0.0055 286);
-    --ring: oklch(0.8709 0.0055 286);
+    --ring: oklch(0.6824 0.1479 248.89);  /* Match accent */
     --radius: 0.75rem;
   }
     
@@ -58,5 +62,29 @@
       opacity: 1;
       transform: translateY(0);
     }
+  }
+
+  /* Custom scrollbar - thin and elegant */
+  .custom-scrollbar {
+    scrollbar-width: thin; /* Firefox */
+    scrollbar-color: oklch(0.45 0.01 286) transparent; /* Firefox: thumb track */
+  }
+
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+    margin: 4px 0; /* Small margin from top/bottom for rounded corners */
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: oklch(0.45 0.01 286);
+    border-radius: 3px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: oklch(0.55 0.01 286);
   }
 }

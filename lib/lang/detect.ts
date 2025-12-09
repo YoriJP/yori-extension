@@ -1,53 +1,64 @@
+import { detect as tinyldDetect } from 'tinyld';
+import TradOrSimp from 'traditional-or-simplified';
 import type { LangCode } from '../types';
+
+const langCodeMap: Record<string, LangCode> = {
+  en: 'en',
+  zh: 'zh-Hant',
+  ja: 'ja',
+  ko: 'ko',
+  fr: 'fr',
+  de: 'de',
+  es: 'es',
+  it: 'it',
+  pt: 'pt',
+  ru: 'ru',
+  ar: 'ar',
+  hi: 'hi',
+  th: 'th',
+  vi: 'vi',
+  id: 'id',
+  ms: 'ms',
+  nl: 'nl',
+  pl: 'pl',
+  tr: 'tr',
+  uk: 'uk',
+  cs: 'cs',
+  sv: 'sv',
+  da: 'da',
+  fi: 'fi',
+  el: 'el',
+  he: 'he',
+  ro: 'ro',
+  hu: 'hu',
+  sk: 'sk',
+  bg: 'bg',
+  hr: 'hr',
+  sl: 'sl',
+  lt: 'lt',
+  lv: 'lv',
+  et: 'et',
+};
+
+function detectChineseVariant(text: string): 'zh-Hans' | 'zh-Hant' {
+  const result = TradOrSimp.detect(text);
+  if (result?.detectedCharacters === 'traditional') {
+    return 'zh-Hant';
+  }
+  return 'zh-Hans';
+}
 
 export function detectLanguage(text: string): LangCode {
   const cleanText = text.trim();
   if (!cleanText) return 'en';
 
-  let cjk = 0;
-  let japanese = 0;
-  let korean = 0;
-  let arabic = 0;
-  let cyrillic = 0;
-  let thai = 0;
-  let hebrew = 0;
-  let greek = 0;
+  const detected = tinyldDetect(cleanText);
 
-  for (const char of cleanText) {
-    const code = char.charCodeAt(0);
-
-    if (code >= 0x4e00 && code <= 0x9fff) {
-      cjk++;
-    } else if ((code >= 0x3040 && code <= 0x309f) || (code >= 0x30a0 && code <= 0x30ff)) {
-      japanese++;
-    } else if ((code >= 0xac00 && code <= 0xd7af) || (code >= 0x1100 && code <= 0x11ff)) {
-      korean++;
-    } else if (code >= 0x0600 && code <= 0x06ff) {
-      arabic++;
-    } else if (code >= 0x0400 && code <= 0x04ff) {
-      cyrillic++;
-    } else if (code >= 0x0e00 && code <= 0x0e7f) {
-      thai++;
-    } else if (code >= 0x0590 && code <= 0x05ff) {
-      hebrew++;
-    } else if (code >= 0x0370 && code <= 0x03ff) {
-      greek++;
-    }
+  if (detected === 'zh') {
+    return detectChineseVariant(cleanText);
   }
 
-  const total = cleanText.length;
-  const threshold = 0.3;
-
-  if (japanese > 0) return 'ja';
-  if (korean / total > threshold) return 'ko';
-  if (cjk / total > threshold) return 'zh-Hans';
-  if (arabic / total > threshold) return 'ar';
-  if (cyrillic / total > threshold) return 'ru';
-  if (thai / total > threshold) return 'th';
-  if (hebrew / total > threshold) return 'he';
-  if (greek / total > threshold) return 'el';
-
-  return 'en';
+  return langCodeMap[detected] || 'en';
 }
 
 export function isSingleWord(text: string): boolean {

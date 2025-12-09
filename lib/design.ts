@@ -1,11 +1,20 @@
 /**
- * Design tokens for the floating icon (thumb) in content script.
+ * Design tokens for consistent styling across the extension.
  * Uses inline styles for shadow DOM reliability.
  */
 
 export const colors = {
   surface: {
     light: 'oklch(1 0 none)',
+  },
+  accent: {
+    DEFAULT: '#60a5fa',  // Blue-400
+    hover: '#3b82f6',    // Blue-500
+    foreground: '#ffffff',
+  },
+  background: {
+    DEFAULT: '#18181b',  // zinc-900
+    surface: '#27272a',  // zinc-800
   },
 } as const;
 

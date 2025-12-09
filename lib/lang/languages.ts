@@ -54,6 +54,13 @@ export function getNativeLanguageName(code: LangCode): string {
   return languages[code]?.nativeName || code;
 }
 
+export function getPromptLanguage(code: LangCode): string {
+  const lang = languages[code];
+  if (!lang) return code;
+  if (lang.name === lang.nativeName) return lang.name;
+  return `${lang.name} (${lang.nativeName})`;
+}
+
 export const commonLanguages: LangCode[] = [
   'en',
   'zh-Hans',

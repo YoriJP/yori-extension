@@ -4,12 +4,19 @@ import { Settings, defaultSettings, detectSystemLanguage } from './types';
 const SETTINGS_KEY = 'local:settings';
 
 function buildInitialSettings(): Settings {
+  // Always default to English for primary language as requested
+  // This ensures explanations and UI defaults are in English
+  const primaryLanguage = 'en';
+  
+  // Try to set a useful default target language based on system language
+  // If system is English, default to Japanese (common pair)
+  // If system is something else (e.g. Chinese), default to that language
   const systemLang = detectSystemLanguage();
-  const defaultTargetLanguage = systemLang === 'en' ? 'ja' : 'en';
+  const defaultTargetLanguage = systemLang === 'en' ? 'ja' : systemLang;
 
   return {
     ...defaultSettings,
-    primaryLanguage: systemLang,
+    primaryLanguage,
     defaultTargetLanguage,
   };
 }
