@@ -1,30 +1,10 @@
 import { storage } from '@wxt-dev/storage';
-import { Settings, defaultSettings, detectSystemLanguage } from './types';
+import { Settings, defaultSettings } from './types';
 
 const SETTINGS_KEY = 'local:settings';
 
-function buildInitialSettings(): Settings {
-  // Native language defaults to system language
-  const systemLang = detectSystemLanguage();
-  const nativeLanguage = systemLang;
-  
-  // Learning language defaults to English, unless system is English then Japanese
-  const learningLanguage = systemLang === 'en' ? 'ja' : 'en';
-
-  return {
-    ...defaultSettings,
-    nativeLanguage,
-    learningLanguage,
-  };
-}
-
 export async function getSettings(): Promise<Settings> {
   const stored = await storage.getItem<Partial<Settings>>(SETTINGS_KEY);
-  
-  if (!stored) {
-    return buildInitialSettings();
-  }
-  
   return { ...defaultSettings, ...stored };
 }
 
@@ -56,7 +36,7 @@ export function watchSettings(callback: (settings: Settings) => void): () => voi
 }
 
 export async function resetSettings(): Promise<void> {
-  await storage.setItem(SETTINGS_KEY, buildInitialSettings());
+  await storage.setItem(SETTINGS_KEY, defaultSettings);
 }
 
 export async function hasApiKey(provider: 'google' | 'openai'): Promise<boolean> {

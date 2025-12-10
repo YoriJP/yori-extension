@@ -71,6 +71,12 @@ export async function translate(options: TranslateOptions): Promise<TranslateOut
     throw error;
   }
 
+  if (!nativeLanguage || !learningLanguage) {
+    const error = new Error('Please complete setup in extension settings');
+    onError?.(error);
+    throw error;
+  }
+
   const sourceLang = options.sourceLang || detectLanguage(text);
 
   let targetLang = options.targetLang;

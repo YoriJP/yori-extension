@@ -279,13 +279,26 @@ export function TranslatorCard({
     clear,
   } = useTranslate();
 
+  const hasApiKey = settings.provider === 'google' 
+    ? !!settings.googleApiKey 
+    : !!settings.openaiApiKey;
+  const needsOnboarding = !settings.nativeLanguage || !settings.learningLanguage || !hasApiKey;
+
+  // Redirect to options page if setup is incomplete (for content script context)
+  useEffect(() => {
+    if (!settingsLoading && needsOnboarding) {
+      browser.runtime.sendMessage({ type: 'open-options-page' });
+      onClose?.();
+    }
+  }, [settingsLoading, needsOnboarding, onClose]);
+
   const [inputText, setInputText] = useState(initialText);
   const [mode, setMode] = useState<CardMode>(initialMode);
   const [sourceLang, setSourceLang] = useState<LangCode>(
-    settings.nativeLanguage || 'en'
+    settings.nativeLanguage ?? 'en'
   );
   const [targetLang, setTargetLang] = useState<LangCode>(
-    settings.learningLanguage || 'ja'
+    settings.learningLanguage ?? 'ja'
   );
   const [copied, setCopied] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -410,7 +423,7 @@ export function TranslatorCard({
     const detected = detectLanguage(initialText);
     setSourceLang(detected);
 
-    const target = determineTargetLanguage(detected, settings.nativeLanguage, settings.learningLanguage);
+    const target = determineTargetLanguage(detected, settings.nativeLanguage!, settings.learningLanguage!);
     setTargetLang(target);
 
     if (settings.autoTranslate) {
@@ -433,7 +446,7 @@ export function TranslatorCard({
     // Use targetLang from state, but recalculate if source equals target
     let finalTarget = targetLang;
     if (detectedSource === finalTarget) {
-      finalTarget = determineTargetLanguage(detectedSource, settings.nativeLanguage, settings.learningLanguage);
+      finalTarget = determineTargetLanguage(detectedSource, settings.nativeLanguage!, settings.learningLanguage!);
       setTargetLang(finalTarget);
     }
     
@@ -587,10 +600,6 @@ export function TranslatorCard({
     });
   }, [inputText, mainText, sourceLang, targetLang]);
 
-  const hasApiKey =
-    (settings.provider === 'google' && settings.googleApiKey) ||
-    (settings.provider === 'openai' && settings.openaiApiKey);
-
   const handleOpenSettings = onOpenSettings || (() => setShowSettings(true));
 
   const LanguagePill = ({ 
@@ -706,7 +715,7 @@ export function TranslatorCard({
                   onClose={() => setSelection(null)}
                   context={selection.context}
                   contextLang={selection.contextLang}
-                  explainInLang={settings.nativeLanguage}
+                  explainInLang={settings.nativeLanguage!}
               />
           )}
 

@@ -1,7 +1,7 @@
 import { refreshModelCache } from '@/lib/ai/providers';
 
 export default defineBackground(() => {
-  browser.runtime.onInstalled.addListener(() => {
+  browser.runtime.onInstalled.addListener((details) => {
     browser.contextMenus.create({
       id: 'translate-selection',
       title: 'Translate with Yori',
@@ -18,6 +18,11 @@ export default defineBackground(() => {
     refreshModelCache(true).catch((err) => {
       console.error('Failed to seed model cache:', err);
     });
+
+    // Open options page on first install for onboarding
+    if (details.reason === 'install') {
+      browser.runtime.openOptionsPage();
+    }
   });
 
   browser.contextMenus.onClicked.addListener((info, tab) => {

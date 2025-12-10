@@ -294,7 +294,7 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
                   <label className="text-xs font-medium text-zinc-400 ml-1">I Speak</label>
                   <Select
                     options={languageOptions}
-                    value={settings.nativeLanguage}
+                    value={settings.nativeLanguage ?? 'en'}
                     onChange={(v) => updateSetting('nativeLanguage', v as LangCode)}
                     className="bg-zinc-900/50 border-none text-zinc-100 focus:ring-zinc-600"
                   />
@@ -303,7 +303,7 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
                   <label className="text-xs font-medium text-zinc-400 ml-1">I'm Learning</label>
                   <Select
                     options={languageOptions}
-                    value={settings.learningLanguage}
+                    value={settings.learningLanguage ?? 'en'}
                     onChange={(v) => updateSetting('learningLanguage', v as LangCode)}
                     className="bg-zinc-900/50 border-none text-zinc-100 focus:ring-zinc-600"
                   />

@@ -1,24 +1,27 @@
-import { useState } from 'react';
+import { useEffect } from 'react';
 import { TranslatorCard } from '@/components/TranslatorCard';
-import { Onboarding } from '@/components/Onboarding';
 import { useSettings } from '@/hooks';
 
 export function Popup() {
   const { settings, isLoading } = useSettings();
-  const [justCompleted, setJustCompleted] = useState(false);
 
-  if (isLoading) {
+  const hasApiKey = settings.provider === 'google' 
+    ? !!settings.googleApiKey 
+    : !!settings.openaiApiKey;
+  
+  const needsOnboarding = !settings.nativeLanguage || !settings.learningLanguage || !hasApiKey;
+
+  useEffect(() => {
+    if (!isLoading && needsOnboarding) {
+      browser.runtime.openOptionsPage();
+      window.close();
+    }
+  }, [isLoading, needsOnboarding]);
+
+  if (isLoading || needsOnboarding) {
     return (
       <div className="font-sans w-[480px] h-[200px] bg-zinc-900 flex items-center justify-center">
         <span className="text-zinc-400">Loading...</span>
-      </div>
-    );
-  }
-
-  if (!settings.onboardingComplete && !justCompleted) {
-    return (
-      <div className="font-sans w-[480px] h-[400px]">
-        <Onboarding onComplete={() => setJustCompleted(true)} />
       </div>
     );
   }

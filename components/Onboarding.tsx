@@ -4,6 +4,7 @@ import { Button, Select, Input } from './ui';
 import { useSettings } from '@/hooks';
 import { getLanguageOptions, commonLanguages, languages } from '@/lib/lang';
 import { providerInfo } from '@/lib/ai';
+import { detectSystemLanguage } from '@/lib/types';
 import type { LangCode, Provider } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -17,10 +18,17 @@ const providerOptions = [
 ];
 
 export function Onboarding({ onComplete }: OnboardingProps) {
-  const { settings, updateSetting, updateMultiple } = useSettings();
+  const { settings, updateMultiple } = useSettings();
   const [step, setStep] = useState(1);
   const [showKey, setShowKey] = useState(false);
   const [apiKey, setApiKey] = useState('');
+  const [provider, setProvider] = useState<Provider>(settings.provider);
+
+  // Local state for language selection with smart defaults
+  const systemLang = detectSystemLanguage();
+  const defaultLearning = systemLang === 'en' ? 'ja' : 'en';
+  const [nativeLanguage, setNativeLanguage] = useState<LangCode>(settings.nativeLanguage || systemLang);
+  const [learningLanguage, setLearningLanguage] = useState<LangCode>(settings.learningLanguage || defaultLearning);
 
   const allLanguageOptions = getLanguageOptions();
   const prioritizedOptions = [
@@ -29,31 +37,29 @@ export function Onboarding({ onComplete }: OnboardingProps) {
   ];
 
   useEffect(() => {
-    const key = settings.provider === 'google' ? settings.googleApiKey : settings.openaiApiKey;
+    const key = provider === 'google' ? settings.googleApiKey : settings.openaiApiKey;
     setApiKey(key || '');
-  }, [settings.provider, settings.googleApiKey, settings.openaiApiKey]);
-
-  const handleProviderChange = async (provider: Provider) => {
-    await updateSetting('provider', provider);
-  };
+  }, [provider, settings.googleApiKey, settings.openaiApiKey]);
 
   const handleSaveAndComplete = async () => {
     await updateMultiple({
-      googleApiKey: settings.provider === 'google' ? apiKey : settings.googleApiKey,
-      openaiApiKey: settings.provider === 'openai' ? apiKey : settings.openaiApiKey,
-      onboardingComplete: true,
+      nativeLanguage,
+      learningLanguage,
+      provider,
+      googleApiKey: provider === 'google' ? apiKey : settings.googleApiKey,
+      openaiApiKey: provider === 'openai' ? apiKey : settings.openaiApiKey,
     });
     onComplete();
   };
 
-  const currentProviderInfo = providerInfo[settings.provider];
+  const currentProviderInfo = providerInfo[provider];
   const hasValidKey = apiKey.trim().length > 0;
 
-  const nativeLang = languages[settings.nativeLanguage];
-  const learningLang = languages[settings.learningLanguage];
+  const nativeLang = languages[nativeLanguage];
+  const learningLang = languages[learningLanguage];
 
   return (
-    <div className="font-sans flex flex-col h-full bg-zinc-900 text-zinc-100">
+    <div className="font-sans flex flex-col h-full bg-zinc-900 text-zinc-100 rounded-xl overflow-hidden">
       {/* Progress indicator */}
       <div className="flex items-center gap-2 px-6 pt-5 pb-3">
         <div className={cn(
@@ -85,8 +91,8 @@ export function Onboarding({ onComplete }: OnboardingProps) {
                 <label className="text-sm font-medium text-zinc-300">I speak</label>
                 <Select
                   options={prioritizedOptions}
-                  value={settings.nativeLanguage}
-                  onChange={(v) => updateSetting('nativeLanguage', v as LangCode)}
+                  value={nativeLanguage}
+                  onChange={(v) => setNativeLanguage(v as LangCode)}
                   className="bg-zinc-800 border-zinc-700 text-zinc-100 focus:ring-zinc-600"
                 />
               </div>
@@ -95,8 +101,8 @@ export function Onboarding({ onComplete }: OnboardingProps) {
                 <label className="text-sm font-medium text-zinc-300">I'm learning</label>
                 <Select
                   options={prioritizedOptions}
-                  value={settings.learningLanguage}
-                  onChange={(v) => updateSetting('learningLanguage', v as LangCode)}
+                  value={learningLanguage}
+                  onChange={(v) => setLearningLanguage(v as LangCode)}
                   className="bg-zinc-800 border-zinc-700 text-zinc-100 focus:ring-zinc-600"
                 />
               </div>
@@ -129,8 +135,8 @@ export function Onboarding({ onComplete }: OnboardingProps) {
                 <label className="text-sm font-medium text-zinc-300">Provider</label>
                 <Select
                   options={providerOptions}
-                  value={settings.provider}
-                  onChange={(v) => handleProviderChange(v as Provider)}
+                  value={provider}
+                  onChange={(v) => setProvider(v as Provider)}
                   className="bg-zinc-800 border-zinc-700 text-zinc-100 focus:ring-zinc-600"
                 />
               </div>
