@@ -8,12 +8,16 @@ import { detectSystemLanguage } from '@/lib/types';
 import type { LangCode, Provider } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
+interface OnboardingProps {
+  onComplete?: () => void;
+}
+
 const providerOptions = [
   { value: 'google', label: 'Google AI' },
   { value: 'openai', label: 'OpenAI' },
 ];
 
-export function Onboarding() {
+export function Onboarding({ onComplete }: OnboardingProps) {
   const { settings, updateMultiple } = useSettings();
   const [showKey, setShowKey] = useState(false);
   const [apiKey, setApiKey] = useState('');
@@ -50,13 +54,12 @@ export function Onboarding() {
   };
 
   const handleComplete = async () => {
-    // Save API key and close tab
     await updateMultiple({
       provider,
       googleApiKey: provider === 'google' ? apiKey : settings.googleApiKey,
       openaiApiKey: provider === 'openai' ? apiKey : settings.openaiApiKey,
     });
-    window.close();
+    onComplete?.();
   };
 
   const currentProviderInfo = providerInfo[provider];
