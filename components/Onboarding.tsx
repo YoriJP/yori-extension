@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { ArrowRight, Eye, EyeOff, ExternalLink, Languages, Key } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, ExternalLink, Languages, Key, Check, MousePointerClick } from 'lucide-react';
 import { Button, Select, Input } from './ui';
 import { useSettings } from '@/hooks';
 import { getLanguageOptions, commonLanguages } from '@/lib/lang';
@@ -8,16 +8,12 @@ import { detectSystemLanguage } from '@/lib/types';
 import type { LangCode, Provider } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
-interface OnboardingProps {
-  onComplete?: () => void;
-}
-
 const providerOptions = [
   { value: 'google', label: 'Google AI' },
   { value: 'openai', label: 'OpenAI' },
 ];
 
-export function Onboarding({ onComplete }: OnboardingProps) {
+export function Onboarding() {
   const { settings, updateMultiple } = useSettings();
   const [showKey, setShowKey] = useState(false);
   const [apiKey, setApiKey] = useState('');
@@ -44,8 +40,17 @@ export function Onboarding({ onComplete }: OnboardingProps) {
     setApiKey(key || '');
   }, [provider, settings.googleApiKey, settings.openaiApiKey]);
 
+  // Auto-close tab after showing success screen
+  useEffect(() => {
+    if (step === 3) {
+      const timer = setTimeout(() => {
+        window.close();
+      }, 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [step]);
+
   const handleContinue = async () => {
-    // Save languages and move to step 2
     await updateMultiple({
       nativeLanguage,
       learningLanguage,
@@ -59,7 +64,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
       googleApiKey: provider === 'google' ? apiKey : settings.googleApiKey,
       openaiApiKey: provider === 'openai' ? apiKey : settings.openaiApiKey,
     });
-    onComplete?.();
+    setStep(3);
   };
 
   const currentProviderInfo = providerInfo[provider];
@@ -173,11 +178,29 @@ export function Onboarding({ onComplete }: OnboardingProps) {
             </div>
           </div>
         )}
+
+        {step === 3 && (
+          <div className="flex flex-col items-center justify-center h-full text-center space-y-4">
+            <div className="w-16 h-16 rounded-full bg-green-500/20 flex items-center justify-center">
+              <Check className="w-8 h-8 text-green-500" />
+            </div>
+            <div className="space-y-2">
+              <h1 className="text-xl font-semibold text-white">You're all set!</h1>
+              <p className="text-sm text-zinc-400">
+                Click the extension icon to start translating
+              </p>
+            </div>
+            <div className="flex items-center gap-2 text-zinc-500 text-sm">
+              <MousePointerClick className="w-4 h-4" />
+              <span>Look for the icon in your browser toolbar</span>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Footer */}
       <div className="px-6 pb-5 pt-2">
-        {step === 1 ? (
+        {step === 1 && (
           <Button
             onClick={handleContinue}
             className="w-full h-11 bg-white hover:bg-zinc-200 text-black font-semibold rounded-xl"
@@ -185,7 +208,8 @@ export function Onboarding({ onComplete }: OnboardingProps) {
             Continue
             <ArrowRight className="w-4 h-4 ml-2" />
           </Button>
-        ) : (
+        )}
+        {step === 2 && (
           <div className="space-y-2">
             <Button
               onClick={handleComplete}
@@ -201,6 +225,11 @@ export function Onboarding({ onComplete }: OnboardingProps) {
               Back
             </button>
           </div>
+        )}
+        {step === 3 && (
+          <p className="text-center text-xs text-zinc-500">
+            This tab will close automatically...
+          </p>
         )}
       </div>
     </div>
