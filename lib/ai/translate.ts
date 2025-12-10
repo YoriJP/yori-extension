@@ -2,7 +2,7 @@ import { streamObject } from 'ai';
 import { getModel } from './providers';
 import { getSystemPrompt, getSchema, wrapUserInput, wrapContextWordInput, truncateContext } from './prompts';
 import { buildThinkingOptions } from './thinking-config';
-import { detectLanguage, isSingleWord } from '../lang';
+import { detectLanguage, isSingleWord, determineTargetLanguage } from '../lang';
 import { getSettings } from '../storage';
 import type { TranslateResult } from './schemas';
 import type {
@@ -54,7 +54,8 @@ export async function translate(options: TranslateOptions): Promise<TranslateOut
     model,
     googleApiKey,
     openaiApiKey,
-    primaryLanguage,
+    nativeLanguage,
+    learningLanguage,
     thinkingLevel,
     responseStyle: settingsResponseStyle,
     translationFormality: settingsFormality,
@@ -74,15 +75,7 @@ export async function translate(options: TranslateOptions): Promise<TranslateOut
 
   let targetLang = options.targetLang;
   if (!targetLang) {
-    if (sourceLang === primaryLanguage) {
-      if (primaryLanguage === 'en') {
-        targetLang = 'zh-Hant';
-      } else {
-        targetLang = 'en';
-      }
-    } else {
-      targetLang = primaryLanguage;
-    }
+    targetLang = determineTargetLanguage(sourceLang, nativeLanguage, learningLanguage);
   }
 
   if (mode === 'polish') {
@@ -100,7 +93,7 @@ export async function translate(options: TranslateOptions): Promise<TranslateOut
   
   // For context mode, use the context language; otherwise detect from text
   const contextLang = options.contextLang || (isContextMode ? detectLanguage(context) : sourceLang);
-  const explainInLang = options.explainInLang || primaryLanguage;
+  const explainInLang = options.explainInLang || nativeLanguage;
 
   const systemPrompt = getSystemPrompt(
     mode, 

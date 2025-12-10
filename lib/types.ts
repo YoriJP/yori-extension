@@ -83,8 +83,8 @@ export type Formality = 'casual' | 'neutral' | 'formal';
 
 export interface Settings {
   onboardingComplete: boolean;
-  primaryLanguage: LangCode;
-  defaultTargetLanguage: LangCode;
+  nativeLanguage: LangCode;
+  learningLanguage: LangCode;
   provider: Provider;
   model: string;
   googleApiKey?: string;
@@ -103,8 +103,8 @@ export interface Settings {
 
 export const defaultSettings: Settings = {
   onboardingComplete: false,
-  primaryLanguage: 'en',
-  defaultTargetLanguage: 'en',
+  nativeLanguage: 'en',
+  learningLanguage: 'ja',
   provider: 'google',
   model: 'gemini-3-pro-preview',
   ttsEnabled: true,

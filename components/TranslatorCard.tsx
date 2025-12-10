@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { Copy, Check, X, Settings, Volume2, Square, ArrowRightLeft, Sparkles, Languages, RotateCcw, SendHorizontal, Search, FileText } from 'lucide-react';
 import { Button, Textarea } from './ui';
 import { useTranslate, useSettings, useTTS, useSummarize } from '@/hooks';
-import { getLanguageOptions, detectLanguage, isRTL } from '@/lib/lang';
+import { getLanguageOptions, detectLanguage, determineTargetLanguage, isRTL } from '@/lib/lang';
 import { cn } from '@/lib/utils';
 import { InlineSettings } from './InlineSettings';
 import type {
@@ -282,10 +282,10 @@ export function TranslatorCard({
   const [inputText, setInputText] = useState(initialText);
   const [mode, setMode] = useState<CardMode>(initialMode);
   const [sourceLang, setSourceLang] = useState<LangCode>(
-    settings.primaryLanguage || 'en'
+    settings.nativeLanguage || 'en'
   );
   const [targetLang, setTargetLang] = useState<LangCode>(
-    settings.defaultTargetLanguage || 'zh-Hant'
+    settings.learningLanguage || 'ja'
   );
   const [copied, setCopied] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -390,17 +390,19 @@ export function TranslatorCard({
   }, [isSpeaking]);
 
   useEffect(() => {
-    if (settings.defaultTargetLanguage) {
-      setTargetLang(settings.defaultTargetLanguage);
+    if (settings.learningLanguage) {
+      setTargetLang(settings.learningLanguage);
     }
-  }, [settings.defaultTargetLanguage]);
+  }, [settings.learningLanguage]);
 
   useEffect(() => {
-    if (!initialText && settings.primaryLanguage) {
-      setSourceLang(settings.primaryLanguage);
+    if (!initialText && settings.nativeLanguage) {
+      setSourceLang(settings.nativeLanguage);
     }
-  }, [settings.primaryLanguage, initialText]);
+  }, [settings.nativeLanguage, initialText]);
 
+  // Handle initial text when card opens - intentionally excludes language settings from deps
+  // to avoid re-translating when user changes settings mid-session
   useEffect(() => {
     if (!initialText || settingsLoading) return;
 
@@ -408,19 +410,13 @@ export function TranslatorCard({
     const detected = detectLanguage(initialText);
     setSourceLang(detected);
 
-    let target = settings.defaultTargetLanguage || 'en';
-    if (detected === target) {
-      if (detected === 'en') {
-        target = settings.primaryLanguage !== 'en' ? settings.primaryLanguage : 'zh-Hant';
-      } else {
-        target = 'en';
-      }
-    }
+    const target = determineTargetLanguage(detected, settings.nativeLanguage, settings.learningLanguage);
     setTargetLang(target);
 
     if (settings.autoTranslate) {
       doTranslate(initialText, 'translate', detected, target);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialText, settingsLoading, settings.autoTranslate]);
 
   useEffect(() => {
@@ -434,58 +430,63 @@ export function TranslatorCard({
     const detectedSource = detectLanguage(inputText);
     setSourceLang(detectedSource);
     
+    // Use targetLang from state, but recalculate if source equals target
     let finalTarget = targetLang;
     if (detectedSource === finalTarget) {
-      if (detectedSource === 'en') {
-        finalTarget = settings.primaryLanguage !== 'en' ? settings.primaryLanguage : 'zh-Hant';
-      } else {
-        finalTarget = 'en';
-      }
+      finalTarget = determineTargetLanguage(detectedSource, settings.nativeLanguage, settings.learningLanguage);
       setTargetLang(finalTarget);
     }
     
     doTranslate(inputText, mode as TranslateMode, detectedSource, finalTarget);
-  }, [inputText, mode, targetLang, doTranslate]);
+  }, [inputText, mode, targetLang, settings.nativeLanguage, settings.learningLanguage, doTranslate]);
 
+  // Unified effect for mode/language changes
+  // Prevents double-triggers by tracking all changes in one place
   useEffect(() => {
-    if (prevModeRef.current !== mode) {
-      prevModeRef.current = mode;
-      // Clear state when switching modes
-      if (mode === 'summarize') {
-        clear();
-        clearSummarize();
-      } else {
-        clearSummarize();
-        // In polish mode, target language should match source language
-        if (mode === 'polish' && targetLang !== sourceLang) {
-          setTargetLang(sourceLang);
-        }
-        if (inputText.trim()) {
-          handleTranslate();
-        }
-      }
-    }
-  }, [mode, inputText, handleTranslate, sourceLang, targetLang, clear, clearSummarize]);
-
-  useEffect(() => {
-    if (mode === 'summarize') return; // Skip for summarize mode
-    
+    const modeChanged = prevModeRef.current !== mode;
     const sourceLangChanged = prevSourceLangRef.current !== sourceLang;
     const targetLangChanged = prevTargetLangRef.current !== targetLang;
 
-    if (sourceLangChanged || targetLangChanged) {
-      prevSourceLangRef.current = sourceLang;
-      prevTargetLangRef.current = targetLang;
-      // In polish mode, keep target synced with source
-      if (mode === 'polish' && sourceLangChanged && targetLang !== sourceLang) {
-        setTargetLang(sourceLang);
-        return; // Will re-trigger with updated targetLang
+    // Update refs before processing to prevent re-triggers from our own state changes
+    prevModeRef.current = mode;
+    prevSourceLangRef.current = sourceLang;
+    prevTargetLangRef.current = targetLang;
+
+    // Summarize mode: clear state and exit
+    if (mode === 'summarize') {
+      if (modeChanged) {
+        clear();
+        clearSummarize();
       }
-      if (inputText.trim()) {
-        handleTranslate();
-      }
+      return;
     }
-  }, [sourceLang, targetLang, inputText, handleTranslate, mode]);
+
+    if (modeChanged) {
+      clearSummarize();
+    }
+
+    // Exit if no relevant changes (inputText changes don't trigger translation here)
+    if (!modeChanged && !sourceLangChanged && !targetLangChanged) return;
+    if (!inputText.trim()) return;
+
+    // Detect source language fresh from input (not from potentially stale state)
+    const detectedSource = detectLanguage(inputText);
+
+    // Polish mode: target must match detected source language
+    const effectiveTarget = mode === 'polish' ? detectedSource : targetLang;
+
+    // Sync UI for Polish mode (this triggers a re-render caught by guard below)
+    if (mode === 'polish' && targetLang !== detectedSource) {
+      setTargetLang(detectedSource);
+    }
+
+    // Skip target-only changes in Polish mode (they're UI sync, not user action)
+    if (mode === 'polish' && !modeChanged && !sourceLangChanged && targetLangChanged) {
+      return;
+    }
+
+    doTranslate(inputText, mode as TranslateMode, detectedSource, effectiveTarget);
+  }, [mode, sourceLang, targetLang, inputText, doTranslate, clear, clearSummarize]);
 
   const handleSwapLanguages = useCallback(() => {
     setSourceLang(targetLang);
@@ -705,7 +706,7 @@ export function TranslatorCard({
                   onClose={() => setSelection(null)}
                   context={selection.context}
                   contextLang={selection.contextLang}
-                  explainInLang={settings.primaryLanguage}
+                  explainInLang={settings.nativeLanguage}
               />
           )}
 

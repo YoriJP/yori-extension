@@ -291,20 +291,20 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
             <div className="bg-zinc-800 rounded-xl p-4 flex flex-col gap-6">
               <div className="grid grid-cols-2 gap-1.5">
                 <div className="flex flex-col gap-2">
-                  <label className="text-xs font-medium text-zinc-400 ml-1">Native</label>
+                  <label className="text-xs font-medium text-zinc-400 ml-1">I Speak</label>
                   <Select
                     options={languageOptions}
-                    value={settings.primaryLanguage}
-                    onChange={(v) => updateSetting('primaryLanguage', v as LangCode)}
+                    value={settings.nativeLanguage}
+                    onChange={(v) => updateSetting('nativeLanguage', v as LangCode)}
                     className="bg-zinc-900/50 border-none text-zinc-100 focus:ring-zinc-600"
                   />
                 </div>
                 <div className="flex flex-col gap-2">
-                  <label className="text-xs font-medium text-zinc-400 ml-1">Target</label>
+                  <label className="text-xs font-medium text-zinc-400 ml-1">I'm Learning</label>
                   <Select
                     options={languageOptions}
-                    value={settings.defaultTargetLanguage}
-                    onChange={(v) => updateSetting('defaultTargetLanguage', v as LangCode)}
+                    value={settings.learningLanguage}
+                    onChange={(v) => updateSetting('learningLanguage', v as LangCode)}
                     className="bg-zinc-900/50 border-none text-zinc-100 focus:ring-zinc-600"
                   />
                 </div>

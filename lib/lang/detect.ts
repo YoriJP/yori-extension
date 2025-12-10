@@ -74,3 +74,17 @@ export function isSingleWord(text: string): boolean {
 
   return true;
 }
+
+export function determineTargetLanguage(
+  sourceLang: LangCode,
+  nativeLanguage: LangCode,
+  learningLanguage: LangCode
+): LangCode {
+  if (sourceLang === learningLanguage) {
+    return nativeLanguage;
+  }
+  if (sourceLang === nativeLanguage) {
+    return learningLanguage;
+  }
+  return nativeLanguage;
+}
