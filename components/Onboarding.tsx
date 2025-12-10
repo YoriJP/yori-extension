@@ -2,27 +2,26 @@ import { useState, useEffect } from 'react';
 import { ArrowRight, Eye, EyeOff, ExternalLink, Languages, Key } from 'lucide-react';
 import { Button, Select, Input } from './ui';
 import { useSettings } from '@/hooks';
-import { getLanguageOptions, commonLanguages, languages } from '@/lib/lang';
+import { getLanguageOptions, commonLanguages } from '@/lib/lang';
 import { providerInfo } from '@/lib/ai';
 import { detectSystemLanguage } from '@/lib/types';
 import type { LangCode, Provider } from '@/lib/types';
 import { cn } from '@/lib/utils';
-
-interface OnboardingProps {
-  onComplete: () => void;
-}
 
 const providerOptions = [
   { value: 'google', label: 'Google AI' },
   { value: 'openai', label: 'OpenAI' },
 ];
 
-export function Onboarding({ onComplete }: OnboardingProps) {
+export function Onboarding() {
   const { settings, updateMultiple } = useSettings();
-  const [step, setStep] = useState(1);
   const [showKey, setShowKey] = useState(false);
   const [apiKey, setApiKey] = useState('');
   const [provider, setProvider] = useState<Provider>(settings.provider);
+
+  // Determine which step to show based on what's already configured
+  const hasLanguages = !!settings.nativeLanguage && !!settings.learningLanguage;
+  const [step, setStep] = useState(hasLanguages ? 2 : 1);
 
   // Local state for language selection with smart defaults
   const systemLang = detectSystemLanguage();
@@ -41,34 +40,39 @@ export function Onboarding({ onComplete }: OnboardingProps) {
     setApiKey(key || '');
   }, [provider, settings.googleApiKey, settings.openaiApiKey]);
 
-  const handleSaveAndComplete = async () => {
+  const handleContinue = async () => {
+    // Save languages and move to step 2
     await updateMultiple({
       nativeLanguage,
       learningLanguage,
+    });
+    setStep(2);
+  };
+
+  const handleComplete = async () => {
+    // Save API key and close tab
+    await updateMultiple({
       provider,
       googleApiKey: provider === 'google' ? apiKey : settings.googleApiKey,
       openaiApiKey: provider === 'openai' ? apiKey : settings.openaiApiKey,
     });
-    onComplete();
+    window.close();
   };
 
   const currentProviderInfo = providerInfo[provider];
   const hasValidKey = apiKey.trim().length > 0;
 
-  const nativeLang = languages[nativeLanguage];
-  const learningLang = languages[learningLanguage];
-
   return (
-    <div className="font-sans flex flex-col h-full bg-zinc-900 text-zinc-100 rounded-xl overflow-hidden">
+    <div className="font-sans flex flex-col h-full bg-zinc-800 text-zinc-100 rounded-xl overflow-hidden shadow-xl border border-zinc-700">
       {/* Progress indicator */}
       <div className="flex items-center gap-2 px-6 pt-5 pb-3">
         <div className={cn(
           "h-1 flex-1 rounded-full transition-colors",
-          step >= 1 ? "bg-white" : "bg-zinc-700"
+          step >= 1 ? "bg-white" : "bg-zinc-600"
         )} />
         <div className={cn(
           "h-1 flex-1 rounded-full transition-colors",
-          step >= 2 ? "bg-white" : "bg-zinc-700"
+          step >= 2 ? "bg-white" : "bg-zinc-600"
         )} />
       </div>
 
@@ -82,7 +86,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
               </div>
               <h1 className="text-xl font-semibold text-white">Set up your languages</h1>
               <p className="text-sm text-zinc-400">
-                Tell us what you speak and what you're learning for better translations.
+                Tell us what you speak and what you're learning.
               </p>
             </div>
 
@@ -93,7 +97,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
                   options={prioritizedOptions}
                   value={nativeLanguage}
                   onChange={(v) => setNativeLanguage(v as LangCode)}
-                  className="bg-zinc-800 border-zinc-700 text-zinc-100 focus:ring-zinc-600"
+                  className="bg-zinc-900 border-zinc-600 text-zinc-100 focus:ring-zinc-500"
                 />
               </div>
 
@@ -103,16 +107,9 @@ export function Onboarding({ onComplete }: OnboardingProps) {
                   options={prioritizedOptions}
                   value={learningLanguage}
                   onChange={(v) => setLearningLanguage(v as LangCode)}
-                  className="bg-zinc-800 border-zinc-700 text-zinc-100 focus:ring-zinc-600"
+                  className="bg-zinc-900 border-zinc-600 text-zinc-100 focus:ring-zinc-500"
                 />
               </div>
-            </div>
-
-            <div className="bg-zinc-800/50 rounded-lg p-3 text-sm text-zinc-400">
-              <span className="text-zinc-300">{nativeLang?.nativeName}</span>
-              {' → '}
-              <span className="text-zinc-300">{learningLang?.nativeName}</span>
-              <span className="text-zinc-500 ml-2">translation pair</span>
             </div>
           </div>
         )}
@@ -126,7 +123,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
               </div>
               <h1 className="text-xl font-semibold text-white">Connect your AI</h1>
               <p className="text-sm text-zinc-400">
-                Add an API key to power your translations. Choose your preferred provider.
+                Add an API key to power your translations.
               </p>
             </div>
 
@@ -137,7 +134,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
                   options={providerOptions}
                   value={provider}
                   onChange={(v) => setProvider(v as Provider)}
-                  className="bg-zinc-800 border-zinc-700 text-zinc-100 focus:ring-zinc-600"
+                  className="bg-zinc-900 border-zinc-600 text-zinc-100 focus:ring-zinc-500"
                 />
               </div>
 
@@ -159,7 +156,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
                     value={apiKey}
                     onChange={(e) => setApiKey(e.target.value)}
                     placeholder={currentProviderInfo.keyPlaceholder}
-                    className="pr-10 bg-zinc-800 border-zinc-700 text-zinc-100 placeholder:text-zinc-600 focus:ring-zinc-600"
+                    className="pr-10 bg-zinc-900 border-zinc-600 text-zinc-100 placeholder:text-zinc-500 focus:ring-zinc-500"
                   />
                   <button
                     type="button"
@@ -179,7 +176,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
       <div className="px-6 pb-5 pt-2">
         {step === 1 ? (
           <Button
-            onClick={() => setStep(2)}
+            onClick={handleContinue}
             className="w-full h-11 bg-white hover:bg-zinc-200 text-black font-semibold rounded-xl"
           >
             Continue
@@ -188,7 +185,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
         ) : (
           <div className="space-y-2">
             <Button
-              onClick={handleSaveAndComplete}
+              onClick={handleComplete}
               disabled={!hasValidKey}
               className="w-full h-11 bg-white hover:bg-zinc-200 text-black font-semibold rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
             >
