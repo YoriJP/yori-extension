@@ -4,15 +4,13 @@
   "private": true,
   "scripts": {
     "dev": "remotion studio",
-    "build": "remotion render src/index.ts SelectText --output=../public/videos/select-text.webm --codec=vp8 && remotion render src/index.ts ClickToolbar --output=../public/videos/click-toolbar.webm --codec=vp8",
-    "render:select-text": "remotion render src/index.ts SelectText --output=../public/videos/select-text.webm --codec=vp8",
-    "render:click-toolbar": "remotion render src/index.ts ClickToolbar --output=../public/videos/click-toolbar.webm --codec=vp8"
+    "build": "remotion render src/index.ts SelectText ../public/videos/select-text.webm && remotion render src/index.ts ClickToolbar ../public/videos/click-toolbar.webm"
   },
   "dependencies": {
-    "@remotion/cli": "^4.0.0",
+    "@remotion/cli": "4.0.388",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "remotion": "^4.0.0"
+    "remotion": "4.0.388"
   },
   "devDependencies": {
     "@types/react": "^18.3.3",
