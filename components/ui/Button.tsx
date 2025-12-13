@@ -32,7 +32,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
           size === 'sm' && 'h-8 px-3 text-xs',
           size === 'md' && 'h-9 px-4 text-sm',
-          size === 'lg' && 'h-10 px-8',
+          size === 'lg' && 'h-10 px-5 text-base',
           size === 'icon' && 'h-9 w-9',
 
           className
