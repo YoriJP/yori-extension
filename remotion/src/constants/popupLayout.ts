@@ -1,7 +1,7 @@
 export const VIEWPORT_WIDTH = 640;
-export const POPUP_TOP = 34;
-export const POPUP_RIGHT = 26;
-export const POPUP_WIDTH = 320;
+export const POPUP_TOP = 40;
+export const POPUP_RIGHT = 20;
+export const POPUP_WIDTH = 340;
 
 export const HEADER_HEIGHT = 44; // explicit toolbar height
 export const HEADER_HORIZONTAL_PADDING = 16; // matches toolbar padding

@@ -149,11 +149,11 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
       </div>
 
       {/* Article content */}
-      <div style={{ fontSize: "17px", color: "#242424", lineHeight: 1.9 }}>
-        <p style={{ marginBottom: "16px" }}>
-          観光客が知らない京都がある。
+      <div style={{ fontSize: "16px", color: "#242424", lineHeight: 1.8 }}>
+        <p style={{ marginBottom: "20px" }}>
+          観光客が知らない京都がある。古都の表通りから一歩奥へ入ると、そこには地元の人々だけが知る静かな世界が広がっている。
         </p>
-        <p style={{ marginBottom: "16px" }}>
+        <p style={{ marginBottom: "20px" }}>
           {/* Selectable text with progressive highlight synced to cursor */}
           <span
             style={{
@@ -166,24 +166,17 @@ export const ArticlePage: React.FC<ArticlePageProps> = ({
             {selectableText.slice(0, charsToSelect)}
           </span>
           <span>{selectableText.slice(charsToSelect)}</span>
-          <span>や静かな路地裏を巡る旅。</span>
+          <span>や静かな路地裏を巡る旅は、新しい発見の連続だ。</span>
         </p>
-
-        {/* Skeleton lines */}
-        <div style={{ marginTop: "20px" }}>
-          {[100, 85, 70].map((width, i) => (
-            <div
-              key={i}
-              style={{
-                height: "14px",
-                backgroundColor: "#f0f0f0",
-                borderRadius: "4px",
-                marginBottom: "10px",
-                width: `${width}%`,
-              }}
-            />
-          ))}
-        </div>
+        <p style={{ marginBottom: "20px" }}>
+          特に朝早い時間帯がおすすめ。人混みを避けて、本当の京都の姿を見ることができる。
+        </p>
+        <p style={{ marginBottom: "20px" }}>
+          地元の人々が通う小さな茶屋や、苔むした石段の先にある古い神社。これらの場所は、ガイドブックには載っていない。
+        </p>
+        <p style={{ marginBottom: "20px" }}>
+          四季折々の美しさも魅力だ。春の桜、夏の新緑、秋の紅葉、冬の雪景色。どの季節に訪れても、新しい発見がある。
+        </p>
       </div>
 
       {/* Yori Icon - positioned at cursor location */}

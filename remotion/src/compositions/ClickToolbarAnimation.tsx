@@ -1,61 +1,70 @@
 import { AbsoluteFill, useCurrentFrame } from "remotion";
-import { BrowserChrome } from "../components/BrowserChrome";
+import { ToolbarCorner } from "../components/ToolbarCorner";
 import { Cursor } from "../components/Cursor";
-import { computeSendButtonCursorTarget } from "../constants/popupLayout";
 
 export const ClickToolbarAnimation: React.FC = () => {
   const frame = useCurrentFrame();
 
-  // Timeline (150 frames / 5 sec):
-  // 0-12:    Browser visible, cursor at rest
-  // 12-30:   Cursor moves to Yori icon
-  // 30-32:   Click icon
-  // 32-45:   Popup opens
-  // 45-70:   Text appears in input (typing)
-  // 70-82:   Cursor moves to send button
-  // 82-85:   Click send button
-  // 88-120:  Result streams in
-  // 120-150: Hold showing completed translation
+  const paddingTop = 24;
+  const paddingRight = 24;
+  const containerLeft = -30;
+  const containerWidth = 640 - paddingRight - containerLeft;
+  const containerHeight = 460;
 
-  // Send button target (uses shared popup layout + cursor anchor correction)
-  const { x: sendButtonX, y: sendButtonY } = computeSendButtonCursorTarget();
+  const yoriIconX = containerWidth - 100;
+  const yoriIconY = 24;
+  const sendButtonX = containerWidth - 56;
+  const sendButtonY = 245;
 
-  // Cursor path
+  const yoriClickFrame = 45;
+  const sendClickFrame = 96;
+
   const cursorPath = [
-    { x: 320, y: 240, frame: 0 },           // Start centered
-    { x: 320, y: 240, frame: 12 },          // Hold
-    { x: 568, y: 22, frame: 30 },           // Move to Yori icon
-    { x: 568, y: 22, frame: 70 },           // Hold while typing
-    { x: sendButtonX, y: sendButtonY, frame: 82 }, // Move to send button
-    { x: sendButtonX, y: sendButtonY, frame: 150 }, // Hold
+    { x: containerWidth / 2, y: 180, frame: 0 },
+    { x: containerWidth / 2, y: 180, frame: 15 },
+    { x: yoriIconX, y: yoriIconY, frame: 35 },
+    { x: yoriIconX, y: yoriIconY, frame: 55 },
+    { x: yoriIconX, y: yoriIconY, frame: 85 },
+    { x: sendButtonX, y: sendButtonY, frame: 95 },
+    { x: sendButtonX, y: sendButtonY, frame: 150 },
   ];
 
-  // Input text
-  const inputText = "お元気ですか？";
-
-  // Result data (no pronunciation - translating Japanese to English)
-  const resultData = {
-    translation: "How are you?",
-  };
-
-  // Show result after clicking send button
-  const showResult = frame >= 88;
+  const inputText = "週末は何か予定ありますか？";
+  const resultData = { translation: "Do you have any plans for the weekend?" };
+  const showResult = frame >= 100;
 
   return (
-    <AbsoluteFill>
-      <BrowserChrome
-        showPopup={true}
-        popupFrame={40}
-        inputText={inputText}
-        inputStartFrame={50}
-        inputEndFrame={68}
-        sendClickFrame={84}
-        showResult={showResult}
-        resultFrame={88}
-        streamingEndFrame={120}
-        resultData={resultData}
-      />
-      <Cursor path={cursorPath} clicking={true} clickFrame={84} />
+    <AbsoluteFill style={{ backgroundColor: "#dbeafe", overflow: "hidden" }}>
+      <div
+        style={{
+          position: "absolute",
+          top: paddingTop,
+          left: containerLeft,
+          right: paddingRight,
+          height: containerHeight,
+          borderTopRightRadius: "12px",
+          boxShadow: "0 4px 20px rgba(0, 0, 0, 0.12)",
+          overflow: "hidden",
+        }}
+      >
+        <ToolbarCorner
+          showPopup={true}
+          popupFrame={50}
+          inputText={inputText}
+          inputStartFrame={62}
+          inputEndFrame={90}
+          sendClickFrame={96}
+          showResult={showResult}
+          resultFrame={100}
+          streamingEndFrame={140}
+          resultData={resultData}
+        />
+        <Cursor
+          path={cursorPath}
+          clicking={true}
+          clickFrame={[yoriClickFrame, sendClickFrame]}
+        />
+      </div>
     </AbsoluteFill>
   );
 };
