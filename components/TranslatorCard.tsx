@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { Copy, Check, X, Settings, Volume2, Square, ArrowRightLeft, Sparkles, Languages, RotateCcw, SendHorizontal, Search, FileText } from 'lucide-react';
-import { Button, Textarea } from './ui';
-import { useTranslate, useSettings, useTTS, useSummarize } from '@/hooks';
-import { getLanguageOptions, detectLanguage, determineTargetLanguage, isRTL } from '@/lib/lang';
-import { cn } from '@/lib/utils';
+import { Copy, Check, X, Settings, Volume2, Square, ArrowRightLeft, Sparkles, Languages, RotateCcw, SendHorizontal, Search, FileText, FileDiff } from 'lucide-react';
+import { Button, Textarea, LanguageSelect, SkeletonLines } from './ui';
+import { DiffView } from './DiffView';
 import { InlineSettings } from './InlineSettings';
+import { useTranslate, useSettings, useTTS, useSummarize } from '@/hooks';
+import { detectLanguage, determineTargetLanguage, isRTL } from '@/lib/lang';
+import { cn } from '@/lib/utils';
 import type {
   LangCode,
   TranslateMode,
@@ -24,8 +25,6 @@ interface TranslatorCardProps {
   onOpenSettings?: () => void;
 }
 
-// --- Helper Functions ---
-
 function getMainText(result: TranslateResult | null): string {
   if (!result) return '';
   if ('translation' in result) return result.translation;
@@ -43,7 +42,6 @@ function getPronunciation(result: TranslateResult | null): string | undefined {
   return result.pronunciation;
 }
 
-// Examples can be string[] (old format) or { sentence, translation }[] (context word format)
 type ExampleItem = string | { sentence: string; translation: string };
 
 function getExamples(result: TranslateResult | null): ExampleItem[] | undefined {
@@ -51,26 +49,6 @@ function getExamples(result: TranslateResult | null): ExampleItem[] | undefined 
   return result.examples as ExampleItem[] | undefined;
 }
 
-
-
-// --- Components ---
-
-// Skeleton loading placeholder
-function SkeletonLines() {
-  return (
-    <div className="space-y-2.5 w-full max-w-[280px]">
-      {[100, 85, 65].map((width, i) => (
-        <div
-          key={i}
-          className="h-3 rounded bg-zinc-700/50 animate-pulse"
-          style={{ width: `${width}%` }}
-        />
-      ))}
-    </div>
-  );
-}
-
-// Helper to extract context word result fields
 function getContextMeaning(result: TranslateResult | null): string | undefined {
   if (!result || !('meaning' in result)) return undefined;
   return (result as ContextWordResult).meaning;
@@ -94,7 +72,6 @@ function getContextOtherMeanings(result: TranslateResult | null): Array<{ meanin
 function getContextExamples(result: TranslateResult | null): Array<{ sentence: string; translation: string }> | undefined {
   if (!result || !('examples' in result)) return undefined;
   const examples = (result as ContextWordResult).examples;
-  // Check if it's the bilingual format
   if (examples && examples.length > 0 && typeof examples[0] === 'object' && 'sentence' in examples[0]) {
     return examples as Array<{ sentence: string; translation: string }>;
   }
@@ -116,25 +93,23 @@ function SelectionPopover({
   contextLang: LangCode;
   explainInLang: LangCode;
 }) {
-  const { doTranslate, result, isLoading, error, isContextMode } = useTranslate();
+  const { doTranslate, result, isLoading, error } = useTranslate();
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // Use context-aware translation
     doTranslate(
       text, 
       'translate', 
-      contextLang,  // source lang from context
-      explainInLang, // target lang = explanation language
+      contextLang,
+      explainInLang,
       'educational',
-      undefined,    // formality
-      context,      // context
-      contextLang,  // contextLang
-      explainInLang // explainInLang
+      undefined,
+      context,
+      contextLang,
+      explainInLang
     );
   }, [text, context, contextLang, explainInLang, doTranslate]);
 
-  // Close on click outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
@@ -145,7 +120,6 @@ function SelectionPopover({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [onClose]);
 
-  // Context mode result fields
   const meaning = getContextMeaning(result);
   const pronunciation = getPronunciation(result);
   const role = getContextRole(result);
@@ -153,11 +127,8 @@ function SelectionPopover({
   const otherMeanings = getContextOtherMeanings(result);
   const contextExamples = getContextExamples(result);
   const insights = getInsights(result);
-  
-  // Fallback to regular translation result if not context mode
   const mainText = meaning || getMainText(result);
 
-  // Calculate safe position (avoid top-left corner bug)
   const isValidRect = rect.width > 0 || rect.height > 0 || rect.left > 0 || rect.top > 0;
   const safeTop = isValidRect ? Math.max(80, rect.top - 8) : window.innerHeight / 3;
   const safeLeft = isValidRect 
@@ -188,7 +159,6 @@ function SelectionPopover({
           <div className="text-xs text-red-400">Error: {error.message}</div>
         ) : (
           <div className="space-y-3">
-            {/* Main meaning */}
             <div className="space-y-1">
               <div className="font-medium text-zinc-100 text-sm leading-relaxed">{mainText}</div>
               <div className="flex items-center gap-2 flex-wrap">
@@ -201,7 +171,6 @@ function SelectionPopover({
               </div>
             </div>
             
-            {/* Idiom callout */}
             {idiom && (
               <div className="bg-amber-500/10 border border-amber-500/20 rounded-md p-2 space-y-1">
                 <div className="text-xs text-amber-300 font-medium">{idiom.phrase}</div>
@@ -209,7 +178,6 @@ function SelectionPopover({
               </div>
             )}
 
-            {/* Other meanings */}
             {otherMeanings && otherMeanings.length > 0 && (
               <div className="space-y-1.5">
                 <div className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">
@@ -224,7 +192,6 @@ function SelectionPopover({
               </div>
             )}
 
-            {/* Examples */}
             {contextExamples && contextExamples.length > 0 && (
               <div className="space-y-1.5 pt-2 border-t border-zinc-800">
                 <div className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">
@@ -239,7 +206,6 @@ function SelectionPopover({
               </div>
             )}
 
-            {/* Insights */}
             {insights && insights.length > 0 && (
               <ul className="space-y-1 pt-2 border-t border-zinc-800">
                 {insights.slice(0, 3).map((insight, i) => (
@@ -284,7 +250,6 @@ export function TranslatorCard({
     : !!settings.openaiApiKey;
   const needsOnboarding = !settings.nativeLanguage || !settings.learningLanguage || !hasApiKey;
 
-  // Redirect to options page if setup is incomplete (for content script context)
   useEffect(() => {
     if (!settingsLoading && needsOnboarding) {
       browser.runtime.sendMessage({ type: 'open-options-page' });
@@ -309,10 +274,8 @@ export function TranslatorCard({
   const prevModeRef = useRef(mode);
   const prevSourceLangRef = useRef(sourceLang);
   const prevTargetLangRef = useRef(targetLang);
-  const languageOptions = getLanguageOptions();
   const { isSpeaking, speak, stop } = useTTS();
 
-  // Summarize hook
   const {
     result: summaryResult,
     partialResult: summaryPartialResult,
@@ -325,7 +288,6 @@ export function TranslatorCard({
     clear: clearSummarize,
   } = useSummarize();
   
-  // Text selection state
   const [selection, setSelection] = useState<{
     text: string;
     rect: DOMRect;
@@ -334,7 +296,6 @@ export function TranslatorCard({
     contextLang: LangCode;
   } | null>(null);
 
-  // Use partial result while loading, final result when complete
   const displayResult = useMemo(() => {
     if (result) return result;
     if (partialResult && Object.keys(partialResult).length > 0) {
@@ -343,10 +304,8 @@ export function TranslatorCard({
     return null;
   }, [result, partialResult]);
 
-  // Extract data from result
   const mainText = getMainText(displayResult);
   const pronunciation = getPronunciation(displayResult);
-  const examples = getExamples(displayResult);
   const insights = getInsights(displayResult);
 
   useEffect(() => {
@@ -362,7 +321,6 @@ export function TranslatorCard({
     hasCheckedInitialSettings.current = true;
   }, [settingsLoading, settings.provider, settings.googleApiKey, settings.openaiApiKey]);
 
-  // Auto-start summarize when opened with autoStartSummarize=true
   const hasAutoStarted = useRef(false);
   useEffect(() => {
     if (
@@ -414,8 +372,6 @@ export function TranslatorCard({
     }
   }, [settings.nativeLanguage, initialText]);
 
-  // Handle initial text when card opens - intentionally excludes language settings from deps
-  // to avoid re-translating when user changes settings mid-session
   useEffect(() => {
     if (!initialText || settingsLoading) return;
 
@@ -443,7 +399,6 @@ export function TranslatorCard({
     const detectedSource = detectLanguage(inputText);
     setSourceLang(detectedSource);
     
-    // Use targetLang from state, but recalculate if source equals target
     let finalTarget = targetLang;
     if (detectedSource === finalTarget) {
       finalTarget = determineTargetLanguage(detectedSource, settings.nativeLanguage!, settings.learningLanguage!);
@@ -453,19 +408,15 @@ export function TranslatorCard({
     doTranslate(inputText, mode as TranslateMode, detectedSource, finalTarget);
   }, [inputText, mode, targetLang, settings.nativeLanguage, settings.learningLanguage, doTranslate]);
 
-  // Unified effect for mode/language changes
-  // Prevents double-triggers by tracking all changes in one place
   useEffect(() => {
     const modeChanged = prevModeRef.current !== mode;
     const sourceLangChanged = prevSourceLangRef.current !== sourceLang;
     const targetLangChanged = prevTargetLangRef.current !== targetLang;
 
-    // Update refs before processing to prevent re-triggers from our own state changes
     prevModeRef.current = mode;
     prevSourceLangRef.current = sourceLang;
     prevTargetLangRef.current = targetLang;
 
-    // Summarize mode: clear state and exit
     if (mode === 'summarize') {
       if (modeChanged) {
         clear();
@@ -476,24 +427,19 @@ export function TranslatorCard({
 
     if (modeChanged) {
       clearSummarize();
+      setShowDiff(false);
     }
 
-    // Exit if no relevant changes (inputText changes don't trigger translation here)
     if (!modeChanged && !sourceLangChanged && !targetLangChanged) return;
     if (!inputText.trim()) return;
 
-    // Detect source language fresh from input (not from potentially stale state)
     const detectedSource = detectLanguage(inputText);
-
-    // Polish mode: target must match detected source language
     const effectiveTarget = mode === 'polish' ? detectedSource : targetLang;
 
-    // Sync UI for Polish mode (this triggers a re-render caught by guard below)
     if (mode === 'polish' && targetLang !== detectedSource) {
       setTargetLang(detectedSource);
     }
 
-    // Skip target-only changes in Polish mode (they're UI sync, not user action)
     if (mode === 'polish' && !modeChanged && !sourceLangChanged && targetLangChanged) {
       return;
     }
@@ -532,15 +478,12 @@ export function TranslatorCard({
     [handleTranslate, onClose, isLoading]
   );
 
-  // Handle Text Selection
   const handleSelection = useCallback((e: React.MouseEvent) => {
     const target = e.target as HTMLElement;
     
-    // Determine if selection is from input (textarea) or output area
     const isFromTextarea = target.tagName === 'TEXTAREA';
     const isFromOutput = target.closest('[data-output-area]') !== null;
     
-    // Handle textarea selection specially (window.getSelection doesn't work for textarea)
     if (isFromTextarea) {
       const textarea = target as HTMLTextAreaElement;
       const start = textarea.selectionStart;
@@ -557,7 +500,6 @@ export function TranslatorCard({
         return;
       }
       
-      // Use mouse position for textarea since we can't get text rect
       const rect = new DOMRect(e.clientX, e.clientY, 0, 0);
       setSelection({ 
         text, 
@@ -569,16 +511,12 @@ export function TranslatorCard({
       return;
     }
     
-    // For non-textarea elements, use standard selection API
     const rootNode = inputRef.current?.getRootNode();
-    // Cast to any because ShadowRoot.getSelection is not in all TS definitions yet
     const selectionObj = (rootNode instanceof ShadowRoot && (rootNode as any).getSelection)
       ? (rootNode as any).getSelection()
       : window.getSelection();
 
     if (!selectionObj || selectionObj.toString().trim().length < 2) {
-      // Only clear if we're not clicking inside the popover (handled by popover's click outside)
-      // Actually, let's clear the translate button if selection is cleared
       if (selectionObj && selectionObj.isCollapsed) {
         setSelection(null);
       }
@@ -590,7 +528,6 @@ export function TranslatorCard({
     const range = selectionObj.getRangeAt(0);
     const rect = range.getBoundingClientRect();
 
-    // Show translate button/popover trigger
     setSelection({ 
       text, 
       rect,
@@ -601,50 +538,11 @@ export function TranslatorCard({
   }, [inputText, mainText, sourceLang, targetLang]);
 
   const handleOpenSettings = onOpenSettings || (() => setShowSettings(true));
-
-  const LanguagePill = ({ 
-    value, 
-    onChange,
-    disabled = false,
-  }: { 
-    value: LangCode, 
-    onChange: (v: LangCode) => void,
-    disabled?: boolean,
-  }) => (
-    <div className="relative group min-w-[100px]">
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value as LangCode)}
-        disabled={disabled}
-        className={cn(
-          "w-full appearance-none text-xs font-medium py-2.5 pl-3 pr-8 rounded-lg transition-colors focus:outline-none focus:ring-1 focus:ring-zinc-600",
-          disabled 
-            ? "bg-zinc-800/50 text-zinc-500 cursor-not-allowed" 
-            : "bg-zinc-800 hover:bg-zinc-700 text-zinc-100 cursor-pointer"
-        )}
-      >
-        {languageOptions.map(opt => (
-          <option key={opt.value} value={opt.value}>{opt.label}</option>
-        ))}
-      </select>
-      <div className={cn(
-        "pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2",
-        disabled ? "text-zinc-600" : "text-zinc-400"
-      )}>
-         <svg width="10" height="6" viewBox="0 0 10 6" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M2.5 2L5 4.5L7.5 2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-         </svg>
-      </div>
-    </div>
-  );
-
   const hasResult = displayResult && mainText;
 
-  // Floating button for selection
   const SelectionTrigger = () => {
     if (!selection) return null;
 
-    // Calculate safe position (avoid top-left corner bug)
     const rect = selection.rect;
     const isValidRect = rect.width > 0 || rect.height > 0 || rect.left > 0 || rect.top > 0;
     const safeTop = isValidRect ? Math.max(50, rect.top - 35) : window.innerHeight / 3;
@@ -665,9 +563,8 @@ export function TranslatorCard({
         >
                 <button
                     onMouseDown={(e) => {
-                        e.preventDefault(); // Prevent losing selection
+                        e.preventDefault();
                         e.stopPropagation();
-                        // Open popover (we need another state for "showing result")
                         setShowSelectionResult(true);
                     }}
                     className="bg-zinc-700 hover:bg-zinc-600 text-white text-xs font-medium px-2 py-1 rounded-md shadow-lg border border-zinc-600 flex items-center gap-1.5 transition-colors"
@@ -680,6 +577,7 @@ export function TranslatorCard({
   };
 
   const [showSelectionResult, setShowSelectionResult] = useState(false);
+  const [showDiff, setShowDiff] = useState(false);
 
   useEffect(() => {
       if (!selection) setShowSelectionResult(false);
@@ -688,7 +586,7 @@ export function TranslatorCard({
   return (
     <div 
         className="font-sans w-full h-full flex flex-col bg-zinc-900 text-zinc-100 overflow-hidden"
-        onMouseUp={handleSelection} // Catch selection anywhere in the card
+        onMouseUp={handleSelection}
     >
       {!hasApiKey && onOpenSettings ? (
         <div className="flex flex-col items-center justify-center p-8 text-center min-h-[280px]">
@@ -765,36 +663,34 @@ export function TranslatorCard({
           {mode !== 'summarize' && (
             <div className="px-5 py-3 bg-zinc-900">
               <div className="flex items-center gap-2">
-                <LanguagePill value={sourceLang} onChange={setSourceLang} />
+                <LanguageSelect value={sourceLang} onChange={setSourceLang} />
                 
                 <button 
-                    onClick={handleSwapLanguages}
-                    disabled={mode === 'polish'}
-                    className={cn(
-                      "p-2 rounded-full transition-colors shrink-0",
-                      mode === 'polish'
-                        ? "text-zinc-600 cursor-not-allowed"
-                        : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800"
-                    )}
-                    title="Swap Languages"
-                  >
-                    <ArrowRightLeft className="w-3.5 h-3.5" />
-                  </button>
+                  onClick={handleSwapLanguages}
+                  disabled={mode === 'polish'}
+                  className={cn(
+                    'p-2 rounded-full transition-colors shrink-0',
+                    mode === 'polish'
+                      ? 'text-muted-foreground/50 cursor-not-allowed'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                  )}
+                  title="Swap Languages"
+                >
+                  <ArrowRightLeft className="w-3.5 h-3.5" />
+                </button>
 
-                  <LanguagePill 
-                    value={mode === 'polish' ? sourceLang : targetLang} 
-                    onChange={setTargetLang} 
-                    disabled={mode === 'polish'}
-                  />
+                <LanguageSelect 
+                  value={mode === 'polish' ? sourceLang : targetLang} 
+                  onChange={setTargetLang} 
+                  disabled={mode === 'polish'}
+                />
               </div>
             </div>
           )}
 
           <div className="flex-1 flex flex-col min-h-0 px-5 pb-5 pt-4 gap-4">
-              {/* Summarize Mode UI */}
               {mode === 'summarize' ? (
                 <>
-                  {/* Initial State - Summarize Button */}
                   {!isSummarizing && !summaryResult && !summaryPartialResult && !summarizeError && (
                     <div className="flex flex-col items-center justify-center py-8 gap-4">
                       <div className="w-12 h-12 bg-zinc-800 rounded-xl flex items-center justify-center">
@@ -811,11 +707,9 @@ export function TranslatorCard({
                     </div>
                   )}
 
-                  {/* Summary Content (shows during streaming and after completion) */}
                   {(isSummarizing || summaryResult || summaryPartialResult || summarizeError) && (
-                    <div className="animate-in fade-in slide-in-from-top-2 duration-200 flex-1 min-h-0 flex flex-col">
+                    <div className="animate-in fade-in slide-in-from-top-2 duration-200 flex flex-col flex-1 min-h-0">
                       <div className="bg-zinc-800 rounded-xl pl-4 pt-4 pr-2 relative shadow-sm flex-1 min-h-0 flex flex-col overflow-hidden">
-                        {/* Source info header */}
                         {extractedContent && (
                           <div className="flex items-center gap-2 mb-3 pb-3 border-b border-zinc-700/50">
                             <div className="flex-1 min-w-0">
@@ -833,19 +727,16 @@ export function TranslatorCard({
                         )}
                         
                         <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-2">
-                          {/* Error state */}
                           {summarizeError ? (
                             <div className="flex flex-col items-center justify-center py-10 gap-2 text-center">
                               <span className="text-sm text-red-400">{summarizeError.message}</span>
                             </div>
                           ) : (summaryResult || summaryPartialResult)?.summary ? (
-                            /* Summary content */
                             <div className="space-y-4 pb-2">
                               <p className="text-[15px] leading-relaxed text-zinc-100 select-text selection:bg-accent/30">
                                 {(summaryResult || summaryPartialResult)?.summary}
                               </p>
 
-                              {/* Key Points */}
                               {(summaryResult || summaryPartialResult)?.keyPoints && 
                                (summaryResult || summaryPartialResult)!.keyPoints!.length > 0 && (
                                 <div className="space-y-2 pt-2 border-t border-zinc-700/50">
@@ -862,7 +753,6 @@ export function TranslatorCard({
                               )}
                             </div>
                           ) : (
-                            /* Loading state - Extracting or Summarizing */
                             <div className="flex flex-col items-center justify-center py-10 gap-4">
                               <span className="text-sm text-zinc-400">
                                 {summarizeStage === 'extracting' ? 'Extracting content' : 'Summarizing'}
@@ -872,7 +762,6 @@ export function TranslatorCard({
                           )}
                         </div>
 
-                        {/* Action buttons footer */}
                         <div className="flex items-center justify-end gap-1.5 py-2 pr-2 border-t border-zinc-700/50 shrink-0">
                           {(summaryResult || summaryPartialResult)?.summary && (
                             <button
@@ -913,8 +802,7 @@ export function TranslatorCard({
                 </>
               ) : (
                 <>
-                  {/* Translate/Polish Input */}
-                  <div className="group relative h-[140px] bg-zinc-800 rounded-xl transition-colors pl-4 pt-4 pb-12 pr-2 flex flex-col shadow-sm shrink-0">
+                  <div className="group relative h-40 bg-zinc-800 rounded-xl transition-colors pl-4 pt-4 pb-12 pr-2 flex flex-col shadow-sm shrink-0">
                     <Textarea
                       ref={inputRef}
                       value={inputText}
@@ -980,13 +868,16 @@ export function TranslatorCard({
                           </div>
                         ) : (
                           <div className="space-y-6">
-                            {/* Main translation/polished text */}
                             <div className="space-y-2">
                               <div className={cn(
                                 "text-[15px] font-medium leading-relaxed text-zinc-100 whitespace-pre-wrap select-text selection:bg-blue-500/30",
                                 isRTL(targetLang) && "text-right"
                               )} dir={isRTL(targetLang) ? 'rtl' : 'ltr'}>
-                                 {mainText}
+                                 {mode === 'polish' && showDiff ? (
+                                   <DiffView original={inputText} modified={mainText} />
+                                 ) : (
+                                   mainText
+                                 )}
                               </div>
                               {pronunciation && (
                                 <div className="text-xs text-zinc-500 font-mono tracking-wide">
@@ -995,7 +886,6 @@ export function TranslatorCard({
                               )}
                             </div>
 
-                            {/* Insights */}
                             {insights && insights.length > 0 && (
                               <ul className="space-y-1.5">
                                 {insights.map((insight, i) => (
@@ -1007,19 +897,32 @@ export function TranslatorCard({
                               </ul>
                             )}
                           </div>
-                         )}
+                          )}
                       </div>
 
-                      {/* Action buttons */}
                       {hasResult && (
                         <div className="flex items-center justify-end gap-1.5 py-2 pr-2 border-t border-zinc-700/50 shrink-0">
-                           {mainText && settings.ttsEnabled && (
-                             <button
+                          {mainText && settings.ttsEnabled && (
+                            <button
                               onClick={() => handleSpeak(mainText, targetLang, 'output')}
                               className={cn("p-1.5 rounded-md hover:bg-zinc-700 transition-colors", speakingTarget === 'output' ? "text-blue-400" : "text-zinc-500 hover:text-zinc-300")}
                               title="Listen"
                             >
                               {speakingTarget === 'output' ? <Square className="w-3.5 h-3.5 fill-current" /> : <Volume2 className="w-3.5 h-3.5" />}
+                            </button>
+                          )}
+                          {mode === 'polish' && (
+                            <button
+                              onClick={() => setShowDiff(!showDiff)}
+                              className={cn(
+                                "p-1.5 rounded-md transition-colors",
+                                showDiff 
+                                  ? "bg-zinc-700 text-zinc-200" 
+                                  : "hover:bg-zinc-700 text-zinc-500 hover:text-zinc-300"
+                              )}
+                              title={showDiff ? 'Hide changes' : 'Show changes'}
+                            >
+                              <FileDiff className="w-3.5 h-3.5" />
                             </button>
                           )}
                           <button
@@ -1038,7 +941,7 @@ export function TranslatorCard({
                               <RotateCcw className="w-3.5 h-3.5" />
                             </button>
                           )}
-                       </div>
+                        </div>
                       )}
                   </div>
                 </div>
