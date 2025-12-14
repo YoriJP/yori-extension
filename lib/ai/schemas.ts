@@ -1,14 +1,10 @@
 import { z } from 'zod';
 
-/**
- * Word Translation Schema
- * For single words or short phrases - dictionary-style lookup
- */
 export const wordTranslateSchema = z.object({
   translation: z.string().describe('Natural translation'),
-  pronunciation: z.string().describe('Pronunciation guide (IPA or romanization)'),
-  examples: z.array(z.string()).optional().describe('Example sentences showing usage'),
-  insights: z.array(z.string()).optional().describe('2-5 concise learning points'),
+  pronunciation: z.string().describe('Pronunciation of the learning language word'),
+  examples: z.array(z.string()).optional().describe('Bilingual example sentences'),
+  insights: z.array(z.string()).optional().describe('Learning points in the explanation language'),
 });
 
 export const simpleWordTranslateSchema = z.object({
@@ -16,36 +12,24 @@ export const simpleWordTranslateSchema = z.object({
   pronunciation: z.string(),
 });
 
-/**
- * Text Translation Schema
- * For sentences and paragraphs
- */
 export const textTranslateSchema = z.object({
   translation: z.string().describe('Natural, idiomatic translation'),
-  insights: z.array(z.string()).optional().describe('2-5 concise learning points'),
+  insights: z.array(z.string()).optional().describe('Learning points in the explanation language'),
 });
 
 export const simpleTextTranslateSchema = z.object({
   translation: z.string(),
 });
 
-/**
- * Polish Schema
- * For writing improvement with educational explanations
- */
 export const polishSchema = z.object({
   polishedText: z.string().describe('The improved text'),
-  insights: z.array(z.string()).optional().describe('2-5 concise learning points about corrections made'),
+  insights: z.array(z.string()).optional().describe('Corrections explained in the explanation language'),
 });
 
 export const simplePolishSchema = z.object({
   polishedText: z.string(),
 });
 
-/**
- * Context Word Schema
- * For words selected from a sentence - context-aware lookup
- */
 export const contextWordSchema = z.object({
   meaning: z.string().describe('What the word means in this specific context'),
   pronunciation: z.string().optional().describe('Phonetic pronunciation'),
@@ -62,7 +46,7 @@ export const contextWordSchema = z.object({
     sentence: z.string().describe('Example sentence in the source language'),
     translation: z.string().describe('Translation of the example'),
   })).optional().describe('2-3 bilingual example sentences'),
-  insights: z.array(z.string()).optional().describe('1-3 concise learning points'),
+  insights: z.array(z.string()).optional().describe('Learning points in the explanation language'),
 });
 
 export const simpleContextWordSchema = z.object({
@@ -70,9 +54,6 @@ export const simpleContextWordSchema = z.object({
   pronunciation: z.string().optional(),
 });
 
-/**
- * Type exports inferred from schemas
- */
 export type WordTranslateResult = z.infer<typeof wordTranslateSchema>;
 export type SimpleWordTranslateResult = z.infer<typeof simpleWordTranslateSchema>;
 export type TextTranslateResult = z.infer<typeof textTranslateSchema>;
@@ -92,10 +73,6 @@ export type TranslateResult =
   | ContextWordResult
   | SimpleContextWordResult;
 
-/**
- * Summary Schema
- * For page/video summarization - concise and focused
- */
 export const summarySchema = z.object({
   summary: z.string().describe('Concise summary in 2-3 short paragraphs. Get to the point immediately.'),
   keyPoints: z.array(z.string()).optional().describe('3-5 key takeaways, one sentence each. Only include if there are clear distinct points.'),

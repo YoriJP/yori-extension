@@ -19,10 +19,9 @@ export interface TranslateOptions {
   targetLang?: LangCode;
   responseStyle?: ResponseStyle;
   formality?: TranslationFormality;
-  // Context-aware word lookup params
-  context?: string;        // The full sentence/paragraph containing the word
-  contextLang?: LangCode;  // Language of the context
-  explainInLang?: LangCode; // Language to explain in (user's native language)
+  context?: string;
+  contextLang?: LangCode;
+  explainInLang?: LangCode;
   onPartialResult?: (partial: Partial<TranslateResult>) => void;
   onComplete?: (result: TranslateResult) => void;
   onError?: (error: Error) => void;
@@ -88,16 +87,12 @@ export async function translate(options: TranslateOptions): Promise<TranslateOut
     targetLang = sourceLang;
   }
 
-  // Determine if this is context-aware word lookup
-  // Context mode: we have context AND the context is different from just the text
   const isContextMode = mode === 'translate' && 
     !!context && 
     context.trim() !== text.trim() &&
     context.length > text.length;
 
   const isWordMode = mode === 'translate' && !isContextMode && isSingleWord(text);
-  
-  // For context mode, use the context language; otherwise detect from text
   const contextLang = options.contextLang || (isContextMode ? detectLanguage(context) : sourceLang);
   const explainInLang = options.explainInLang || nativeLanguage;
 
@@ -108,15 +103,14 @@ export async function translate(options: TranslateOptions): Promise<TranslateOut
     isWordMode, 
     responseStyle, 
     formality,
+    explainInLang,
     isContextMode,
-    contextLang,
-    explainInLang
+    contextLang
   );
   
   const schema = getSchema(mode, isWordMode, responseStyle, isContextMode);
   const modelInstance = getModel(provider, apiKey, model);
   
-  // Prepare input: context word format or regular text format
   let wrappedInput: string;
   if (isContextMode && context) {
     const truncatedContext = truncateContext(context, text);
@@ -137,12 +131,10 @@ export async function translate(options: TranslateOptions): Promise<TranslateOut
       ...(thinkingOptions && { providerOptions: thinkingOptions }),
     } as Parameters<typeof streamObject>[0]);
 
-    // Stream partial results
     for await (const partial of partialObjectStream) {
       onPartialResult?.(partial as Partial<TranslateResult>);
     }
 
-    // Get the final complete object
     const finalResult = await object as TranslateResult;
 
     onComplete?.(finalResult);
