@@ -1,15 +1,14 @@
 import type { ExtractedContent } from './types';
 import { ContentExtractionError } from './types';
+import { getSettings } from '@/lib/storage';
+import type { LangCode } from '@/lib/types';
 
 /**
  * YouTube Transcript Extractor
  *
- * Uses YouTube's Innertube API to fetch transcripts without requiring PoToken.
- * The approach:
- * 1. Fetch fresh HTML from YouTube to get ytInitialData
- * 2. Extract transcript params and client context from ytInitialData
- * 3. POST to /youtubei/v1/get_transcript with the extracted data
- * 4. Parse the response to get transcript segments
+ * Uses multiple methods to extract transcripts:
+ * 1. Caption URL + POT (Proof of Origin Token) - Primary method
+ * 2. DOM Scraping - Click transcript button and scrape segments
  */
 
 // =============================================================================
@@ -21,93 +20,44 @@ interface TranscriptSegment {
   startMs: number;
 }
 
-interface ClientContext {
-  hl: string;
-  visitorData: string;
-  clientName: string;
-  clientVersion: string;
+interface CaptionTrack {
+  baseUrl: string;
+  name: { simpleText?: string };
+  vssId: string;
+  languageCode: string;
+  kind?: string;
+  isTranslatable?: boolean;
 }
 
-// YouTube's ytInitialData structure (partial, only what we need)
-interface YtInitialData {
-  engagementPanels?: EngagementPanel[];
-  videoDetails?: { title?: string };
-  playerOverlays?: {
-    playerOverlayRenderer?: {
-      videoDetails?: {
-        playerOverlayVideoDetailsRenderer?: {
-          title?: { simpleText?: string };
-        };
-      };
-    };
-  };
-  topbar?: {
-    desktopTopbarRenderer?: {
-      searchbox?: {
-        fusionSearchboxRenderer?: {
-          config?: {
-            webSearchboxConfig?: { requestLanguage?: string };
-          };
-        };
-      };
-    };
-  };
-  responseContext?: {
-    serviceTrackingParams?: Array<{
-      params?: Array<{ key?: string; value?: string }>;
-    }>;
-    webResponseContextExtensionData?: {
-      ytConfigData?: { visitorData?: string };
-    };
-  };
-}
-
-interface EngagementPanel {
-  engagementPanelSectionListRenderer?: {
-    content?: {
-      continuationItemRenderer?: {
-        continuationEndpoint?: {
-          getTranscriptEndpoint?: { params?: string };
-        };
-      };
-    };
-  };
-}
-
-interface InnertubeResponse {
-  actions?: Array<{
-    updateEngagementPanelAction?: {
-      content?: {
-        transcriptRenderer?: {
-          content?: {
-            transcriptSearchPanelRenderer?: {
-              body?: {
-                transcriptSegmentListRenderer?: {
-                  initialSegments?: TranscriptCue[];
-                };
-              };
-            };
-          };
-        };
-      };
-    };
+interface Json3Response {
+  events?: Array<{
+    tStartMs?: number;
+    segs?: Array<{ utf8?: string }>;
   }>;
 }
 
-interface TranscriptCue {
-  transcriptSegmentRenderer?: {
-    snippet?: { runs?: Array<{ text: string }> };
-    startMs?: string;
-  };
-}
+// =============================================================================
+// Constants
+// =============================================================================
+
+// CC button selectors for POT extraction
+const CC_BUTTON_SELECTORS = [
+  '#movie_player > div.ytp-chrome-bottom > div.ytp-chrome-controls > div.ytp-right-controls > button.ytp-subtitles-button.ytp-button',
+  '#movie_player > div.ytp-chrome-bottom > div.ytp-chrome-controls > div.ytp-right-controls > div.ytp-right-controls-left > button.ytp-subtitles-button.ytp-button',
+];
+
+// Transcript button selectors for DOM scraping fallback
+const TRANSCRIPT_BUTTON_SELECTORS = [
+  'button[aria-label="Show transcript"]',
+  '#button[aria-label="Show transcript"]',
+  'ytd-video-description-transcript-section-renderer #primary-button button',
+  '#primary-button > ytd-button-renderer > yt-button-shape > button',
+];
 
 // =============================================================================
 // URL Utilities
 // =============================================================================
 
-/**
- * Extract video ID from various YouTube URL formats
- */
 export function extractVideoId(url: string): string | null {
   const patterns = [
     /[?&]v=([a-zA-Z0-9_-]{11})/,
@@ -124,9 +74,6 @@ export function extractVideoId(url: string): string | null {
   return null;
 }
 
-/**
- * Check if current page is a YouTube video page
- */
 export function isYouTubePage(): boolean {
   return (
     window.location.hostname.includes('youtube.com') &&
@@ -136,210 +83,284 @@ export function isYouTubePage(): boolean {
 }
 
 // =============================================================================
-// HTML Parsing
+// POT (Proof of Origin Token) Extraction
 // =============================================================================
 
 /**
- * Extract JSON data from HTML using multiple regex patterns
- * Handles different formats YouTube uses to embed data
+ * Get POT by clicking CC button and capturing from Performance API
  */
-function extractJsonFromHtml(html: string, key: string): YtInitialData | null {
-  const regexes = [
-    new RegExp(`window\\["${key}"\\]\\s*=\\s*({[\\s\\S]+?})\\s*;`),
-    new RegExp(`var ${key}\\s*=\\s*({[\\s\\S]+?})\\s*;`),
-    new RegExp(`${key}\\s*=\\s*({[\\s\\S]+?})\\s*;`),
-  ];
+async function getPotToken(): Promise<string> {
+  try {
+    // Find CC button
+    let ccButton: HTMLElement | null = null;
+    for (const selector of CC_BUTTON_SELECTORS) {
+      ccButton = document.querySelector(selector);
+      if (ccButton) break;
+    }
 
-  for (const regex of regexes) {
-    const match = html.match(regex);
-    if (match?.[1]) {
-      try {
-        return JSON.parse(match[1]);
-      } catch {
-        // Try next pattern
+    if (!ccButton) {
+      return '';
+    }
+
+    // Clear performance entries
+    performance.clearResourceTimings();
+
+    // Remember CC state to restore after
+    const wasActive = ccButton.getAttribute('aria-pressed') === 'true';
+
+    // Click CC button to trigger timedtext request
+    ccButton.click();
+
+    // Wait and poll for timedtext request in Performance API
+    let pot = '';
+    for (let i = 0; i <= 500; i += 50) {
+      await new Promise((r) => setTimeout(r, 50));
+
+      const entries = performance.getEntriesByType('resource') as PerformanceResourceTiming[];
+      const timedtextEntry = entries
+        .filter((e) => e.name.includes('/api/timedtext?'))
+        .pop();
+
+      if (timedtextEntry) {
+        try {
+          const url = new URL(timedtextEntry.name);
+          pot = url.searchParams.get('pot') || '';
+          if (pot) break;
+        } catch {
+          // Invalid URL, continue polling
+        }
       }
     }
-  }
 
-  return null;
+    // Restore CC state if it changed
+    const isNowActive = ccButton.getAttribute('aria-pressed') === 'true';
+    if (wasActive !== isNowActive) {
+      ccButton.click();
+    }
+
+    return pot;
+  } catch {
+    return '';
+  }
 }
 
 // =============================================================================
-// Data Extraction from ytInitialData
+// Caption Track Extraction
 // =============================================================================
 
 /**
- * Fetch fresh YouTube page and extract ytInitialData
+ * Extract caption tracks from ytInitialPlayerResponse in DOM
  */
-async function fetchYtInitialData(videoId: string): Promise<YtInitialData> {
-  const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
-  console.log('[Yori] Fetching fresh page for:', videoId);
+function extractCaptionTracksFromDom(): CaptionTrack[] {
+  try {
+    const scripts = document.querySelectorAll('script');
 
-  const response = await fetch(videoUrl);
+    for (const script of scripts) {
+      const text = script.textContent || '';
+
+      // Look for ytInitialPlayerResponse (has more complete caption data)
+      if (text.includes('ytInitialPlayerResponse')) {
+        const match = text.match(
+          /ytInitialPlayerResponse\s*=\s*(\{.+?\});\s*(?:var|let|const|<\/script>)/s
+        );
+        if (match) {
+          const data = JSON.parse(match[1]);
+          const tracks =
+            data?.captions?.playerCaptionsTracklistRenderer?.captionTracks || [];
+          if (tracks.length > 0) return tracks;
+        }
+      }
+    }
+
+    // Fallback: try to find baseUrl directly
+    for (const script of scripts) {
+      const text = script.textContent || '';
+      if (text.includes('"baseUrl"') && text.includes('timedtext')) {
+        const match = text.match(
+          /"baseUrl"\s*:\s*"(https:\/\/www\.youtube\.com\/api\/timedtext[^"]+)"/
+        );
+        if (match) {
+          const baseUrl = match[1].replace(/\\u0026/g, '&');
+          return [{ baseUrl, name: { simpleText: 'Unknown' }, vssId: '', languageCode: 'en' }];
+        }
+      }
+    }
+  } catch {
+    // Failed to extract caption tracks
+  }
+
+  return [];
+}
+
+/**
+ * Sort caption tracks by language preference
+ */
+function sortCaptionTracks(tracks: CaptionTrack[], preferredLang: string): CaptionTrack[] {
+  return [...tracks].sort((a, b) => {
+    const scoreA = calculateTrackScore(a, preferredLang);
+    const scoreB = calculateTrackScore(b, preferredLang);
+    return scoreA - scoreB;
+  });
+}
+
+function calculateTrackScore(track: CaptionTrack, preferredLang: string): number {
+  let languageScore = 9999;
+
+  if (track.languageCode === preferredLang) {
+    languageScore = 0;
+  } else if (track.languageCode.startsWith(preferredLang.split('-')[0])) {
+    languageScore = 1;
+  } else if (track.languageCode === 'en' || track.languageCode.startsWith('en')) {
+    languageScore = 100;
+  }
+
+  const kindPenalty = track.kind === 'asr' ? 0.5 : 0;
+  return languageScore + kindPenalty;
+}
+
+function langCodeToYouTube(langCode: LangCode): string {
+  const mapping: Partial<Record<LangCode, string>> = {
+    'zh-Hans': 'zh-Hans',
+    'zh-Hant': 'zh-Hant',
+  };
+  return mapping[langCode] || langCode.split('-')[0];
+}
+
+// =============================================================================
+// Method 1: Caption URL + POT (Primary)
+// =============================================================================
+
+async function fetchWithPot(baseUrl: string): Promise<TranscriptSegment[]> {
+  const pot = await getPotToken();
+  const captionUrl = pot
+    ? `${baseUrl}&fmt=json3&pot=${pot}&c=WEB`
+    : `${baseUrl}&fmt=json3`;
+
+  const response = await fetch(captionUrl, { credentials: 'include' });
   if (!response.ok) {
-    throw new ContentExtractionError(
-      'Failed to fetch YouTube page.',
-      'NO_TRANSCRIPT'
-    );
+    throw new Error(`Fetch failed: ${response.status}`);
   }
 
-  const html = await response.text();
-  const ytData = extractJsonFromHtml(html, 'ytInitialData');
+  const json: Json3Response = await response.json();
 
-  if (!ytData) {
-    throw new ContentExtractionError(
-      'Could not extract video data from YouTube page.',
-      'NO_TRANSCRIPT'
-    );
+  if (!json.events || json.events.length === 0) {
+    throw new Error('No events in response');
   }
 
-  return ytData;
+  return parseJson3Events(json.events);
 }
 
-/**
- * Extract transcript params from engagement panels
- */
-function extractTranscriptParams(ytData: YtInitialData): string | null {
-  const panels = ytData.engagementPanels || [];
+function parseJson3Events(
+  events: NonNullable<Json3Response['events']>
+): TranscriptSegment[] {
+  const segments: TranscriptSegment[] = [];
 
-  for (const panel of panels) {
-    const params = panel.engagementPanelSectionListRenderer?.content
-      ?.continuationItemRenderer?.continuationEndpoint
-      ?.getTranscriptEndpoint?.params;
+  for (const event of events) {
+    if (!event.segs) continue;
 
-    if (params) {
-      console.log('[Yori] Found transcript params');
-      return params;
+    const text = event.segs
+      .map((seg) => seg.utf8 || '')
+      .join('')
+      .replace(/\n/g, ' ')
+      .trim();
+
+    if (text && event.tStartMs !== undefined) {
+      segments.push({
+        text,
+        startMs: event.tStartMs,
+      });
     }
   }
 
-  console.log('[Yori] No transcript params found');
-  return null;
-}
-
-/**
- * Extract client context required for Innertube API calls
- */
-function extractClientContext(ytData: YtInitialData): ClientContext {
-  const hl =
-    ytData.topbar?.desktopTopbarRenderer?.searchbox?.fusionSearchboxRenderer
-      ?.config?.webSearchboxConfig?.requestLanguage || 'en';
-
-  const visitorData =
-    ytData.responseContext?.webResponseContextExtensionData?.ytConfigData
-      ?.visitorData || '';
-
-  // Extract client name/version from serviceTrackingParams
-  const trackingParams =
-    ytData.responseContext?.serviceTrackingParams?.[0]?.params || [];
-
-  let clientName = 'WEB';
-  let clientVersion = '2.20251205.01.00';
-
-  for (const param of trackingParams) {
-    if (param.key === 'c' && param.value) clientName = param.value;
-    if (param.key === 'cver' && param.value) clientVersion = param.value;
-  }
-
-  return { hl, visitorData, clientName, clientVersion };
-}
-
-/**
- * Extract video title from ytInitialData
- */
-function extractTitle(ytData: YtInitialData): string {
-  return (
-    ytData.videoDetails?.title ||
-    ytData.playerOverlays?.playerOverlayRenderer?.videoDetails
-      ?.playerOverlayVideoDetailsRenderer?.title?.simpleText ||
-    'Untitled Video'
-  );
+  return segments;
 }
 
 // =============================================================================
-// Innertube API
+// Method 2: DOM Scraping Fallback
 // =============================================================================
 
-/**
- * Fetch transcript using YouTube's Innertube API
- */
-async function fetchTranscript(
-  params: string,
-  context: ClientContext
-): Promise<TranscriptSegment[]> {
-  console.log('[Yori] Fetching transcript via Innertube API');
-
-  const response = await fetch(
-    'https://www.youtube.com/youtubei/v1/get_transcript?prettyPrint=false',
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        context: {
-          client: {
-            hl: context.hl,
-            visitorData: context.visitorData,
-            clientName: context.clientName,
-            clientVersion: context.clientVersion,
-          },
-          request: { useSsl: true },
-        },
-        params,
-      }),
-    }
-  );
-
-  if (!response.ok) {
-    console.log('[Yori] Innertube API failed:', response.status);
-    throw new ContentExtractionError(
-      'Failed to fetch transcript from YouTube.',
-      'NO_TRANSCRIPT'
-    );
+async function scrapeTranscriptFromDom(): Promise<TranscriptSegment[]> {
+  // Find transcript button
+  let button: HTMLElement | null = null;
+  for (const selector of TRANSCRIPT_BUTTON_SELECTORS) {
+    button = document.querySelector(selector);
+    if (button) break;
   }
 
-  const data: InnertubeResponse = await response.json();
-  return parseTranscriptResponse(data);
-}
+  if (!button) {
+    throw new Error('Transcript button not found');
+  }
 
-/**
- * Parse Innertube API response to extract transcript segments
- */
-function parseTranscriptResponse(data: InnertubeResponse): TranscriptSegment[] {
-  const initialSegments =
-    data.actions?.[0]?.updateEngagementPanelAction?.content?.transcriptRenderer
-      ?.content?.transcriptSearchPanelRenderer?.body?.transcriptSegmentListRenderer
-      ?.initialSegments;
+  // Click to open transcript panel
+  button.click();
 
-  if (!initialSegments) {
-    console.log('[Yori] No transcript segments in response');
-    return [];
+  // Wait for transcript segments to load
+  const segmentSelector = '#segments-container > ytd-transcript-segment-renderer';
+  const found = await waitForElement(segmentSelector, 3000);
+  if (!found) {
+    throw new Error('Transcript segments not found');
+  }
+
+  await new Promise((r) => setTimeout(r, 300));
+
+  // Scrape segments
+  const segmentElements = document.querySelectorAll(segmentSelector);
+  if (segmentElements.length === 0) {
+    throw new Error('No transcript segments found');
   }
 
   const segments: TranscriptSegment[] = [];
 
-  for (const cue of initialSegments) {
-    const renderer = cue.transcriptSegmentRenderer;
-    if (!renderer) continue;
+  segmentElements.forEach((seg) => {
+    const timestampEl = seg.querySelector('div.segment-timestamp');
+    const textEl = seg.querySelector('yt-formatted-string');
 
-    const text = renderer.snippet?.runs?.map((r) => r.text).join(' ') || '';
-    const startMs = parseInt(renderer.startMs || '0', 10);
+    const timestamp = timestampEl?.textContent?.trim() || '';
+    const text = textEl?.textContent?.trim() || '';
 
-    if (text.trim()) {
-      segments.push({ text: text.trim(), startMs });
+    if (timestamp && text) {
+      segments.push({
+        text,
+        startMs: parseTimestampToMs(timestamp),
+      });
     }
-  }
+  });
 
-  console.log('[Yori] Parsed segments:', segments.length);
   return segments;
+}
+
+function waitForElement(selector: string, timeout = 3000): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (document.querySelector(selector)) {
+      return resolve(true);
+    }
+
+    const observer = new MutationObserver(() => {
+      if (document.querySelector(selector)) {
+        observer.disconnect();
+        resolve(true);
+      }
+    });
+
+    observer.observe(document.body, { childList: true, subtree: true });
+    setTimeout(() => {
+      observer.disconnect();
+      resolve(false);
+    }, timeout);
+  });
+}
+
+function parseTimestampToMs(ts: string): number {
+  const parts = ts.split(':').map(Number);
+  if (parts.length === 2) return (parts[0] * 60 + parts[1]) * 1000;
+  if (parts.length === 3) return (parts[0] * 3600 + parts[1] * 60 + parts[2]) * 1000;
+  return 0;
 }
 
 // =============================================================================
 // Utilities
 // =============================================================================
 
-/**
- * Format milliseconds to MM:SS timestamp
- */
 function formatTimestamp(ms: number): string {
   const totalSeconds = Math.floor(ms / 1000);
   const minutes = Math.floor(totalSeconds / 60);
@@ -347,9 +368,6 @@ function formatTimestamp(ms: number): string {
   return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
 }
 
-/**
- * Get channel name from DOM (fallback, since ytInitialData doesn't always have it)
- */
 function getChannelName(): string | undefined {
   const selectors = [
     '#channel-name a',
@@ -371,51 +389,61 @@ function getChannelName(): string | undefined {
 // Main Export
 // =============================================================================
 
-/**
- * Extract transcript from a YouTube video
- * @param videoId - YouTube video ID (11 characters)
- * @returns Extracted content with transcript and metadata
- */
 export async function extractYouTubeContent(
   videoId: string
 ): Promise<ExtractedContent> {
-  console.log('[Yori] Extracting content for:', videoId);
+  const settings = await getSettings();
+  const preferredLang = langCodeToYouTube(settings.nativeLanguage || 'en');
 
-  // 1. Fetch ytInitialData from fresh page
-  const ytData = await fetchYtInitialData(videoId);
-
-  // 2. Extract metadata
-  const title = extractTitle(ytData);
+  const title = document.title?.replace(' - YouTube', '').trim() || 'Untitled Video';
   const channelName = getChannelName();
-  console.log('[Yori] Title:', title, '| Channel:', channelName);
 
-  // 3. Get transcript params
-  const params = extractTranscriptParams(ytData);
-  if (!params) {
+  // Extract caption tracks
+  const tracks = extractCaptionTracksFromDom();
+
+  if (tracks.length === 0) {
     throw new ContentExtractionError(
       'No transcript available for this video. The video may not have captions enabled.',
       'NO_TRANSCRIPT'
     );
   }
 
-  // 4. Fetch transcript via Innertube API
-  const clientContext = extractClientContext(ytData);
-  const segments = await fetchTranscript(params, clientContext);
+  const sortedTracks = sortCaptionTracks(tracks, preferredLang);
+  const bestTrack = sortedTracks[0];
+
+  // Try multiple methods to get transcript
+  let segments: TranscriptSegment[] = [];
+  const errors: string[] = [];
+
+  // Method 1: Caption URL + POT (primary)
+  try {
+    segments = await fetchWithPot(bestTrack.baseUrl);
+  } catch (e) {
+    errors.push(`POT: ${e instanceof Error ? e.message : String(e)}`);
+  }
+
+  // Method 2: DOM scraping fallback
+  if (segments.length === 0) {
+    try {
+      segments = await scrapeTranscriptFromDom();
+    } catch (e) {
+      errors.push(`DOM: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
 
   if (segments.length === 0) {
     throw new ContentExtractionError(
-      'Failed to parse transcript data.',
+      `Failed to extract transcript. Tried: ${errors.join('; ')}`,
       'NO_TRANSCRIPT'
     );
   }
 
-  // 5. Format output
+  // Format output
   const transcriptText = segments
     .map((s) => `[${formatTimestamp(s.startMs)}] ${s.text}`)
     .join('\n');
 
   const wordCount = transcriptText.split(/\s+/).filter((w) => w.length > 0).length;
-  console.log('[Yori] Success! Words:', wordCount);
 
   return {
     type: 'youtube',
