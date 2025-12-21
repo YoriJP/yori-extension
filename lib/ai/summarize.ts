@@ -2,7 +2,9 @@ import { streamObject } from 'ai';
 import { getModel, buildThinkingOptions } from './providers';
 import { summarySchema, type SummaryResult } from './schemas';
 import { getSettings } from '../storage';
+import { getPromptLanguage } from '../lang';
 import type { ExtractedContent } from '../content/types';
+import type { LangCode } from '../types';
 
 export interface SummarizeOptions {
   content: ExtractedContent;
@@ -15,10 +17,12 @@ export interface SummarizeOptions {
 /**
  * Get the system prompt for summarization
  */
-function getSummarizePrompt(content: ExtractedContent): string {
+function getSummarizePrompt(content: ExtractedContent, outputLang: LangCode): string {
   const contentTypeNote = content.type === 'youtube' 
     ? `This is a YouTube video transcript: "${content.title}"${content.channelName ? ` by ${content.channelName}` : ''}.`
     : `This is a web page: "${content.title}"${content.siteName ? ` on ${content.siteName}` : ''}.`;
+
+  const langName = getPromptLanguage(outputLang);
 
   return `You are a concise summarization assistant.
 
@@ -29,7 +33,7 @@ Guidelines:
 - Get to the main point immediately - no filler or preamble
 - Key points: 3-5 bullets maximum, one clear sentence each
 - Preserve essential information only - skip tangents and repetition
-- Use the same language as the source content
+- Write your response in ${langName}
 - For technical content, keep key terms but explain briefly
 
 The content is in <content> tags.`;
@@ -70,7 +74,8 @@ export async function summarize(options: SummarizeOptions): Promise<SummaryResul
     throw error;
   }
 
-  const systemPrompt = getSummarizePrompt(content);
+  const outputLang = settings.nativeLanguage || 'en';
+  const systemPrompt = getSummarizePrompt(content, outputLang);
   const modelInstance = getModel(provider, apiKey, model, baseUrl);
   const wrappedContent = wrapContent(content.content);
 
