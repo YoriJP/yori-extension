@@ -58,29 +58,22 @@ export function useSummarize(options: UseSummarizeOptions = {}): UseSummarizeRet
   }, []);
 
   const doSummarize = useCallback(async () => {
-    // Abort any existing operation
     abort();
-    
-    // Reset state
     setResult(null);
     setPartialResult(null);
     setExtractedContent(null);
     setError(null);
-    
     abortControllerRef.current = new AbortController();
 
     try {
-      // Stage 1: Extract content
       setStage('extracting');
       const content = await extractCurrentPageContent();
       setExtractedContent(content);
 
-      // Check if aborted during extraction
       if (abortControllerRef.current?.signal.aborted) {
         return;
       }
 
-      // Stage 2: Summarize
       setStage('summarizing');
       const summaryResult = await summarize({
         content,

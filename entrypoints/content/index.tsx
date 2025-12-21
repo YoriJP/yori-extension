@@ -24,7 +24,6 @@ function getContainer(): HTMLDivElement {
     container.style.zIndex = String(zIndex.overlay);
     const shadow = container.attachShadow({ mode: 'open' });
 
-    // Inject Tailwind styles
     if (!stylesLoaded) {
       const tailwindLink = document.createElement('link');
       tailwindLink.rel = 'stylesheet';
@@ -94,7 +93,6 @@ function createThumb(): HTMLDivElement {
     img.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.3))';
     thumb.appendChild(img);
 
-    // Prevent event propagation
     thumb.addEventListener('mousemove', (e) => e.stopPropagation());
 
     inner.appendChild(thumb);
@@ -105,7 +103,6 @@ function createThumb(): HTMLDivElement {
   return thumb;
 }
 
-// Thumb only handles click - no dragging
 function attachThumbClickHandler(thumb: HTMLDivElement) {
   if (thumb.dataset.handlersBound === 'true') return;
 
@@ -266,8 +263,6 @@ function showCardWithSummarize() {
 
 function injectYouTubeButton() {
   if (!isYouTubePage()) return;
-
-  // Check if already injected
   if (document.getElementById(YT_BUTTON_ID)) return;
 
   // Strategy: Try multiple injection points with priority order
@@ -316,11 +311,9 @@ function injectYouTubeButton() {
     },
   ];
 
-  // Try each strategy until one succeeds
   for (const strategy of injectionStrategies) {
     const container = strategy();
     if (container) {
-      // Render the button
       ytButtonRoot = ReactDOM.createRoot(container);
       ytButtonRoot.render(
         <ErrorBoundary>
@@ -344,14 +337,12 @@ function removeYouTubeButton() {
   }
 }
 
-// Watch for YouTube navigation (SPA)
 function setupYouTubeObserver() {
   let lastVideoId: string | null = null;
 
   const checkAndInject = () => {
     const currentVideoId = extractVideoId(window.location.href);
 
-    // Only act if video ID changed
     if (currentVideoId !== lastVideoId) {
       lastVideoId = currentVideoId;
       removeYouTubeButton();
@@ -369,10 +360,7 @@ function setupYouTubeObserver() {
   const observer = new MutationObserver(checkAndInject);
   observer.observe(document.body, { childList: true, subtree: true });
 
-  // Also listen for YouTube's custom navigation event
   window.addEventListener('yt-navigate-finish', checkAndInject);
-
-  // Initial check
   checkAndInject();
 }
 
@@ -383,8 +371,6 @@ export default defineContentScript({
   main() {
     document.addEventListener('mouseup', handleSelection);
     document.addEventListener('mousedown', handleMouseDown);
-
-    // Setup YouTube integration
     setupYouTubeObserver();
 
     window.addEventListener('beforeunload', () => {

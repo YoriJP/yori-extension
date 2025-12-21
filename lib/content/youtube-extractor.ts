@@ -11,10 +11,6 @@ import type { LangCode } from '@/lib/types';
  * 2. DOM Scraping - Click transcript button and scrape segments
  */
 
-// =============================================================================
-// Types
-// =============================================================================
-
 interface TranscriptSegment {
   text: string;
   startMs: number;
@@ -36,10 +32,6 @@ interface Json3Response {
   }>;
 }
 
-// =============================================================================
-// Constants
-// =============================================================================
-
 // CC button selectors for POT extraction
 const CC_BUTTON_SELECTORS = [
   '#movie_player > div.ytp-chrome-bottom > div.ytp-chrome-controls > div.ytp-right-controls > button.ytp-subtitles-button.ytp-button',
@@ -53,10 +45,6 @@ const TRANSCRIPT_BUTTON_SELECTORS = [
   'ytd-video-description-transcript-section-renderer #primary-button button',
   '#primary-button > ytd-button-renderer > yt-button-shape > button',
 ];
-
-// =============================================================================
-// URL Utilities
-// =============================================================================
 
 export function extractVideoId(url: string): string | null {
   const patterns = [
@@ -81,10 +69,6 @@ export function isYouTubePage(): boolean {
       window.location.pathname.startsWith('/shorts/'))
   );
 }
-
-// =============================================================================
-// POT (Proof of Origin Token) Extraction
-// =============================================================================
 
 /**
  * Get POT by clicking CC button and capturing from Performance API
@@ -143,10 +127,6 @@ async function getPotToken(): Promise<string> {
     return '';
   }
 }
-
-// =============================================================================
-// Caption Track Extraction
-// =============================================================================
 
 /**
  * Extract caption tracks from ytInitialPlayerResponse in DOM
@@ -226,10 +206,6 @@ function langCodeToYouTube(langCode: LangCode): string {
   return mapping[langCode] || langCode.split('-')[0];
 }
 
-// =============================================================================
-// Method 1: Caption URL + POT (Primary)
-// =============================================================================
-
 async function fetchWithPot(baseUrl: string): Promise<TranscriptSegment[]> {
   const pot = await getPotToken();
   const captionUrl = pot
@@ -274,10 +250,6 @@ function parseJson3Events(
 
   return segments;
 }
-
-// =============================================================================
-// Method 2: DOM Scraping Fallback
-// =============================================================================
 
 async function scrapeTranscriptFromDom(): Promise<TranscriptSegment[]> {
   // Find transcript button
@@ -357,10 +329,6 @@ function parseTimestampToMs(ts: string): number {
   return 0;
 }
 
-// =============================================================================
-// Utilities
-// =============================================================================
-
 function formatTimestamp(ms: number): string {
   const totalSeconds = Math.floor(ms / 1000);
   const minutes = Math.floor(totalSeconds / 60);
@@ -384,10 +352,6 @@ function getChannelName(): string | undefined {
 
   return undefined;
 }
-
-// =============================================================================
-// Main Export
-// =============================================================================
 
 export async function extractYouTubeContent(
   videoId: string

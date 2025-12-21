@@ -42,11 +42,9 @@ export function DraggableCard({
     let posX = initialX;
     let posY = initialY;
 
-    // Ensure card doesn't overflow right edge
     if (posX + CARD_WIDTH > viewportWidth - EDGE_PADDING) {
       posX = Math.max(EDGE_PADDING, viewportWidth - CARD_WIDTH - EDGE_PADDING);
     }
-    // Ensure card doesn't overflow bottom edge (using max height)
     if (posY + CARD_MAX_HEIGHT > viewportHeight - EDGE_PADDING) {
       posY = Math.max(EDGE_PADDING, viewportHeight - CARD_MAX_HEIGHT - EDGE_PADDING);
     }
