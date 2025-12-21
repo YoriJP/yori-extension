@@ -1,0 +1,125 @@
+{
+  "gemini-3-flash-preview": {
+    "name": "Gemini 3 Flash",
+    "provider": "google",
+    "thinking": {
+      "type": "thinkingLevel",
+      "minimal": "minimal",
+      "low": "low",
+      "medium": "medium",
+      "high": "high"
+    }
+  },
+  "gemini-flash-latest": {
+    "name": "Gemini Flash (latest)",
+    "provider": "google",
+    "thinking": {
+      "type": "thinkingBudget",
+      "off": 0,
+      "low": 1024,
+      "high": -1
+    }
+  },
+  "gemini-flash-lite-latest": {
+    "name": "Gemini Flash Lite (latest)",
+    "provider": "google",
+    "thinking": {
+      "type": "thinkingBudget",
+      "off": 0,
+      "low": 1024,
+      "high": -1
+    }
+  },
+  "gemini-3-pro": {
+    "name": "Gemini 3 Pro",
+    "provider": "google",
+    "thinking": {
+      "type": "thinkingLevel",
+      "low": "low",
+      "high": "high"
+    }
+  },
+  "gemini-2.5-flash": {
+    "name": "Gemini 2.5 Flash",
+    "provider": "google",
+    "thinking": {
+      "type": "thinkingBudget",
+      "off": 0,
+      "low": 1024,
+      "high": -1
+    }
+  },
+  "gemini-2.5-flash-lite": {
+    "name": "Gemini 2.5 Flash Lite",
+    "provider": "google",
+    "thinking": {
+      "type": "thinkingBudget",
+      "off": 0,
+      "low": 1024,
+      "high": -1
+    }
+  },
+  "gemini-2.0-flash": {
+    "name": "Gemini 2.0 Flash",
+    "provider": "google",
+    "thinking": {
+      "type": "thinkingBudget",
+      "off": 0,
+      "low": 1024,
+      "high": -1
+    }
+  },
+  "gpt-5.2": {
+    "name": "GPT-5.2",
+    "provider": "openai",
+    "thinking": {
+      "type": "reasoningEffort",
+      "off": "none",
+      "low": "low",
+      "medium": "medium",
+      "high": "high"
+    }
+  },
+  "gpt-5.1": {
+    "name": "GPT-5.1",
+    "provider": "openai",
+    "thinking": {
+      "type": "reasoningEffort",
+      "off": "none",
+      "low": "low",
+      "medium": "medium",
+      "high": "high"
+    }
+  },
+  "gpt-5-mini": {
+    "name": "GPT-5 Mini",
+    "provider": "openai",
+    "thinking": {
+      "type": "reasoningEffort",
+      "off": "none",
+      "low": "low",
+      "medium": "medium",
+      "high": "high"
+    }
+  },
+  "gpt-5-nano": {
+    "name": "GPT-5 Nano",
+    "provider": "openai",
+    "thinking": {
+      "type": "reasoningEffort",
+      "off": "none",
+      "low": "low",
+      "medium": "medium",
+      "high": "high"
+    }
+  },
+  "grok-4-1-fast": {
+    "name": "Grok 4.1 Fast",
+    "provider": "xai",
+    "thinking": {
+      "type": "reasoningEffort",
+      "low": "low",
+      "high": "high"
+    }
+  }
+}

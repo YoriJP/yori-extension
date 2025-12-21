@@ -1,157 +1,97 @@
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
-import { storage } from '@wxt-dev/storage';
-import type { Provider } from '../types';
-import cachedModels from './cached-models.json';
+import { createXai } from '@ai-sdk/xai';
+import type { ModelConfig, ProviderConfig, ProviderId, ThinkingLevel } from '../types';
+import bundledProviders from './providers.json';
+import bundledModels from './models.json';
 
-export function createGoogleProvider(apiKey: string) {
-  return createGoogleGenerativeAI({ apiKey });
+const PROVIDERS = bundledProviders as Record<string, ProviderConfig>;
+const MODELS = bundledModels as Record<string, ModelConfig>;
+
+export function getAllProviders(): Record<string, ProviderConfig> {
+  return PROVIDERS;
 }
 
-export function createOpenAIProvider(apiKey: string) {
-  return createOpenAI({ apiKey });
+export function getAllModels(): Record<string, ModelConfig> {
+  return MODELS;
 }
 
-export function getModel(provider: Provider, apiKey: string, modelName: string) {
-  if (provider === 'google') {
-    return createGoogleProvider(apiKey)(modelName);
+export function getProviderConfig(providerId: string): ProviderConfig | null {
+  return PROVIDERS[providerId] || null;
+}
+
+export function getModelConfig(modelId: string): ModelConfig | null {
+  if (MODELS[modelId]) return MODELS[modelId];
+
+  const sortedPrefixes = Object.keys(MODELS).sort((a, b) => b.length - a.length);
+  for (const prefix of sortedPrefixes) {
+    if (modelId.startsWith(prefix)) return MODELS[prefix];
   }
-  return createOpenAIProvider(apiKey)(modelName);
+
+  return null;
 }
 
-export const providerInfo: Record<
-  Provider,
-  { name: string; keyUrl: string; keyPlaceholder: string }
-> = {
-  google: {
-    name: 'Google AI',
-    keyUrl: 'https://aistudio.google.com/apikey',
-    keyPlaceholder: 'AIza...',
-  },
-  openai: {
-    name: 'OpenAI',
-    keyUrl: 'https://platform.openai.com/api-keys',
-    keyPlaceholder: 'sk-...',
-  },
-};
-
-export const defaultModels: Record<Provider, string> = {
-  google: 'gemini-2.0-flash',
-  openai: 'gpt-4o-mini',
-};
-
-const MODEL_CACHE_KEY = 'local:model_cache';
-
-const EXCLUDED_MODEL_PATTERNS = [
-  'embedding',
-  'tts',
-  'whisper',
-  'dall-e',
-  'realtime',
-  'audio',
-  'live-',
-  'codex',
-];
-
-interface ModelData {
-  id: string;
-  name: string;
-  modalities?: { input?: string[]; output?: string[] };
-  reasoning?: boolean;
+export function getModelsForProvider(providerId: string): Array<{ id: string; name: string }> {
+  return Object.entries(MODELS)
+    .filter(([_, config]) => config.provider === providerId)
+    .map(([id, config]) => ({ id, name: config.name }));
 }
 
-interface ProviderData {
-  models: Record<string, ModelData>;
+export function getThinkingConfig(modelId: string): ModelConfig['thinking'] | null {
+  return getModelConfig(modelId)?.thinking || null;
 }
 
-type ModelsAPIResponse = Record<string, ProviderData>;
+export function buildThinkingOptions(
+  providerId: string,
+  modelId: string,
+  level: ThinkingLevel
+): Record<string, unknown> | undefined {
+  if (level === 'default') return undefined;
 
-export interface ParsedModel {
-  id: string;
-  name: string;
-  reasoning?: boolean;
-}
+  const thinkingConfig = getThinkingConfig(modelId);
+  if (!thinkingConfig) return undefined;
 
-export type ModelCache = Record<string, ParsedModel[]>;
+  const value = thinkingConfig[level];
+  if (value === undefined) return undefined;
 
-function parseModelsData(data: ModelsAPIResponse): ModelCache {
-  const modelsByProvider: ModelCache = {
-    google: [],
-    openai: [],
-  };
-
-  const parseModels = (providerKey: string, targetKey: string) => {
-    const providerData = data[providerKey];
-    if (!providerData?.models) return;
-
-    for (const [modelId, modelInfo] of Object.entries(providerData.models)) {
-      if (EXCLUDED_MODEL_PATTERNS.some((p) => modelId.toLowerCase().includes(p))) continue;
-
-      const hasTextInput = modelInfo.modalities?.input?.includes('text');
-      const hasTextOutput = modelInfo.modalities?.output?.includes('text');
-      if (!hasTextInput || !hasTextOutput) continue;
-
-      modelsByProvider[targetKey].push({
-        id: modelId,
-        name: modelInfo.name,
-        reasoning: modelInfo.reasoning,
-      });
-    }
-  };
-
-  parseModels('google', 'google');
-  parseModels('openai', 'openai');
-
-  const sortModels = (a: ParsedModel, b: ParsedModel) => {
-    if (a.reasoning && !b.reasoning) return -1;
-    if (!a.reasoning && b.reasoning) return 1;
-    return a.id.localeCompare(b.id);
-  };
-
-  modelsByProvider.google.sort(sortModels);
-  modelsByProvider.openai.sort(sortModels);
-
-  return modelsByProvider;
-}
-
-export async function refreshModelCache(fallbackToBundled = false): Promise<ModelCache> {
-  try {
-    const response = await fetch('https://models.dev/api.json');
-    if (!response.ok) {
-      throw new Error(`Failed to fetch models: ${response.status}`);
-    }
-    const data: ModelsAPIResponse = await response.json();
-    const parsed = parseModelsData(data);
-    await storage.setItem(MODEL_CACHE_KEY, parsed);
-    return parsed;
-  } catch (error) {
-    if (fallbackToBundled) {
-      console.warn('Fetching models failed, using bundled cache', error);
-      const parsed = parseModelsData(cachedModels as unknown as ModelsAPIResponse);
-      await storage.setItem(MODEL_CACHE_KEY, parsed);
-      return parsed;
-    }
-    throw error;
+  switch (thinkingConfig.type) {
+    case 'thinkingBudget':
+      return { google: { thinkingConfig: { thinkingBudget: value } } };
+    case 'thinkingLevel':
+      return { google: { thinkingConfig: { thinkingLevel: value } } };
+    case 'reasoningEffort':
+      if (providerId === 'xai') {
+        return { xai: { reasoningEffort: value } };
+      }
+      return { openai: { reasoningEffort: value } };
+    default:
+      return undefined;
   }
 }
 
-export async function getModelsForProvider(
-  provider: Provider
-): Promise<ParsedModel[]> {
-  const cache = await storage.getItem<ModelCache>(MODEL_CACHE_KEY);
-  
-  if (cache?.[provider]) {
-    return cache[provider];
+export function getModel(providerId: ProviderId, apiKey: string, modelName: string, baseUrl?: string) {
+  switch (providerId) {
+    case 'google':
+      return createGoogleGenerativeAI({ apiKey })(modelName);
+    case 'openai':
+      return createOpenAI({ apiKey })(modelName);
+    case 'xai':
+      return createXai({ apiKey })(modelName);
+    case 'openrouter':
+      return createOpenAI({ apiKey, baseURL: 'https://openrouter.ai/api/v1' })(modelName);
+    default:
+      if (!baseUrl) {
+        throw new Error(`No base URL configured for provider: ${providerId}`);
+      }
+      return createOpenAI({ apiKey, baseURL: baseUrl })(modelName);
   }
-  
-  // If cache is empty, return defaults (avoid blocking UI)
-  // The background script should have populated this, but safe fallback:
-  return [];
 }
 
-// Synchronous helper for initial render if needed, but usually we use async
-// This one might return empty if not loaded yet
-export function getAvailableModels(provider: Provider): ParsedModel[] {
-  // This function is deprecated in favor of async getModelsForProvider
-  return [];
+export function getProviderDisplayInfo(providerId: string): { name: string; keyUrl?: string } {
+  const config = getProviderConfig(providerId);
+  return { name: config?.name || providerId, keyUrl: config?.keyUrl };
+}
+
+export function isModelTextInput(providerId: string): boolean {
+  return getModelsForProvider(providerId).length === 0;
 }

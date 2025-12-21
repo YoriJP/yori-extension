@@ -1,7 +1,6 @@
 import { streamObject } from 'ai';
-import { getModel } from './providers';
+import { getModel, buildThinkingOptions } from './providers';
 import { getSystemPrompt, getSchema, wrapUserInput, wrapContextWordInput, truncateContext } from './prompts';
-import { buildThinkingOptions } from './thinking-config';
 import { detectLanguage, isSingleWord, determineTargetLanguage } from '../lang';
 import { getSettings } from '../storage';
 import type { TranslateResult } from './schemas';
@@ -51,8 +50,8 @@ export async function translate(options: TranslateOptions): Promise<TranslateOut
   const {
     provider,
     model,
-    googleApiKey,
-    openaiApiKey,
+    apiKeys,
+    baseUrl,
     nativeLanguage,
     learningLanguage,
     thinkingLevel,
@@ -63,7 +62,7 @@ export async function translate(options: TranslateOptions): Promise<TranslateOut
   const responseStyle = options.responseStyle ?? settingsResponseStyle;
   const formality = options.formality ?? settingsFormality;
 
-  const apiKey = provider === 'google' ? googleApiKey : openaiApiKey;
+  const apiKey = apiKeys[provider];
   if (!apiKey) {
     const error = new Error(`No API key configured for ${provider}`);
     onError?.(error);
@@ -109,7 +108,7 @@ export async function translate(options: TranslateOptions): Promise<TranslateOut
   );
   
   const schema = getSchema(mode, isWordMode, responseStyle, isContextMode);
-  const modelInstance = getModel(provider, apiKey, model);
+  const modelInstance = getModel(provider, apiKey, model, baseUrl);
   
   let wrappedInput: string;
   if (isContextMode && context) {
@@ -122,20 +121,29 @@ export async function translate(options: TranslateOptions): Promise<TranslateOut
   try {
     const thinkingOptions = buildThinkingOptions(provider, model, thinkingLevel);
 
-    const { partialObjectStream, object } = streamObject({
+    let capturedError: Error | null = null;
+
+    const { partialObjectStream } = streamObject({
       model: modelInstance,
       schema,
       system: systemPrompt,
       prompt: wrappedInput,
       abortSignal: signal,
       ...(thinkingOptions && { providerOptions: thinkingOptions }),
+      onError: ({ error }) => {
+        capturedError = error instanceof Error ? error : new Error(String(error));
+      },
     } as Parameters<typeof streamObject>[0]);
 
+    let finalResult: TranslateResult | undefined;
     for await (const partial of partialObjectStream) {
       onPartialResult?.(partial as Partial<TranslateResult>);
+      finalResult = partial as TranslateResult;
     }
 
-    const finalResult = await object as TranslateResult;
+    if (!finalResult) {
+      throw capturedError ?? new Error('Translation failed - no response received');
+    }
 
     onComplete?.(finalResult);
 
@@ -150,29 +158,5 @@ export async function translate(options: TranslateOptions): Promise<TranslateOut
     const err = error instanceof Error ? error : new Error(String(error));
     onError?.(err);
     throw err;
-  }
-}
-
-export async function validateApiKey(
-  provider: 'google' | 'openai',
-  apiKey: string
-): Promise<boolean> {
-  try {
-    const model = provider === 'google' ? 'gemini-2.5-flash' : 'gpt-4.1-mini';
-    const modelInstance = getModel(provider, apiKey, model);
-    const thinkingOptions = buildThinkingOptions(provider, model, 'off');
-
-    const { object } = streamObject({
-      model: modelInstance,
-      schema: getSchema('translate', false, 'simple'),
-      prompt: wrapUserInput('Hi'),
-      ...(thinkingOptions && { providerOptions: thinkingOptions }),
-    } as Parameters<typeof streamObject>[0]);
-
-    await object;
-
-    return true;
-  } catch {
-    return false;
   }
 }

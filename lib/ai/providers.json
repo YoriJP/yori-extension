@@ -1,0 +1,18 @@
+{
+  "google": {
+    "name": "Google AI",
+    "keyUrl": "https://aistudio.google.com/apikey"
+  },
+  "openai": {
+    "name": "OpenAI",
+    "keyUrl": "https://platform.openai.com/api-keys"
+  },
+  "xai": {
+    "name": "xAI",
+    "keyUrl": "https://console.x.ai/"
+  },
+  "openrouter": {
+    "name": "OpenRouter",
+    "keyUrl": "https://openrouter.ai/keys"
+  }
+}

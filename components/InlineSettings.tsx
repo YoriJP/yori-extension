@@ -1,16 +1,16 @@
-import { useState, useEffect, useMemo } from 'react';
-import { ArrowLeft, Check, Eye, EyeOff, ExternalLink, RefreshCw, AlertCircle, Key, Cpu, Globe } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { ArrowLeft, Check, Eye, EyeOff, ExternalLink, AlertCircle, Key, Cpu, Globe } from 'lucide-react';
 import { Button, Select, Input } from './ui';
 import { useSettings } from '@/hooks';
 import { getLanguageOptions, commonLanguages } from '@/lib/lang';
 import {
-  providerInfo,
+  getAllProviders,
   getModelsForProvider,
-  getAvailableModels,
   getThinkingConfig,
-  refreshModelCache,
+  getProviderDisplayInfo,
+  isModelTextInput,
 } from '@/lib/ai';
-import type { LangCode, Provider, ThinkingLevel, ResponseStyle, TranslationFormality } from '@/lib/types';
+import type { LangCode, ProviderId, ThinkingLevel, ResponseStyle, TranslationFormality } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 interface InlineSettingsProps {
@@ -18,11 +18,6 @@ interface InlineSettingsProps {
   showBackButton?: boolean;
   onStart?: () => void;
 }
-
-const providerOptions = [
-  { value: 'google', label: 'Google AI' },
-  { value: 'openai', label: 'OpenAI' },
-];
 
 const responseStyleOptions = [
   { value: 'educational', label: 'Educational' },
@@ -41,98 +36,76 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
   const [showKey, setShowKey] = useState(false);
   const [apiKey, setApiKey] = useState('');
   const [saved, setSaved] = useState(false);
-  const [models, setModels] = useState<Array<{ id: string; name: string }>>(
-    getAvailableModels(settings.provider)
-  );
-  const [isLoadingModels, setIsLoadingModels] = useState(false);
-  const [modelError, setModelError] = useState<string | null>(null);
+  const [customModel, setCustomModel] = useState('');
 
   const languageOptions = getLanguageOptions().filter((opt) =>
     commonLanguages.includes(opt.value as LangCode)
   );
 
-  useEffect(() => {
-    refreshModelCache()
-      .then(() => loadModels(settings.provider))
-      .catch((err) => console.error('Background model refresh failed:', err));
-  }, []);
+  const providerOptions = Object.entries(getAllProviders()).map(([id, config]) => ({
+    value: id,
+    label: config.name,
+  }));
+
+  const models = getModelsForProvider(settings.provider);
+  const useTextInput = isModelTextInput(settings.provider);
+
+  const providerDisplayInfo = getProviderDisplayInfo(settings.provider);
 
   useEffect(() => {
-    const key = settings.provider === 'google' ? settings.googleApiKey : settings.openaiApiKey;
-    setApiKey(key || '');
-  }, [settings.provider, settings.googleApiKey, settings.openaiApiKey]);
+    setApiKey(settings.apiKeys[settings.provider] || '');
+  }, [settings.provider, settings.apiKeys]);
 
-  const loadModels = async (provider: Provider, forceRefresh = false) => {
-    setIsLoadingModels(true);
-    setModelError(null);
-    try {
-      if (forceRefresh) {
-        await refreshModelCache();
-      }
-      const fetchedModels = await getModelsForProvider(provider);
-      setModels(fetchedModels);
-
-      if (fetchedModels.length > 0 && !fetchedModels.some((m) => m.id === settings.model)) {
-        updateSetting('model', fetchedModels[0].id);
-      }
-    } catch (err) {
-      console.error('Failed to load models:', err);
-      setModelError('Failed to load models');
-      setModels([]);
+  useEffect(() => {
+    if (useTextInput) {
+      setCustomModel(settings.model);
     }
-    setIsLoadingModels(false);
-  };
+  }, [useTextInput, settings.model]);
 
-  const handleProviderChange = async (provider: Provider) => {
-    setIsLoadingModels(true);
-    setModelError(null);
+  const handleProviderChange = async (provider: ProviderId) => {
+    const providerModels = getModelsForProvider(provider);
+    const firstModel = providerModels.length > 0 ? providerModels[0] : null;
     
-    try {
-      const fetchedModels = await getModelsForProvider(provider);
-      setModels(fetchedModels);
-      
-      const newModel = fetchedModels.length > 0 ? fetchedModels[0].id : settings.model;
-      
-      await updateMultiple({ provider, model: newModel });
-    } catch (err) {
-      console.error('Failed to load models for provider:', err);
-      setModelError('Failed to load models');
-      setModels([]);
-      await updateSetting('provider', provider);
-    }
-    
-    setIsLoadingModels(false);
-  };
-
-  const handleRefreshModels = () => {
-    loadModels(settings.provider, true);
+    await updateMultiple({
+      provider,
+      model: firstModel?.id ?? settings.model,
+    });
   };
 
   const handleSaveKey = async () => {
-    await updateMultiple({
-      googleApiKey: settings.provider === 'google' ? apiKey : settings.googleApiKey,
-      openaiApiKey: settings.provider === 'openai' ? apiKey : settings.openaiApiKey,
+    await updateSetting('apiKeys', {
+      ...settings.apiKeys,
+      [settings.provider]: apiKey,
     });
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };
 
-  const currentProviderInfo = providerInfo[settings.provider];
-  const hasKey = settings.provider === 'google' ? !!settings.googleApiKey : !!settings.openaiApiKey;
+  const handleModelChange = (modelId: string) => {
+    updateSetting('model', modelId);
+  };
 
+  const handleCustomModelChange = (value: string) => {
+    setCustomModel(value);
+    updateSetting('model', value);
+  };
+
+  const hasKey = !!settings.apiKeys[settings.provider];
   const modelOptions = models.map((m) => ({ value: m.id, label: m.name }));
 
-  const thinkingConfig = useMemo(() => getThinkingConfig(settings.model), [settings.model]);
+  const thinkingConfig = getThinkingConfig(settings.model);
 
-  const thinkingOptions = useMemo(() => {
-    if (!thinkingConfig) return [];
-
-    const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-    return [
-      { value: 'default', label: 'Default' },
-      ...thinkingConfig.levels.map((level) => ({ value: level, label: capitalize(level) })),
-    ];
-  }, [thinkingConfig]);
+  const thinkingOptions = thinkingConfig
+    ? [
+        { value: 'default', label: 'Default' },
+        ...Object.keys(thinkingConfig)
+          .filter((k) => k !== 'type')
+          .map((level) => ({
+            value: level,
+            label: level.charAt(0).toUpperCase() + level.slice(1),
+          })),
+      ]
+    : [];
 
   return (
     <div className="font-sans flex flex-col h-full bg-background text-foreground">
@@ -174,27 +147,29 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
             </div>
 
             <div className="bg-surface rounded-xl p-4 flex flex-col gap-4">
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-1">
                 <label className="text-xs font-medium text-muted-foreground ml-1">Provider</label>
                 <Select
                   options={providerOptions}
                   value={settings.provider}
-                  onChange={(v) => handleProviderChange(v as Provider)}
+                  onChange={(v) => handleProviderChange(v as ProviderId)}
                   className="bg-background/50"
                 />
               </div>
 
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-1">
                 <div className="flex items-center justify-between ml-1">
                   <label className="text-xs font-medium text-muted-foreground">API Key</label>
-                  <a
-                    href={currentProviderInfo.keyUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[10px] text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
-                  >
-                    Get Key <ExternalLink className="w-2.5 h-2.5" />
-                  </a>
+                  {providerDisplayInfo.keyUrl && (
+                    <a
+                      href={providerDisplayInfo.keyUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[10px] text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
+                    >
+                      Get Key <ExternalLink className="w-2.5 h-2.5" />
+                    </a>
+                  )}
                 </div>
                 <div className="flex gap-2">
                   <div className="relative flex-1">
@@ -202,7 +177,7 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
                       type={showKey ? 'text' : 'password'}
                       value={apiKey}
                       onChange={(e) => setApiKey(e.target.value)}
-                      placeholder={currentProviderInfo.keyPlaceholder}
+                      placeholder="Enter API key"
                       className="pr-9 bg-background/50"
                     />
                     <button
@@ -236,38 +211,35 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
             </div>
             
             <div className="bg-surface rounded-xl p-4 flex flex-col gap-4">
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between ml-1">
-                  <label className="text-xs font-medium text-muted-foreground">Model</label>
-                  <button
-                    onClick={handleRefreshModels}
-                    disabled={isLoadingModels}
-                    className="text-[10px] text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
-                  >
-                    <RefreshCw className={cn('w-3 h-3', isLoadingModels && 'animate-spin')} />
-                    Refresh
-                  </button>
-                </div>
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-medium text-muted-foreground ml-1">Model</label>
                 
-                {modelError ? (
+                {useTextInput ? (
+                  <Input
+                    type="text"
+                    value={customModel}
+                    onChange={(e) => handleCustomModelChange(e.target.value)}
+                    placeholder="Enter model name (e.g., openai/gpt-4)"
+                    className="bg-background/50"
+                  />
+                ) : modelOptions.length === 0 ? (
                   <div className="text-xs text-red-400 flex items-center gap-2 bg-red-500/10 p-3 rounded-lg border border-red-500/20">
                     <AlertCircle className="w-4 h-4" />
-                    {modelError}
+                    No models available for this provider
                   </div>
                 ) : (
                   <Select
                     options={modelOptions}
                     value={settings.model}
-                    onChange={(v) => updateSetting('model', v)}
-                    disabled={models.length === 0 || isLoadingModels}
+                    onChange={handleModelChange}
                     className="bg-background/50"
-                    placeholder={isLoadingModels ? 'Loading models...' : 'Select a model'}
+                    placeholder="Select a model"
                   />
                 )}
               </div>
 
               {thinkingConfig && (
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-1">
                   <label className="text-xs font-medium text-muted-foreground ml-1">Thinking Level</label>
                   <Select
                     options={thinkingOptions}
@@ -286,9 +258,9 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
               <span>Preferences</span>
             </div>
 
-            <div className="bg-surface rounded-xl p-4 flex flex-col gap-6">
+            <div className="bg-surface rounded-xl p-4 flex flex-col gap-4">
               <div className="grid grid-cols-2 gap-1.5">
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-1">
                   <label className="text-xs font-medium text-muted-foreground ml-1">I Speak</label>
                   <Select
                     options={languageOptions}
@@ -297,7 +269,7 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
                     className="bg-background/50"
                   />
                 </div>
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-1">
                   <label className="text-xs font-medium text-muted-foreground ml-1">I'm Learning</label>
                   <Select
                     options={languageOptions}
@@ -309,7 +281,7 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
               </div>
 
               <div className="grid grid-cols-2 gap-1.5 pt-2 border-t border-border/50">
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-1">
                   <label className="text-xs font-medium text-muted-foreground ml-1">Response Style</label>
                   <Select
                     options={responseStyleOptions}
@@ -318,7 +290,7 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
                     className="bg-background/50"
                   />
                 </div>
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-1">
                   <label className="text-xs font-medium text-muted-foreground ml-1">Formality</label>
                   <Select
                     options={formalityOptions}

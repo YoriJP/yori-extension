@@ -86,28 +86,18 @@ export function useSummarize(options: UseSummarizeOptions = {}): UseSummarizeRet
         content,
         signal: abortControllerRef.current.signal,
         onPartialResult: (partial) => setPartialResult(partial),
-        onError: (err) => {
-          setError(err);
-          optionsRef.current.onError?.(err);
-        },
       });
 
       setResult(summaryResult);
     } catch (err) {
-      if (err instanceof Error) {
-        const isAbortError =
-          err.name === 'AbortError' ||
-          err.message.toLowerCase().includes('aborted');
+      const error = err instanceof Error ? err : new Error(String(err));
+      const errorMessage = String(error.message ?? '').toLowerCase();
+      const isAbortError =
+        error.name === 'AbortError' || errorMessage.includes('aborted');
 
-        if (!isAbortError) {
-          // Handle ContentExtractionError with user-friendly messages
-          if (err instanceof ContentExtractionError) {
-            setError(err);
-          } else {
-            setError(err);
-          }
-          optionsRef.current.onError?.(err);
-        }
+      if (!isAbortError) {
+        setError(error);
+        optionsRef.current.onError?.(error);
       }
     } finally {
       setStage('idle');

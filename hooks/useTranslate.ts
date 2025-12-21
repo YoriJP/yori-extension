@@ -88,6 +88,8 @@ export function useTranslate(options: UseTranslateOptions = {}): UseTranslateRet
 
       abortControllerRef.current = new AbortController();
 
+      const thisRequestController = abortControllerRef.current;
+
       try {
         const translateResult = await translate({
           text,
@@ -99,12 +101,8 @@ export function useTranslate(options: UseTranslateOptions = {}): UseTranslateRet
           context,
           contextLang,
           explainInLang,
-          signal: abortControllerRef.current.signal,
+          signal: thisRequestController.signal,
           onPartialResult: (partial) => setPartialResult(partial),
-          onError: (err) => {
-            setError(err);
-            optionsRef.current.onError?.(err);
-          },
         });
 
         setResult(translateResult.result);
@@ -113,19 +111,21 @@ export function useTranslate(options: UseTranslateOptions = {}): UseTranslateRet
         setIsWordMode(translateResult.isWordMode);
         setIsContextMode(translateResult.isContextMode);
       } catch (err) {
-        if (err instanceof Error) {
-          const isAbortError =
-            err.name === 'AbortError' ||
-            err.message.toLowerCase().includes('aborted');
+        const error = err instanceof Error ? err : new Error(String(err));
+        const errorMessage = String(error.message ?? '').toLowerCase();
+        const isAbortError =
+          error.name === 'AbortError' || errorMessage.includes('aborted');
 
-          if (!isAbortError) {
-            setError(err);
-            optionsRef.current.onError?.(err);
-          }
+        if (!isAbortError) {
+          setError(error);
+          optionsRef.current.onError?.(error);
         }
       } finally {
-        setIsLoading(false);
-        abortControllerRef.current = null;
+        const thisRequestIsStillActive = abortControllerRef.current === thisRequestController;
+        if (thisRequestIsStillActive) {
+          setIsLoading(false);
+          abortControllerRef.current = null;
+        }
       }
     },
     [abort]

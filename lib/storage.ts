@@ -5,7 +5,7 @@ const SETTINGS_KEY = 'local:settings';
 
 export async function getSettings(): Promise<Settings> {
   const stored = await storage.getItem<Partial<Settings>>(SETTINGS_KEY);
-  return { ...defaultSettings, ...stored };
+  return { ...defaultSettings, ...(stored ?? {}) };
 }
 
 export async function updateSettings(update: Partial<Settings>): Promise<Settings> {
@@ -39,7 +39,3 @@ export async function resetSettings(): Promise<void> {
   await storage.setItem(SETTINGS_KEY, defaultSettings);
 }
 
-export async function hasApiKey(provider: 'google' | 'openai'): Promise<boolean> {
-  const settings = await getSettings();
-  return provider === 'google' ? !!settings.googleApiKey : !!settings.openaiApiKey;
-}

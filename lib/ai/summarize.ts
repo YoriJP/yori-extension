@@ -1,6 +1,5 @@
 import { streamObject } from 'ai';
-import { getModel } from './providers';
-import { buildThinkingOptions } from './thinking-config';
+import { getModel, buildThinkingOptions } from './providers';
 import { summarySchema, type SummaryResult } from './schemas';
 import { getSettings } from '../storage';
 import type { ExtractedContent } from '../content/types';
@@ -59,12 +58,12 @@ export async function summarize(options: SummarizeOptions): Promise<SummaryResul
   const {
     provider,
     model,
-    googleApiKey,
-    openaiApiKey,
+    apiKeys,
+    baseUrl,
     thinkingLevel,
   } = settings;
 
-  const apiKey = provider === 'google' ? googleApiKey : openaiApiKey;
+  const apiKey = apiKeys[provider];
   if (!apiKey) {
     const error = new Error(`No API key configured for ${provider}`);
     onError?.(error);
@@ -72,13 +71,13 @@ export async function summarize(options: SummarizeOptions): Promise<SummaryResul
   }
 
   const systemPrompt = getSummarizePrompt(content);
-  const modelInstance = getModel(provider, apiKey, model);
+  const modelInstance = getModel(provider, apiKey, model, baseUrl);
   const wrappedContent = wrapContent(content.content);
 
   try {
     const thinkingOptions = buildThinkingOptions(provider, model, thinkingLevel);
 
-    const { partialObjectStream, object } = streamObject({
+    const { fullStream, object } = streamObject({
       model: modelInstance,
       schema: summarySchema,
       system: systemPrompt,
@@ -88,8 +87,12 @@ export async function summarize(options: SummarizeOptions): Promise<SummaryResul
     } as Parameters<typeof streamObject>[0]);
 
     // Stream partial results
-    for await (const partial of partialObjectStream) {
-      onPartialResult?.(partial as Partial<SummaryResult>);
+    for await (const part of fullStream) {
+      if (part.type === 'object') {
+        onPartialResult?.(part.object as Partial<SummaryResult>);
+      } else if (part.type === 'error') {
+        throw part.error;
+      }
     }
 
     // Get the final complete object

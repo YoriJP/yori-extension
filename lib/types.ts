@@ -36,11 +36,29 @@ export type LangCode =
   | 'lv'
   | 'et';
 
-export type Provider = 'google' | 'openai';
+export type ProviderId = 'google' | 'openai' | 'xai' | 'openrouter' | string;
+export type Provider = ProviderId;
 
 export type TranslateMode = 'translate' | 'polish';
 
-export type ThinkingLevel = 'default' | 'off' | 'low' | 'high';
+export type ThinkingLevel = 'default' | 'off' | 'minimal' | 'low' | 'medium' | 'high';
+
+export interface ProviderConfig {
+  name: string;
+  keyUrl?: string;
+}
+
+export interface ModelThinkingConfig {
+  type: 'thinkingBudget' | 'thinkingLevel' | 'reasoningEffort';
+  [level: string]: string | number;
+}
+
+export interface ModelConfig {
+  name: string;
+  provider: string;
+  thinking?: ModelThinkingConfig;
+  providerOptions?: Record<string, unknown>;
+}
 
 export type ResponseStyle = 'educational' | 'simple';
 
@@ -84,10 +102,10 @@ export type Formality = 'casual' | 'neutral' | 'formal';
 export interface Settings {
   nativeLanguage?: LangCode;
   learningLanguage?: LangCode;
-  provider: Provider;
+  provider: ProviderId;
   model: string;
-  googleApiKey?: string;
-  openaiApiKey?: string;
+  baseUrl?: string;
+  apiKeys: Record<string, string>;
   ttsEnabled: boolean;
   ttsRate: number;
   ttsVolume: number;
@@ -102,7 +120,8 @@ export interface Settings {
 
 export const defaultSettings: Settings = {
   provider: 'google',
-  model: 'gemini-3-pro-preview',
+  model: 'gemini-3-flash-preview',
+  apiKeys: {},
   ttsEnabled: true,
   ttsRate: 1,
   ttsVolume: 100,
@@ -110,7 +129,7 @@ export const defaultSettings: Settings = {
   fontSize: 14,
   autoTranslate: true,
   showIconOnSelection: true,
-  thinkingLevel: 'default',
+  thinkingLevel: 'low',
   responseStyle: 'educational',
   translationFormality: 'auto',
 };

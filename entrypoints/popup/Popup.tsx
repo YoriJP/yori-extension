@@ -5,9 +5,7 @@ import { useSettings } from '@/hooks';
 export function Popup() {
   const { settings, isLoading } = useSettings();
 
-  const hasApiKey = settings.provider === 'google' 
-    ? !!settings.googleApiKey 
-    : !!settings.openaiApiKey;
+  const hasApiKey = !!settings.apiKeys[settings.provider];
   
   const needsOnboarding = !settings.nativeLanguage || !settings.learningLanguage || !hasApiKey;
 

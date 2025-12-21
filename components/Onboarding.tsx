@@ -3,15 +3,16 @@ import { Eye, EyeOff, ExternalLink, Languages, Key } from 'lucide-react';
 import { Button, Select, Input } from './ui';
 import { useSettings } from '@/hooks';
 import { getLanguageOptions, commonLanguages } from '@/lib/lang';
-import { providerInfo } from '@/lib/ai';
+import {
+  getAllProviders,
+  getModelsForProvider,
+  getThinkingConfig,
+  getProviderDisplayInfo,
+  isModelTextInput,
+} from '@/lib/ai';
 import { detectSystemLanguage } from '@/lib/types';
-import type { LangCode, Provider } from '@/lib/types';
+import type { LangCode, ProviderId, ThinkingLevel } from '@/lib/types';
 import { cn } from '@/lib/utils';
-
-const providerOptions = [
-  { value: 'google', label: 'Google AI' },
-  { value: 'openai', label: 'OpenAI' },
-];
 
 type Phase = 'setup' | 'tutorial';
 
@@ -25,10 +26,13 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
   const { settings, updateMultiple } = useSettings();
   const [showKey, setShowKey] = useState(false);
   const [apiKey, setApiKey] = useState('');
-  const [provider, setProvider] = useState<Provider>(settings.provider);
+  const [provider, setProvider] = useState<ProviderId>(settings.provider);
+  const [model, setModel] = useState(settings.model);
+  const [customModel, setCustomModel] = useState('');
+  const [thinkingLevel, setThinkingLevel] = useState<ThinkingLevel>('default');
 
   const hasLanguages = !!settings.nativeLanguage && !!settings.learningLanguage;
-  const hasProviderKey = settings.provider === 'google' ? !!settings.googleApiKey : !!settings.openaiApiKey;
+  const hasProviderKey = !!settings.apiKeys[settings.provider];
   const defaultPhase: Phase = initialPhase ?? (hasLanguages && hasProviderKey ? 'tutorial' : 'setup');
 
   const [phase, setPhase] = useState<Phase>(defaultPhase);
@@ -46,10 +50,28 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
     ...allLanguageOptions.filter((opt) => !commonLanguages.includes(opt.value as LangCode)),
   ];
 
+  const providerOptions = Object.entries(getAllProviders()).map(([id, config]) => ({
+    value: id,
+    label: config.name,
+  }));
+
+  const models = getModelsForProvider(provider);
+  const useTextInput = isModelTextInput(provider);
+
+  const providerDisplayInfo = getProviderDisplayInfo(provider);
+
   useEffect(() => {
-    const key = provider === 'google' ? settings.googleApiKey : settings.openaiApiKey;
-    setApiKey(key || '');
-  }, [provider, settings.googleApiKey, settings.openaiApiKey]);
+    setApiKey(settings.apiKeys[provider] || '');
+  }, [provider, settings.apiKeys]);
+
+  useEffect(() => {
+    if (models.length > 0 && !models.some((m) => m.id === model)) {
+      setModel(models[0].id);
+    }
+    if (useTextInput) {
+      setCustomModel(model);
+    }
+  }, [models, model, useTextInput]);
 
   const handleContinue = async () => {
     await updateMultiple({
@@ -60,10 +82,15 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
   };
 
   const handleComplete = async () => {
+    const finalModel = useTextInput ? customModel : model;
     await updateMultiple({
       provider,
-      googleApiKey: provider === 'google' ? apiKey : settings.googleApiKey,
-      openaiApiKey: provider === 'openai' ? apiKey : settings.openaiApiKey,
+      model: finalModel,
+      thinkingLevel: thinkingConfig ? thinkingLevel : 'default',
+      apiKeys: {
+        ...settings.apiKeys,
+        [provider]: apiKey,
+      },
     });
     setPhase('tutorial');
     onSetupComplete?.();
@@ -80,8 +107,21 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
     window.close();
   };
 
-  const currentProviderInfo = providerInfo[provider];
   const hasValidKey = apiKey.trim().length > 0;
+
+  const thinkingConfig = getThinkingConfig(useTextInput ? customModel : model);
+
+  const thinkingOptions = thinkingConfig
+    ? [
+        { value: 'default', label: 'Default' },
+        ...Object.keys(thinkingConfig)
+          .filter((k) => k !== 'type')
+          .map((level) => ({
+            value: level,
+            label: level.charAt(0).toUpperCase() + level.slice(1),
+          })),
+      ]
+    : [];
 
   const tutorialSteps = [
     {
@@ -97,51 +137,51 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
   ];
 
   return (
-    <div className="font-sans flex flex-col h-full bg-zinc-900 text-zinc-100 rounded-lg overflow-hidden border border-zinc-800">
+    <div className="font-sans flex flex-col h-full bg-background text-foreground rounded-lg overflow-hidden border border-border">
       {phase === 'setup' && (
         <div className="flex flex-col h-full max-w-md mx-auto w-full py-8 px-6">
           {/* Progress */}
           <div className="flex items-center gap-2 mb-8">
-            <div className={cn('h-1 flex-1 rounded-full transition-all', setupStep >= 1 ? 'bg-blue-500' : 'bg-zinc-800')} />
-            <div className={cn('h-1 flex-1 rounded-full transition-all', setupStep >= 2 ? 'bg-blue-500' : 'bg-zinc-800')} />
+            <div className={cn('h-1 flex-1 rounded-full transition-all', setupStep >= 1 ? 'bg-accent' : 'bg-muted')} />
+            <div className={cn('h-1 flex-1 rounded-full transition-all', setupStep >= 2 ? 'bg-accent' : 'bg-muted')} />
           </div>
 
           <div className="flex-1 flex flex-col justify-center">
             {setupStep === 1 && (
               <div className="space-y-8">
                 <div className="text-center space-y-2">
-                  <div className="w-12 h-12 bg-zinc-800 rounded-lg flex items-center justify-center mx-auto mb-4">
-                    <Languages className="w-6 h-6 text-blue-400" />
+                  <div className="w-12 h-12 bg-surface rounded-lg flex items-center justify-center mx-auto mb-4">
+                    <Languages className="w-6 h-6 text-accent" />
                   </div>
-                  <h1 className="text-2xl font-semibold text-white">Choose Languages</h1>
-                  <p className="text-zinc-400">Select your native language and the one you're learning.</p>
+                  <h1 className="text-2xl font-semibold text-foreground">Choose Languages</h1>
+                  <p className="text-muted-foreground">Select your native language and the one you're learning.</p>
                 </div>
 
                 <div className="space-y-4">
-                  <div className="space-y-1">
-                    <label className="text-xs font-medium uppercase tracking-wider text-zinc-500 ml-1">I speak</label>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground ml-1">I speak</label>
                     <Select
                       options={prioritizedOptions}
                       value={nativeLanguage}
                       onChange={(v) => setNativeLanguage(v as LangCode)}
-                      className="h-11 bg-zinc-800 border-zinc-700 text-zinc-100 rounded-lg"
+                      className="h-11 bg-surface border-border text-foreground rounded-lg"
                     />
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="text-xs font-medium uppercase tracking-wider text-zinc-500 ml-1">I'm learning</label>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground ml-1">I'm learning</label>
                     <Select
                       options={prioritizedOptions}
                       value={learningLanguage}
                       onChange={(v) => setLearningLanguage(v as LangCode)}
-                      className="h-11 bg-zinc-800 border-zinc-700 text-zinc-100 rounded-lg"
+                      className="h-11 bg-surface border-border text-foreground rounded-lg"
                     />
                   </div>
                 </div>
 
                 <Button
                   onClick={handleContinue}
-                  className="w-full h-11 bg-white hover:bg-zinc-200 text-black font-semibold rounded-lg"
+                  className="w-full h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-lg"
                 >
                   Continue
                 </Button>
@@ -151,66 +191,102 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
             {setupStep === 2 && (
               <div className="space-y-8">
                 <div className="text-center space-y-2">
-                  <div className="w-12 h-12 bg-zinc-800 rounded-lg flex items-center justify-center mx-auto mb-4">
-                    <Key className="w-6 h-6 text-blue-400" />
+                  <div className="w-12 h-12 bg-surface rounded-lg flex items-center justify-center mx-auto mb-4">
+                    <Key className="w-6 h-6 text-accent" />
                   </div>
-                  <h1 className="text-2xl font-semibold text-white">API Configuration</h1>
-                  <p className="text-zinc-400">Connect your preferred AI provider.</p>
+                  <h1 className="text-2xl font-semibold text-foreground">API Configuration</h1>
+                  <p className="text-muted-foreground">Recommended: Google AI for its generous free quota.</p>
                 </div>
 
                 <div className="space-y-4">
-                  <div className="space-y-1">
-                    <label className="text-xs font-medium uppercase tracking-wider text-zinc-500 ml-1">Provider</label>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground ml-1">Provider</label>
                     <Select
                       options={providerOptions}
                       value={provider}
-                      onChange={(v) => setProvider(v as Provider)}
-                      className="h-11 bg-zinc-800 border-zinc-700 text-zinc-100 rounded-lg"
+                      onChange={(v) => setProvider(v as ProviderId)}
+                      className="h-11 bg-surface border-border text-foreground rounded-lg"
                     />
                   </div>
 
-                  <div className="space-y-1">
+                  <div className="flex flex-col gap-1">
                     <div className="flex items-center justify-between ml-1">
-                      <label className="text-xs font-medium uppercase tracking-wider text-zinc-500">API Key</label>
-                      <a
-                        href={currentProviderInfo.keyUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs text-blue-400 hover:text-blue-300 flex items-center gap-1 transition-colors"
-                      >
-                        Get Key <ExternalLink className="w-3 h-3" />
-                      </a>
+                      <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground">API Key</label>
+                      {providerDisplayInfo.keyUrl && (
+                        <a
+                          href={providerDisplayInfo.keyUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs text-accent hover:text-accent/80 flex items-center gap-1 transition-colors"
+                        >
+                          Get Key <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
                     </div>
                     <div className="relative">
                       <Input
                         type={showKey ? 'text' : 'password'}
                         value={apiKey}
                         onChange={(e) => setApiKey(e.target.value)}
-                        placeholder={currentProviderInfo.keyPlaceholder}
-                        className="h-11 pr-10 bg-zinc-800 border-zinc-700 text-zinc-100 placeholder:text-zinc-500 rounded-lg font-mono text-sm"
+                        placeholder="Enter API key"
+                        className="h-11 pr-10 bg-surface border-border text-foreground placeholder:text-muted-foreground rounded-lg font-mono text-sm"
                       />
                       <button
                         type="button"
                         onClick={() => setShowKey(!showKey)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                       >
                         {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </div>
                   </div>
+
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground ml-1">Model</label>
+                    {useTextInput ? (
+                      <Input
+                        type="text"
+                        value={customModel}
+                        onChange={(e) => setCustomModel(e.target.value)}
+                        placeholder="Enter model name (e.g., openai/gpt-4)"
+                        className="h-11 bg-surface border-border text-foreground rounded-lg"
+                      />
+                    ) : (
+                      <Select
+                        options={models.map((m) => ({ value: m.id, label: m.name }))}
+                        value={model}
+                        onChange={setModel}
+                        disabled={models.length === 0}
+                        className="h-11 bg-surface border-border text-foreground rounded-lg"
+                        placeholder="Select a model"
+                      />
+                    )}
+                  </div>
+
+                  {thinkingConfig && (
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground ml-1">Thinking Level</label>
+                      <Select
+                        options={thinkingOptions}
+                        value={thinkingLevel}
+                        onChange={(v) => setThinkingLevel(v as ThinkingLevel)}
+                        className="h-11 bg-surface border-border text-foreground rounded-lg"
+                      />
+                    </div>
+                  )}
                 </div>
 
                 <div className="space-y-3">
                   <Button
                     onClick={handleComplete}
                     disabled={!hasValidKey}
-                    className="w-full h-11 bg-white hover:bg-zinc-200 text-black font-semibold rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Complete Setup
                   </Button>
                   <button
                     onClick={() => setSetupStep(1)}
-                    className="w-full text-sm text-zinc-500 hover:text-zinc-300 py-2 transition-colors"
+                    className="w-full text-sm text-muted-foreground hover:text-foreground py-2 transition-colors"
                   >
                     Back
                   </button>
@@ -222,7 +298,7 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
       )}
 
       {phase === 'tutorial' && (
-        <div className="flex flex-col h-full bg-zinc-900">
+        <div className="flex flex-col h-full bg-background">
           {/* Progress */}
           <div className="flex items-center gap-2 px-6 md:px-14 pt-8 md:pt-12 pb-4">
             {tutorialSteps.map((_, index) => (
@@ -232,7 +308,7 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                 onClick={() => setTutorialStep(index + 1)}
                 className={cn(
                   'h-1 flex-1 rounded-full transition-all',
-                  tutorialStep >= index + 1 ? 'bg-blue-500' : 'bg-zinc-800 hover:bg-zinc-700'
+                  tutorialStep >= index + 1 ? 'bg-accent' : 'bg-muted hover:bg-muted/80'
                 )}
               />
             ))}
@@ -242,7 +318,7 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
           <div className="flex-1 px-6 md:px-14 py-6 flex items-center overflow-hidden">
             <div className="w-full grid md:grid-cols-2 gap-6 md:gap-10 items-start">
               {/* Video */}
-              <div className="rounded-lg overflow-hidden bg-zinc-800">
+              <div className="rounded-lg overflow-hidden bg-surface">
                 <video
                   key={tutorialSteps[tutorialStep - 1].video}
                   autoPlay
@@ -257,10 +333,10 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
 
               {/* Text */}
               <div className="flex flex-col gap-4 md:gap-5 pt-2">
-                <h2 className="text-2xl md:text-4xl font-semibold text-white tracking-tight">
+                <h2 className="text-2xl md:text-4xl font-semibold text-foreground tracking-tight">
                   {tutorialSteps[tutorialStep - 1].title}
                 </h2>
-                <p className="text-base md:text-lg text-zinc-400 leading-relaxed">
+                <p className="text-base md:text-lg text-muted-foreground leading-relaxed">
                   {tutorialSteps[tutorialStep - 1].description}
                 </p>
               </div>
@@ -283,7 +359,7 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                 <Button
                   size="lg"
                   onClick={handleTutorialNext}
-                  className="bg-white hover:bg-zinc-200 text-black"
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground"
                 >
                   Next
                 </Button>
@@ -291,7 +367,7 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                 <Button
                   size="lg"
                   onClick={handleTutorialComplete}
-                  className="bg-blue-500 hover:bg-blue-400 text-white"
+                  className="bg-accent hover:bg-accent/90 text-accent-foreground"
                 >
                   Get Started
                 </Button>

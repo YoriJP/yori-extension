@@ -1,5 +1,3 @@
-import { refreshModelCache } from '@/lib/ai/providers';
-
 export default defineBackground(() => {
   browser.runtime.onInstalled.addListener((details) => {
     browser.contextMenus.create({
@@ -12,11 +10,6 @@ export default defineBackground(() => {
       id: 'summarize-page',
       title: 'Summarize this page with Yori',
       contexts: ['page'],
-    });
-    
-    // Seed the model cache (try network, fallback to bundled)
-    refreshModelCache(true).catch((err) => {
-      console.error('Failed to seed model cache:', err);
     });
 
     // Open options page on first install for onboarding

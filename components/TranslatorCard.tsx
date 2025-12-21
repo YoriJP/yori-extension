@@ -42,12 +42,6 @@ function getPronunciation(result: TranslateResult | null): string | undefined {
   return result.pronunciation;
 }
 
-type ExampleItem = string | { sentence: string; translation: string };
-
-function getExamples(result: TranslateResult | null): ExampleItem[] | undefined {
-  if (!result || !('examples' in result)) return undefined;
-  return result.examples as ExampleItem[] | undefined;
-}
 
 function getContextMeaning(result: TranslateResult | null): string | undefined {
   if (!result || !('meaning' in result)) return undefined;
@@ -147,26 +141,26 @@ function SelectionPopover({
     <div
       ref={containerRef}
       style={style}
-      className="w-72 bg-zinc-900 border border-zinc-700 rounded-lg shadow-xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-200"
+      className="w-72 bg-background border border-border rounded-lg shadow-xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-200"
     >
       <div className="pl-3 pt-3 pb-3 pr-1.5 max-h-80 overflow-y-auto custom-scrollbar">
         {isLoading ? (
           <div className="flex items-center justify-center py-4 space-x-2">
-            <div className="w-4 h-4 border-2 border-zinc-500 border-t-zinc-300 rounded-full animate-spin" />
-            <span className="text-xs text-zinc-400">Looking up...</span>
+            <div className="w-4 h-4 border-2 border-muted-foreground border-t-foreground rounded-full animate-spin" />
+            <span className="text-xs text-muted-foreground">Looking up...</span>
           </div>
         ) : error ? (
           <div className="text-xs text-red-400">Error: {error.message}</div>
         ) : (
           <div className="space-y-3">
             <div className="space-y-1">
-              <div className="font-medium text-zinc-100 text-sm leading-relaxed">{mainText}</div>
+              <div className="font-medium text-foreground text-sm leading-relaxed">{mainText}</div>
               <div className="flex items-center gap-2 flex-wrap">
                 {pronunciation && (
-                  <span className="text-xs text-zinc-500 font-mono">{pronunciation}</span>
+                  <span className="text-xs text-muted-foreground font-mono">{pronunciation}</span>
                 )}
                 {role && (
-                  <span className="text-[10px] text-zinc-500 bg-zinc-800 px-1.5 py-0.5 rounded">{role}</span>
+                  <span className="text-[10px] text-muted-foreground bg-surface px-1.5 py-0.5 rounded">{role}</span>
                 )}
               </div>
             </div>
@@ -180,37 +174,37 @@ function SelectionPopover({
 
             {otherMeanings && otherMeanings.length > 0 && (
               <div className="space-y-1.5">
-                <div className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">
+                <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
                   Other meanings
                 </div>
                 {otherMeanings.slice(0, 3).map((m, i) => (
                   <div key={i} className="text-xs">
-                    <span className="text-zinc-300">{m.meaning}</span>
-                    <span className="text-zinc-500 ml-1">— {m.context}</span>
+                    <span className="text-foreground/90">{m.meaning}</span>
+                    <span className="text-muted-foreground ml-1">— {m.context}</span>
                   </div>
                 ))}
               </div>
             )}
 
             {contextExamples && contextExamples.length > 0 && (
-              <div className="space-y-1.5 pt-2 border-t border-zinc-800">
-                <div className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">
+              <div className="space-y-1.5 pt-2 border-t border-border">
+                <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
                   Examples
                 </div>
                 {contextExamples.slice(0, 2).map((ex, i) => (
                   <div key={i} className="text-xs space-y-0.5">
-                    <div className="text-zinc-300">{ex.sentence}</div>
-                    <div className="text-zinc-500">{ex.translation}</div>
+                    <div className="text-foreground/90">{ex.sentence}</div>
+                    <div className="text-muted-foreground">{ex.translation}</div>
                   </div>
                 ))}
               </div>
             )}
 
             {insights && insights.length > 0 && (
-              <ul className="space-y-1 pt-2 border-t border-zinc-800">
+              <ul className="space-y-1 pt-2 border-t border-border">
                 {insights.slice(0, 3).map((insight, i) => (
-                  <li key={i} className="flex gap-2 text-xs text-zinc-400 leading-relaxed">
-                    <span className="text-zinc-600 select-none">•</span>
+                  <li key={i} className="flex gap-2 text-xs text-muted-foreground leading-relaxed">
+                    <span className="text-muted-foreground/60 select-none">•</span>
                     <span>{insight}</span>
                   </li>
                 ))}
@@ -245,9 +239,7 @@ export function TranslatorCard({
     clear,
   } = useTranslate();
 
-  const hasApiKey = settings.provider === 'google' 
-    ? !!settings.googleApiKey 
-    : !!settings.openaiApiKey;
+  const hasApiKey = !!settings.apiKeys[settings.provider];
   const needsOnboarding = !settings.nativeLanguage || !settings.learningLanguage || !hasApiKey;
 
   useEffect(() => {
@@ -308,18 +300,23 @@ export function TranslatorCard({
   const pronunciation = getPronunciation(displayResult);
   const insights = getInsights(displayResult);
 
+  const detectedInputLang = useMemo(() => {
+    if (inputText.trim()) {
+      return detectLanguage(inputText);
+    }
+    return sourceLang;
+  }, [inputText, sourceLang]);
+
   useEffect(() => {
     if (settingsLoading || hasCheckedInitialSettings.current) return;
     
-    const hasKey = 
-      (settings.provider === 'google' && settings.googleApiKey) ||
-      (settings.provider === 'openai' && settings.openaiApiKey);
+    const hasKey = !!settings.apiKeys[settings.provider];
     
     if (!hasKey) {
       setShowSettings(true);
     }
     hasCheckedInitialSettings.current = true;
-  }, [settingsLoading, settings.provider, settings.googleApiKey, settings.openaiApiKey]);
+  }, [settingsLoading, settings.provider, settings.apiKeys]);
 
   const hasAutoStarted = useRef(false);
   useEffect(() => {
@@ -331,16 +328,14 @@ export function TranslatorCard({
       !summaryResult &&
       !settingsLoading
     ) {
-      const hasKey =
-        (settings.provider === 'google' && settings.googleApiKey) ||
-        (settings.provider === 'openai' && settings.openaiApiKey);
+      const hasKey = !!settings.apiKeys[settings.provider];
       
       if (hasKey) {
         hasAutoStarted.current = true;
         doSummarize();
       }
     }
-  }, [autoStartSummarize, initialMode, isSummarizing, summaryResult, settingsLoading, settings.provider, settings.googleApiKey, settings.openaiApiKey, doSummarize]);
+  }, [autoStartSummarize, initialMode, isSummarizing, summaryResult, settingsLoading, settings.provider, settings.apiKeys, doSummarize]);
 
   const handleSpeak = useCallback(
     (text: string, lang: LangCode, target: 'input' | 'output') => {
@@ -390,8 +385,7 @@ export function TranslatorCard({
 
   useEffect(() => {
     if (detectedSourceLang) setSourceLang(detectedSourceLang);
-    if (detectedTargetLang) setTargetLang(detectedTargetLang);
-  }, [detectedSourceLang, detectedTargetLang]);
+  }, [detectedSourceLang]);
 
   const handleTranslate = useCallback(() => {
     if (!inputText.trim() || mode === 'summarize') return;
@@ -435,14 +429,6 @@ export function TranslatorCard({
 
     const detectedSource = detectLanguage(inputText);
     const effectiveTarget = mode === 'polish' ? detectedSource : targetLang;
-
-    if (mode === 'polish' && targetLang !== detectedSource) {
-      setTargetLang(detectedSource);
-    }
-
-    if (mode === 'polish' && !modeChanged && !sourceLangChanged && targetLangChanged) {
-      return;
-    }
 
     doTranslate(inputText, mode as TranslateMode, detectedSource, effectiveTarget);
   }, [mode, sourceLang, targetLang, inputText, doTranslate, clear, clearSummarize]);
@@ -512,9 +498,13 @@ export function TranslatorCard({
     }
     
     const rootNode = inputRef.current?.getRootNode();
-    const selectionObj = (rootNode instanceof ShadowRoot && (rootNode as any).getSelection)
-      ? (rootNode as any).getSelection()
-      : window.getSelection();
+
+    type ShadowRootWithSelection = ShadowRoot & { getSelection?: () => Selection | null };
+    const shadowRoot = rootNode instanceof ShadowRoot ? (rootNode as ShadowRootWithSelection) : null;
+    const selectionObj =
+      shadowRoot && typeof shadowRoot.getSelection === 'function'
+        ? shadowRoot.getSelection()
+        : window.getSelection();
 
     if (!selectionObj || selectionObj.toString().trim().length < 2) {
       if (selectionObj && selectionObj.isCollapsed) {
@@ -567,7 +557,7 @@ export function TranslatorCard({
                         e.stopPropagation();
                         setShowSelectionResult(true);
                     }}
-                    className="bg-zinc-700 hover:bg-zinc-600 text-white text-xs font-medium px-2 py-1 rounded-md shadow-lg border border-zinc-600 flex items-center gap-1.5 transition-colors"
+                    className="bg-surface hover:bg-surface/80 text-foreground text-xs font-medium px-2 py-1 rounded-md shadow-lg border border-border flex items-center gap-1.5 transition-colors"
                 >
                     <Search className="w-3 h-3" />
                     Lookup
@@ -585,16 +575,16 @@ export function TranslatorCard({
 
   return (
     <div 
-        className="font-sans w-full h-full flex flex-col bg-zinc-900 text-zinc-100 overflow-hidden"
+        className="font-sans w-full flex-1 min-h-0 flex flex-col bg-background text-foreground overflow-hidden"
         onMouseUp={handleSelection}
     >
       {!hasApiKey && onOpenSettings ? (
         <div className="flex flex-col items-center justify-center p-8 text-center min-h-[280px]">
-           <div className="w-12 h-12 bg-zinc-800 rounded-xl flex items-center justify-center mb-4">
-            <Settings className="h-5 w-5 text-zinc-400" />
+           <div className="w-12 h-12 bg-surface rounded-xl flex items-center justify-center mb-4">
+            <Settings className="h-5 w-5 text-muted-foreground" />
           </div>
-          <h3 className="text-sm font-medium text-zinc-200 mb-1">Setup Required</h3>
-          <p className="text-xs text-zinc-500 mb-4">Add your API key to start.</p>
+          <h3 className="text-sm font-medium text-foreground mb-1">Setup Required</h3>
+          <p className="text-xs text-muted-foreground mb-4">Add your API key to start.</p>
           <Button onClick={onOpenSettings} size="sm" variant="secondary">Settings</Button>
         </div>
       ) : showSettings ? (
@@ -604,7 +594,7 @@ export function TranslatorCard({
           onStart={() => setShowSettings(false)}
         />
       ) : (
-        <>
+        <div className="flex flex-col flex-1 min-h-0 p-5 gap-4 overflow-hidden">
           {selection && !showSelectionResult && <SelectionTrigger />}
           {selection && showSelectionResult && (
               <SelectionPopover 
@@ -617,8 +607,8 @@ export function TranslatorCard({
               />
           )}
 
-          <div className="flex items-center justify-between px-5 py-3 z-20 bg-zinc-900">
-            <div className="flex items-center gap-1 bg-zinc-800 p-1 rounded-lg">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1 bg-surface p-1 rounded-lg">
               {[
                 { id: 'translate', label: 'Translate', icon: Languages },
                 { id: 'polish', label: 'Polish', icon: Sparkles },
@@ -630,11 +620,11 @@ export function TranslatorCard({
                   className={cn(
                     "flex items-center gap-2 px-3 py-1.5 rounded-md text-[12px] font-medium transition-all",
                     mode === m.id
-                      ? "bg-zinc-700 text-white shadow-sm"
-                      : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800"
+                      ? "bg-muted text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground hover:bg-surface"
                   )}
                 >
-                  <m.icon className={cn("w-3.5 h-3.5", mode === m.id ? "text-blue-400" : "opacity-70")} />
+                  <m.icon className={cn("w-3.5 h-3.5", mode === m.id ? "text-accent" : "opacity-70")} />
                   {m.label}
                 </button>
               ))}
@@ -644,7 +634,7 @@ export function TranslatorCard({
                {showSettingsIcon && (
                 <button 
                   onClick={handleOpenSettings}
-                  className="p-2 text-zinc-500 hover:text-zinc-200 rounded-lg hover:bg-zinc-800 transition-colors"
+                  className="p-2 text-muted-foreground hover:text-foreground rounded-lg hover:bg-surface transition-colors"
                 >
                   <Settings className="w-4 h-4" />
                 </button>
@@ -652,7 +642,7 @@ export function TranslatorCard({
               {showCloseButton && onClose && (
                 <button 
                   onClick={onClose}
-                  className="p-2 text-zinc-500 hover:text-red-400 rounded-lg hover:bg-zinc-800 transition-colors"
+                  className="p-2 text-muted-foreground hover:text-red-400 rounded-lg hover:bg-surface transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -661,8 +651,7 @@ export function TranslatorCard({
           </div>
 
           {mode !== 'summarize' && (
-            <div className="px-5 py-3 bg-zinc-900">
-              <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2">
                 <LanguageSelect value={sourceLang} onChange={setSourceLang} />
                 
                 <button 
@@ -680,25 +669,24 @@ export function TranslatorCard({
                 </button>
 
                 <LanguageSelect 
-                  value={mode === 'polish' ? sourceLang : targetLang} 
+                  value={mode === 'polish' ? detectedInputLang : targetLang} 
                   onChange={setTargetLang} 
                   disabled={mode === 'polish'}
                 />
-              </div>
             </div>
           )}
 
-          <div className="flex-1 flex flex-col min-h-0 px-5 pb-5 pt-4 gap-4">
+          <div className="flex-1 flex flex-col min-h-0 gap-4 overflow-hidden">
               {mode === 'summarize' ? (
                 <>
                   {!isSummarizing && !summaryResult && !summaryPartialResult && !summarizeError && (
                     <div className="flex flex-col items-center justify-center py-8 gap-4">
-                      <div className="w-12 h-12 bg-zinc-800 rounded-xl flex items-center justify-center">
-                        <FileText className="h-5 w-5 text-zinc-400" />
+                      <div className="w-12 h-12 bg-surface rounded-xl flex items-center justify-center">
+                        <FileText className="h-5 w-5 text-muted-foreground" />
                       </div>
                       <div className="text-center">
-                        <h3 className="text-sm font-medium text-zinc-200 mb-1">Summarize This Page</h3>
-                        <p className="text-xs text-zinc-500 mb-4">Extract and summarize the content of the current page</p>
+                        <h3 className="text-sm font-medium text-foreground mb-1">Summarize This Page</h3>
+                        <p className="text-xs text-muted-foreground mb-4">Extract and summarize the content of the current page</p>
                       </div>
                       <Button onClick={doSummarize} size="sm" variant="secondary">
                         <FileText className="w-4 h-4 mr-2" />
@@ -708,19 +696,19 @@ export function TranslatorCard({
                   )}
 
                   {(isSummarizing || summaryResult || summaryPartialResult || summarizeError) && (
-                    <div className="animate-in fade-in slide-in-from-top-2 duration-200 flex flex-col flex-1 min-h-0">
-                      <div className="bg-zinc-800 rounded-xl pl-4 pt-4 pr-2 relative shadow-sm flex-1 min-h-0 flex flex-col overflow-hidden">
+                    <div className="animate-in fade-in slide-in-from-top-2 duration-200 flex flex-col min-h-0 max-h-80">
+                      <div className="bg-surface rounded-xl pl-4 py-4 pr-2 relative shadow-sm flex-1 min-h-0 flex flex-col overflow-hidden">
                         {extractedContent && (
-                          <div className="flex items-center gap-2 mb-3 pb-3 border-b border-zinc-700/50">
+                          <div className="flex items-center gap-2 mb-3 pb-3 border-b border-border/50">
                             <div className="flex-1 min-w-0">
-                              <p className="text-xs text-zinc-500 truncate">
+                              <p className="text-xs text-muted-foreground truncate">
                                 {extractedContent.type === 'youtube' ? 'YouTube' : extractedContent.siteName || 'Web Page'}
                               </p>
-                              <p className="text-sm text-zinc-300 font-medium truncate">
+                              <p className="text-sm text-foreground/90 font-medium truncate">
                                 {extractedContent.title}
                               </p>
                             </div>
-                            <span className="text-[10px] text-zinc-600 shrink-0">
+                            <span className="text-[10px] text-muted-foreground/60 shrink-0">
                               {extractedContent.wordCount.toLocaleString()} words
                             </span>
                           </div>
@@ -733,17 +721,17 @@ export function TranslatorCard({
                             </div>
                           ) : (summaryResult || summaryPartialResult)?.summary ? (
                             <div className="space-y-4 pb-2">
-                              <p className="text-[15px] leading-relaxed text-zinc-100 select-text selection:bg-accent/30">
+                              <p className="text-[15px] leading-relaxed text-foreground select-text selection:bg-accent/30">
                                 {(summaryResult || summaryPartialResult)?.summary}
                               </p>
 
                               {(summaryResult || summaryPartialResult)?.keyPoints && 
                                (summaryResult || summaryPartialResult)!.keyPoints!.length > 0 && (
-                                <div className="space-y-2 pt-2 border-t border-zinc-700/50">
-                                  <p className="text-xs text-zinc-500 font-medium uppercase tracking-wider">Key Points</p>
+                                <div className="space-y-2 pt-2 border-t border-border/50">
+                                  <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Key Points</p>
                                   <ul className="space-y-1.5">
                                     {(summaryResult || summaryPartialResult)!.keyPoints!.map((point, i) => (
-                                      <li key={i} className="flex gap-2.5 text-sm text-zinc-300 leading-relaxed">
+                                      <li key={i} className="flex gap-2.5 text-sm text-foreground/90 leading-relaxed">
                                         <span className="text-accent select-none shrink-0">•</span>
                                         <span>{point}</span>
                                       </li>
@@ -754,7 +742,7 @@ export function TranslatorCard({
                             </div>
                           ) : (
                             <div className="flex flex-col items-center justify-center py-10 gap-4">
-                              <span className="text-sm text-zinc-400">
+                              <span className="text-sm text-muted-foreground">
                                 {summarizeStage === 'extracting' ? 'Extracting content' : 'Summarizing'}
                               </span>
                               <SkeletonLines />
@@ -762,7 +750,7 @@ export function TranslatorCard({
                           )}
                         </div>
 
-                        <div className="flex items-center justify-end gap-1.5 py-2 pr-2 border-t border-zinc-700/50 shrink-0">
+                        <div className="flex items-center justify-end gap-1.5 py-2 pr-2 border-t border-border/50 shrink-0">
                           {(summaryResult || summaryPartialResult)?.summary && (
                             <button
                               onClick={async () => {
@@ -771,7 +759,7 @@ export function TranslatorCard({
                                 setCopied(true);
                                 setTimeout(() => setCopied(false), 2000);
                               }}
-                              className="p-1.5 rounded-md hover:bg-zinc-700 transition-colors text-zinc-500 hover:text-zinc-300"
+                              className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
                               title={copied ? 'Copied' : 'Copy'}
                             >
                               {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
@@ -780,7 +768,7 @@ export function TranslatorCard({
                           {!isSummarizing && (summaryResult || summaryPartialResult || summarizeError) && (
                             <button
                               onClick={doSummarize}
-                              className="p-1.5 rounded-md hover:bg-zinc-700 transition-colors text-zinc-500 hover:text-zinc-300"
+                              className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
                               title="Retry"
                             >
                               <RotateCcw className="w-3.5 h-3.5" />
@@ -802,14 +790,14 @@ export function TranslatorCard({
                 </>
               ) : (
                 <>
-                  <div className="group relative h-40 bg-zinc-800 rounded-xl transition-colors pl-4 pt-4 pb-12 pr-2 flex flex-col shadow-sm shrink-0">
+                  <div className="group relative h-40 bg-surface rounded-xl transition-colors pl-4 pt-4 pb-12 pr-2 flex flex-col shadow-sm shrink-0">
                     <Textarea
                       ref={inputRef}
                       value={inputText}
                       onChange={(e) => setInputText(e.target.value)}
                       onKeyDown={handleKeyDown}
                       placeholder={mode === 'translate' ? "Enter text to translate..." : "Paste text to polish..."}
-                      className="flex-1 w-full resize-none bg-transparent border-none p-0 pr-2 text-[15px] leading-relaxed placeholder:text-zinc-500 focus:ring-0 text-white selection:bg-blue-500/30 overflow-y-auto custom-scrollbar"
+                      className="flex-1 w-full resize-none bg-transparent border-none p-0 pr-2 text-[15px] leading-relaxed placeholder:text-muted-foreground focus:ring-0 text-foreground selection:bg-accent/30 overflow-y-auto custom-scrollbar"
                       spellCheck={false}
                       autoFocus
                     />
@@ -819,7 +807,7 @@ export function TranslatorCard({
                         {inputText && settings.ttsEnabled && (
                           <button
                             onClick={() => handleSpeak(inputText, sourceLang, 'input')}
-                            className={cn("p-1.5 rounded-md hover:bg-zinc-700 transition-colors", speakingTarget === 'input' ? "text-blue-400" : "text-zinc-500 hover:text-zinc-300")}
+                            className={cn("p-1.5 rounded-md hover:bg-muted transition-colors", speakingTarget === 'input' ? "text-accent" : "text-muted-foreground hover:text-foreground")}
                           >
                             {speakingTarget === 'input' ? <Square className="w-3.5 h-3.5 fill-current" /> : <Volume2 className="w-3.5 h-3.5" />}
                           </button>
@@ -827,7 +815,7 @@ export function TranslatorCard({
                         {inputText.length > 0 && (
                           <button 
                             onClick={() => { setInputText(''); clear(); }} 
-                            className="p-1.5 rounded-md hover:bg-zinc-700 transition-colors text-zinc-500 hover:text-zinc-300"
+                            className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
                             title="Clear"
                           >
                             <X className="w-3.5 h-3.5" />
@@ -843,8 +831,8 @@ export function TranslatorCard({
                           isLoading 
                             ? "bg-red-500/20 text-red-400 hover:bg-red-500/30" 
                             : inputText.trim() 
-                              ? "bg-white text-black hover:bg-zinc-200" 
-                              : "bg-zinc-700 text-zinc-500 cursor-not-allowed"
+                              ? "bg-primary text-primary-foreground hover:bg-primary/90" 
+                              : "bg-muted text-muted-foreground cursor-not-allowed"
                         )}
                         title={isLoading ? "Cancel" : mode === 'polish' ? 'Polish' : 'Translate'}
                       >
@@ -858,8 +846,8 @@ export function TranslatorCard({
                   </div>
 
                   {(hasResult || error) && (
-                <div className="animate-in fade-in slide-in-from-top-2 duration-200 flex-1 min-h-0 flex flex-col">
-                  <div className="bg-zinc-800 rounded-xl pl-4 pt-4 pr-2 relative shadow-sm flex-1 min-h-0 flex flex-col overflow-hidden">
+                <div className="animate-in fade-in slide-in-from-top-2 duration-200 min-h-0 max-h-64 flex flex-col">
+                  <div className="bg-surface rounded-xl pl-4 py-4 pr-2 relative shadow-sm flex-1 min-h-0 flex flex-col overflow-hidden">
                     
                     <div data-output-area className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-2">
                         {error ? (
@@ -870,7 +858,7 @@ export function TranslatorCard({
                           <div className="space-y-6">
                             <div className="space-y-2">
                               <div className={cn(
-                                "text-[15px] font-medium leading-relaxed text-zinc-100 whitespace-pre-wrap select-text selection:bg-blue-500/30",
+                                "text-[15px] font-medium leading-relaxed text-foreground whitespace-pre-wrap select-text selection:bg-accent/30",
                                 isRTL(targetLang) && "text-right"
                               )} dir={isRTL(targetLang) ? 'rtl' : 'ltr'}>
                                  {mode === 'polish' && showDiff ? (
@@ -880,7 +868,7 @@ export function TranslatorCard({
                                  )}
                               </div>
                               {pronunciation && (
-                                <div className="text-xs text-zinc-500 font-mono tracking-wide">
+                                <div className="text-xs text-muted-foreground font-mono tracking-wide">
                                   {pronunciation}
                                 </div>
                               )}
@@ -889,8 +877,8 @@ export function TranslatorCard({
                             {insights && insights.length > 0 && (
                               <ul className="space-y-1.5">
                                 {insights.map((insight, i) => (
-                                  <li key={i} className="flex gap-2 text-sm text-zinc-400 leading-relaxed">
-                                    <span className="text-zinc-600 select-none">•</span>
+                                  <li key={i} className="flex gap-2 text-sm text-muted-foreground leading-relaxed">
+                                    <span className="text-muted-foreground/60 select-none">•</span>
                                     <span>{insight}</span>
                                   </li>
                                 ))}
@@ -901,11 +889,11 @@ export function TranslatorCard({
                       </div>
 
                       {hasResult && (
-                        <div className="flex items-center justify-end gap-1.5 py-2 pr-2 border-t border-zinc-700/50 shrink-0">
+                        <div className="flex items-center justify-end gap-1.5 py-2 pr-2 border-t border-border/50 shrink-0">
                           {mainText && settings.ttsEnabled && (
                             <button
                               onClick={() => handleSpeak(mainText, targetLang, 'output')}
-                              className={cn("p-1.5 rounded-md hover:bg-zinc-700 transition-colors", speakingTarget === 'output' ? "text-blue-400" : "text-zinc-500 hover:text-zinc-300")}
+                              className={cn("p-1.5 rounded-md hover:bg-muted transition-colors", speakingTarget === 'output' ? "text-accent" : "text-muted-foreground hover:text-foreground")}
                               title="Listen"
                             >
                               {speakingTarget === 'output' ? <Square className="w-3.5 h-3.5 fill-current" /> : <Volume2 className="w-3.5 h-3.5" />}
@@ -917,8 +905,8 @@ export function TranslatorCard({
                               className={cn(
                                 "p-1.5 rounded-md transition-colors",
                                 showDiff 
-                                  ? "bg-zinc-700 text-zinc-200" 
-                                  : "hover:bg-zinc-700 text-zinc-500 hover:text-zinc-300"
+                                  ? "bg-muted text-foreground" 
+                                  : "hover:bg-muted text-muted-foreground hover:text-foreground"
                               )}
                               title={showDiff ? 'Hide changes' : 'Show changes'}
                             >
@@ -927,7 +915,7 @@ export function TranslatorCard({
                           )}
                           <button
                             onClick={handleCopy}
-                            className="p-1.5 rounded-md hover:bg-zinc-700 transition-colors text-zinc-500 hover:text-zinc-300"
+                            className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
                             title={copied ? 'Copied' : 'Copy'}
                           >
                             {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
@@ -935,7 +923,7 @@ export function TranslatorCard({
                           {!isLoading && (
                             <button
                               onClick={handleTranslate}
-                              className="p-1.5 rounded-md hover:bg-zinc-700 transition-colors text-zinc-500 hover:text-zinc-300"
+                              className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
                               title="Retry"
                             >
                               <RotateCcw className="w-3.5 h-3.5" />
@@ -949,7 +937,7 @@ export function TranslatorCard({
                 </>
               )}
           </div>
-        </>
+        </div>
       )}
     </div>
   );
