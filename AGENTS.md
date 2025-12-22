@@ -14,16 +14,17 @@
 - **Naming:** PascalCase for components/interfaces/types, camelCase for functions/variables/hooks
 - **Types:** Prefer `type` for unions, `interface` for object shapes. Export from `@/lib/types`
 - **Error Handling:** Use try/catch with `err instanceof Error` checks. Hooks expose `error: Error | null` state.
-- **Async:** Use async/await with AbortController for cancellable operations
+- **Async:** Use async/await with AbortController for cancellable operations. For rapid cancel/restart scenarios, check controller identity before clearing: `if (abortControllerRef.current === controller) abortControllerRef.current = null`
 
 ## Tailwind CSS v4 & Styling
 - **Use semantic tokens:** `bg-background`, `text-foreground`, `bg-muted`, `text-muted-foreground`, `bg-primary`, `text-accent`, etc. Avoid raw colors like `zinc-*` when a token exists.
 - **Use component props, not overrides:** Prefer `<Button variant="secondary" size="sm">` over adding Tailwind classes. Only use `className` for layout (margin, flex positioning).
 - **Design tokens defined in:** `entrypoints/styles.css` via `@theme` block—check there before adding new colors.
+- **Host page injection caveat:** CSS variables don't work when injecting into host page DOM (e.g., YouTube buttons). Use hardcoded OKLCH values matching `entrypoints/styles.css`.
 
 ## Project Structure
 - `entrypoints/`: WXT entry points (popup, options, content, background)
 - `components/ui/`: Reusable primitives (Button, Input, Select, etc.)
-- `components/`: Feature components (TranslatorCard, DiffView, etc.)
-- `hooks/`: Custom hooks (`useTranslate`, `useSettings`, `useTTS`, etc.)
-- `lib/`: Core logic—`ai/` for AI SDK integration, `lang/` for language utils, `tts/` for speech
+- `components/`: Feature components (YoriCard, SummarizeCard, DiffView, etc.)
+- `hooks/`: Custom hooks (`useTranslate`, `useSummarize`, `useDraggable`, `useSettings`, `useTTS`)
+- `lib/`: Core logic—`ai/` for AI SDK integration, `lang/` for language utils, `tts/` for speech, `content/` for page/video extraction
