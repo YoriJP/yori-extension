@@ -1,6 +1,8 @@
 import './style.css';
 import ReactDOM from 'react-dom/client';
-import { DraggableCard } from '@/components/DraggableCard';
+import { DraggableYoriCard } from '@/components/DraggableYoriCard';
+import { DraggableSummarizeCard } from '@/components/DraggableSummarizeCard';
+import { FloatingSummarizeButton } from '@/components/FloatingSummarizeButton';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { YouTubeSummarizeButton } from '@/components/YouTubeSummarizeButton';
 import { getSettings } from '@/lib/storage';
@@ -10,6 +12,7 @@ import { isYouTubePage, extractVideoId } from '@/lib/content';
 const CONTAINER_ID = 'yori-translator-container';
 const THUMB_ID = 'yori-translator-thumb';
 const YT_BUTTON_ID = 'yori-yt-summarize-button';
+const FAB_WRAPPER_ID = 'yori-fab-wrapper';
 const THUMB_SIZE = 24;
 const CARD_OFFSET = 8;
 
@@ -152,15 +155,17 @@ function showCard(
   const inner = getInnerContainer();
 
   hideCard();
+  hideFAB();
 
   const wrapper = document.createElement('div');
+
   wrapper.id = 'yori-card-wrapper';
   inner.appendChild(wrapper);
 
   root = ReactDOM.createRoot(wrapper);
   root.render(
     <ErrorBoundary>
-      <DraggableCard
+      <DraggableYoriCard
         initialText={text}
         initialX={x}
         initialY={y}
@@ -187,6 +192,23 @@ function hideCard() {
   if (wrapper) {
     wrapper.remove();
   }
+  
+  // Show FAB if no other cards are open
+  if (!inner.querySelector('#yori-summarize-card-wrapper')) {
+    showFAB();
+  }
+}
+
+function hideFAB() {
+  const inner = getInnerContainer();
+  const wrapper = inner.querySelector(`#${FAB_WRAPPER_ID}`) as HTMLElement;
+  if (wrapper) wrapper.style.display = 'none';
+}
+
+function showFAB() {
+  const inner = getInnerContainer();
+  const wrapper = inner.querySelector(`#${FAB_WRAPPER_ID}`) as HTMLElement;
+  if (wrapper) wrapper.style.display = 'block';
 }
 
 async function handleSelection(e: MouseEvent) {
@@ -212,6 +234,7 @@ function handleMouseDown(e: MouseEvent) {
   if (!isInsideContainer) {
     hideThumb();
     hideCard();
+    hideSummarizeCard();
   }
 }
 
@@ -251,14 +274,113 @@ browser.runtime.onMessage.addListener((message) => {
   }
 });
 
+// Summarize card (clean, focused UI for page summarization)
+let summarizeCardRoot: ReactDOM.Root | null = null;
+
+function showSummarizeCard() {
+  const inner = getInnerContainer();
+  
+  hideSummarizeCard();
+  hideCard();
+  hideFAB();
+  
+  const wrapper = document.createElement('div');
+  wrapper.id = 'yori-summarize-card-wrapper';
+  inner.appendChild(wrapper);
+  
+  const x = window.innerWidth / 2 - 210;
+  const y = window.innerHeight / 4;
+  
+  summarizeCardRoot = ReactDOM.createRoot(wrapper);
+  summarizeCardRoot.render(
+    <ErrorBoundary>
+      <DraggableSummarizeCard
+        initialX={x}
+        initialY={y}
+        onClose={hideSummarizeCard}
+      />
+    </ErrorBoundary>
+  );
+}
+
+function hideSummarizeCard() {
+  if (summarizeCardRoot) {
+    summarizeCardRoot.unmount();
+    summarizeCardRoot = null;
+  }
+  
+  const inner = getInnerContainer();
+  const wrapper = inner.querySelector('#yori-summarize-card-wrapper');
+  if (wrapper) {
+    wrapper.remove();
+  }
+
+  // Show FAB if no other cards are open
+  if (!inner.querySelector('#yori-card-wrapper')) {
+    showFAB();
+  }
+}
+
+// Floating action button
+let fabRoot: ReactDOM.Root | null = null;
+
+function injectFloatingButton() {
+  const inner = getInnerContainer();
+  
+  // Don't inject if already exists
+  if (inner.querySelector(`#${FAB_WRAPPER_ID}`)) return;
+  
+  // Don't inject on extension pages or localhost
+  const url = window.location.href;
+  if (
+    url.startsWith('chrome://') ||
+    url.startsWith('chrome-extension://') ||
+    url.startsWith('moz-extension://') ||
+    url.startsWith('about:') ||
+    url.includes('localhost') ||
+    url.includes('127.0.0.1')
+  ) {
+    return;
+  }
+  
+  const wrapper = document.createElement('div');
+  wrapper.id = FAB_WRAPPER_ID;
+  
+  // Hide FAB if any card is already open (prevents overlap during delayed injection)
+  const hasOpenCard = inner.querySelector('#yori-card-wrapper') || inner.querySelector('#yori-summarize-card-wrapper');
+  if (hasOpenCard) {
+    wrapper.style.display = 'none';
+  }
+  
+  inner.appendChild(wrapper);
+  
+  fabRoot = ReactDOM.createRoot(wrapper);
+  fabRoot.render(
+    <ErrorBoundary>
+      <FloatingSummarizeButton onClick={showSummarizeCard} />
+    </ErrorBoundary>
+  );
+}
+
+function removeFloatingButton() {
+  if (fabRoot) {
+    fabRoot.unmount();
+    fabRoot = null;
+  }
+  
+  const inner = getInnerContainer();
+  const wrapper = inner.querySelector(`#${FAB_WRAPPER_ID}`);
+  if (wrapper) {
+    wrapper.remove();
+  }
+}
+
 // YouTube integration
 let ytButtonRoot: ReactDOM.Root | null = null;
 
 function showCardWithSummarize() {
-  const x = window.innerWidth / 2 - 240;
-  const y = window.innerHeight / 3;
-  // Pass autoStartSummarize=true to immediately start summarizing
-  showCard('', x, y, 'summarize', true);
+  // Use the new clean summarize card for YouTube
+  showSummarizeCard();
 }
 
 function injectYouTubeButton() {
@@ -372,11 +494,15 @@ export default defineContentScript({
     document.addEventListener('mouseup', handleSelection);
     document.addEventListener('mousedown', handleMouseDown);
     setupYouTubeObserver();
+    
+    // Inject floating summarize button after a short delay to let page load
+    setTimeout(injectFloatingButton, 1500);
 
     window.addEventListener('beforeunload', () => {
       document.removeEventListener('mouseup', handleSelection);
       document.removeEventListener('mousedown', handleMouseDown);
       removeYouTubeButton();
+      removeFloatingButton();
     });
   },
 });
