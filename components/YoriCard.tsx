@@ -15,10 +15,11 @@ import type {
 
 type CardMode = TranslateMode | 'summarize';
 
-interface TranslatorCardProps {
+interface YoriCardProps {
   initialText?: string;
   initialMode?: CardMode;
   autoStartSummarize?: boolean;
+  isFixedMode?: boolean;
   onClose?: () => void;
   showCloseButton?: boolean;
   showSettingsIcon?: boolean;
@@ -217,15 +218,16 @@ function SelectionPopover({
   );
 }
 
-export function TranslatorCard({
+export function YoriCard({
   initialText = '',
   initialMode = 'translate',
   autoStartSummarize = false,
+  isFixedMode = false,
   onClose,
   showCloseButton = true,
   showSettingsIcon = true,
   onOpenSettings,
-}: TranslatorCardProps) {
+}: YoriCardProps) {
   const { settings, isLoading: settingsLoading } = useSettings();
   const {
     result,
@@ -233,7 +235,6 @@ export function TranslatorCard({
     isLoading,
     error,
     sourceLang: detectedSourceLang,
-    targetLang: detectedTargetLang,
     doTranslate,
     abort,
     clear,
@@ -271,11 +272,10 @@ export function TranslatorCard({
   const {
     result: summaryResult,
     partialResult: summaryPartialResult,
-    extractedContent,
-    stage: summarizeStage,
     isLoading: isSummarizing,
     error: summarizeError,
     doSummarize,
+    doSummarizeText,
     abort: abortSummarize,
     clear: clearSummarize,
   } = useSummarize();
@@ -530,6 +530,8 @@ export function TranslatorCard({
   const handleOpenSettings = onOpenSettings || (() => setShowSettings(true));
   const hasResult = displayResult && mainText;
 
+  const isSummarizeOnly = isFixedMode && mode === 'summarize';
+
   const SelectionTrigger = () => {
     if (!selection) return null;
 
@@ -607,28 +609,37 @@ export function TranslatorCard({
               />
           )}
 
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1 bg-surface p-1 rounded-lg">
-              {[
-                { id: 'translate', label: 'Translate', icon: Languages },
-                { id: 'polish', label: 'Polish', icon: Sparkles },
-                { id: 'summarize', label: 'Summarize', icon: FileText },
-              ].map((m) => (
-                <button
-                  key={m.id}
-                  onClick={() => setMode(m.id as CardMode)}
-                  className={cn(
-                    "flex items-center gap-2 px-3 py-1.5 rounded-md text-[12px] font-medium transition-all",
-                    mode === m.id
-                      ? "bg-muted text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground hover:bg-surface"
-                  )}
-                >
-                  <m.icon className={cn("w-3.5 h-3.5", mode === m.id ? "text-accent" : "opacity-70")} />
-                  {m.label}
-                </button>
-              ))}
-            </div>
+          <div className="flex items-center justify-between min-h-[32px]">
+            {!isSummarizeOnly ? (
+              <div className="flex items-center gap-1 bg-surface p-1 rounded-lg">
+                {[
+                  { id: 'translate', label: 'Translate', icon: Languages },
+                  { id: 'polish', label: 'Polish', icon: Sparkles },
+                  { id: 'summarize', label: 'Summarize', icon: FileText },
+                ].map((m) => (
+                  <button
+                    key={m.id}
+                    onClick={() => setMode(m.id as CardMode)}
+                    className={cn(
+                      "flex items-center gap-2 px-3 py-1.5 rounded-md text-[12px] font-medium transition-all",
+                      mode === m.id
+                        ? "bg-muted text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground hover:bg-surface"
+                    )}
+                  >
+                    <m.icon className={cn("w-3.5 h-3.5", mode === m.id ? "text-accent" : "opacity-70")} />
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+            ) : (
+               <div className="flex items-center gap-2 px-1">
+                 <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                   <Sparkles className="w-4 h-4 text-primary" />
+                 </div>
+                 <span className="font-medium text-sm">Summary</span>
+               </div>
+            )}
 
             <div className="flex items-center gap-1">
                {showSettingsIcon && (
@@ -679,111 +690,142 @@ export function TranslatorCard({
           <div className="flex-1 flex flex-col min-h-0 gap-4 overflow-hidden">
               {mode === 'summarize' ? (
                 <>
+                  {/* Input area for text summarization */}
                   {!isSummarizing && !summaryResult && !summaryPartialResult && !summarizeError && (
-                    <div className="flex flex-col items-center justify-center py-8 gap-4">
-                      <div className="w-12 h-12 bg-surface rounded-xl flex items-center justify-center">
-                        <FileText className="h-5 w-5 text-muted-foreground" />
+                    <div className="flex flex-col gap-4">
+                      {/* Text input */}
+                      <div className="group relative bg-surface rounded-xl transition-colors pl-4 pt-4 pb-12 pr-2 flex flex-col shadow-sm">
+                        <Textarea
+                          ref={inputRef}
+                          value={inputText}
+                          onChange={(e) => setInputText(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && !e.shiftKey && inputText.trim()) {
+                              e.preventDefault();
+                              doSummarizeText(inputText);
+                            }
+                            if (e.key === 'Escape') {
+                              onClose?.();
+                            }
+                          }}
+                          placeholder="Enter text to summarize..."
+                          className="flex-1 w-full resize-none bg-transparent border-none p-0 pr-2 text-[15px] leading-relaxed placeholder:text-muted-foreground focus:ring-0 text-foreground selection:bg-accent/30 overflow-y-auto custom-scrollbar min-h-[80px]"
+                          spellCheck={false}
+                          autoFocus
+                        />
+                        
+                        <div className="absolute bottom-3 right-3">
+                          <button
+                            onClick={() => doSummarizeText(inputText)}
+                            disabled={!inputText.trim()}
+                            className={cn(
+                              "p-1.5 rounded-md flex items-center justify-center transition-all",
+                              inputText.trim() 
+                                ? "bg-primary text-primary-foreground hover:bg-primary/90" 
+                                : "bg-muted text-muted-foreground cursor-not-allowed"
+                            )}
+                            title="Summarize"
+                          >
+                            <SendHorizontal className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
-                      <div className="text-center">
-                        <h3 className="text-sm font-medium text-foreground mb-1">Summarize This Page</h3>
-                        <p className="text-xs text-muted-foreground mb-4">Extract and summarize the content of the current page</p>
+
+                      {/* Or divider */}
+                      <div className="flex items-center gap-3">
+                        <div className="flex-1 h-px bg-border/50" />
+                        <span className="text-xs text-muted-foreground">or</span>
+                        <div className="flex-1 h-px bg-border/50" />
                       </div>
-                      <Button onClick={doSummarize} size="sm" variant="secondary">
-                        <FileText className="w-4 h-4 mr-2" />
-                        Summarize
-                      </Button>
+
+                      {/* Summarize page button */}
+                      <button
+                        onClick={doSummarize}
+                        className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border border-border/50 bg-surface hover:bg-muted transition-colors text-sm text-muted-foreground hover:text-foreground"
+                      >
+                        <FileText className="w-4 h-4" />
+                        Summarize this page
+                      </button>
                     </div>
                   )}
 
+                  {/* Loading/Result state */}
                   {(isSummarizing || summaryResult || summaryPartialResult || summarizeError) && (
                     <div className="animate-in fade-in slide-in-from-top-2 duration-200 flex flex-col min-h-0 max-h-80">
-                      <div className="bg-surface rounded-xl pl-4 py-4 pr-2 relative shadow-sm flex-1 min-h-0 flex flex-col overflow-hidden">
-                        {extractedContent && (
-                          <div className="flex items-center gap-2 mb-3 pb-3 border-b border-border/50">
-                            <div className="flex-1 min-w-0">
-                              <p className="text-xs text-muted-foreground truncate">
-                                {extractedContent.type === 'youtube' ? 'YouTube' : extractedContent.siteName || 'Web Page'}
-                              </p>
-                              <p className="text-sm text-foreground/90 font-medium truncate">
-                                {extractedContent.title}
-                              </p>
-                            </div>
-                            <span className="text-[10px] text-muted-foreground/60 shrink-0">
-                              {extractedContent.wordCount.toLocaleString()} words
-                            </span>
-                          </div>
-                        )}
+                      <div className="bg-surface rounded-xl p-4 relative shadow-sm flex-1 min-h-0 flex flex-col overflow-hidden">
                         
-                        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-2">
+                        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-2 space-y-4">
                           {summarizeError ? (
                             <div className="flex flex-col items-center justify-center py-10 gap-2 text-center">
                               <span className="text-sm text-red-400">{summarizeError.message}</span>
                             </div>
                           ) : (summaryResult || summaryPartialResult)?.summary ? (
-                            <div className="space-y-4 pb-2">
+                            <>
                               <p className="text-[15px] leading-relaxed text-foreground select-text selection:bg-accent/30">
                                 {(summaryResult || summaryPartialResult)?.summary}
                               </p>
 
                               {(summaryResult || summaryPartialResult)?.keyPoints && 
                                (summaryResult || summaryPartialResult)!.keyPoints!.length > 0 && (
-                                <div className="space-y-2 pt-2 border-t border-border/50">
-                                  <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Key Points</p>
-                                  <ul className="space-y-1.5">
-                                    {(summaryResult || summaryPartialResult)!.keyPoints!.map((point, i) => (
-                                      <li key={i} className="flex gap-2.5 text-sm text-foreground/90 leading-relaxed">
-                                        <span className="text-accent select-none shrink-0">•</span>
-                                        <span>{point}</span>
-                                      </li>
-                                    ))}
-                                  </ul>
-                                </div>
+                                <ul className="space-y-2 border-t border-border/40 pt-4">
+                                  {(summaryResult || summaryPartialResult)!.keyPoints!.map((point, i) => (
+                                    <li key={i} className="flex gap-3 text-sm text-foreground/90 leading-relaxed">
+                                      <span className="text-accent select-none shrink-0 mt-1.5">•</span>
+                                      <span>{point}</span>
+                                    </li>
+                                  ))}
+                                </ul>
                               )}
-                            </div>
+                            </>
                           ) : (
-                            <div className="flex flex-col items-center justify-center py-10 gap-4">
-                              <span className="text-sm text-muted-foreground">
-                                {summarizeStage === 'extracting' ? 'Extracting content' : 'Summarizing'}
-                              </span>
+                            <div className="flex flex-col items-center justify-center py-12 gap-4">
+                              <div className="flex items-center gap-2 text-sm text-muted-foreground animate-pulse">
+                                <Sparkles className="w-4 h-4" />
+                                <span>Summarizing...</span>
+                              </div>
                               <SkeletonLines />
                             </div>
                           )}
                         </div>
 
-                        <div className="flex items-center justify-end gap-1.5 py-2 pr-2 border-t border-border/50 shrink-0">
-                          {(summaryResult || summaryPartialResult)?.summary && (
-                            <button
-                              onClick={async () => {
-                                const text = (summaryResult || summaryPartialResult)?.summary || '';
-                                await navigator.clipboard.writeText(text);
-                                setCopied(true);
-                                setTimeout(() => setCopied(false), 2000);
-                              }}
-                              className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-                              title={copied ? 'Copied' : 'Copy'}
-                            >
-                              {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                            </button>
-                          )}
-                          {!isSummarizing && (summaryResult || summaryPartialResult || summarizeError) && (
-                            <button
-                              onClick={doSummarize}
-                              className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-                              title="Retry"
-                            >
-                              <RotateCcw className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                          {isSummarizing && (
-                            <button
-                              onClick={abortSummarize}
-                              className="p-1.5 rounded-md bg-red-500/20 text-red-400 hover:bg-red-500/30 transition-colors"
-                              title="Cancel"
-                            >
-                              <Square className="w-3.5 h-3.5 fill-current" />
-                            </button>
-                          )}
-                        </div>
+                        {(summaryResult || summaryPartialResult)?.summary && (
+                            <div className="flex items-center justify-end gap-1 pt-3 mt-1 border-t border-border/40">
+                              <button
+                                onClick={async () => {
+                                  const text = (summaryResult || summaryPartialResult)?.summary || '';
+                                  await navigator.clipboard.writeText(text);
+                                  setCopied(true);
+                                  setTimeout(() => setCopied(false), 2000);
+                                }}
+                                className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+                                title={copied ? 'Copied' : 'Copy'}
+                              >
+                                {copied ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
+                              </button>
+                              
+                              {!isSummarizing && (
+                                <button
+                                  onClick={clearSummarize}
+                                  className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+                                  title="New"
+                                >
+                                  <RotateCcw className="w-4 h-4" />
+                                </button>
+                              )}
+                            </div>
+                        )}
+                        
+                        {isSummarizing && (
+                             <div className="absolute top-3 right-3">
+                                <button
+                                  onClick={abortSummarize}
+                                  className="p-1.5 rounded-md bg-surface border border-border/50 text-muted-foreground hover:text-red-400 hover:border-red-400/30 transition-all shadow-sm"
+                                  title="Cancel"
+                                >
+                                  <Square className="w-3 h-3 fill-current" />
+                                </button>
+                             </div>
+                        )}
                       </div>
                     </div>
                   )}

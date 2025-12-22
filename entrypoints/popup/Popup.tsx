@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { TranslatorCard } from '@/components/TranslatorCard';
+import { YoriCard } from '@/components/YoriCard';
 import { useSettings } from '@/hooks';
 
 export function Popup() {
@@ -26,7 +26,7 @@ export function Popup() {
  
   return (
     <div className="font-sans w-[480px]">
-      <TranslatorCard showCloseButton={false} />
+      <YoriCard showCloseButton={false} />
     </div>
   );
 }
