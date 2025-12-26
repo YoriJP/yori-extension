@@ -39,7 +39,7 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
   };
 
   return (
-    <div className="font-sans w-full flex-1 min-h-0 overflow-hidden flex flex-col bg-background text-foreground p-4">
+    <div className="font-sans w-full flex-1 min-h-0 overflow-hidden flex flex-col bg-background text-foreground p-5">
       <div className="flex-1 min-h-0 flex flex-col">
         {error ? (
           // Error state

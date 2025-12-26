@@ -559,9 +559,9 @@ export function YoriCard({
                         e.stopPropagation();
                         setShowSelectionResult(true);
                     }}
-                    className="bg-surface hover:bg-surface/80 text-foreground text-xs font-medium px-2 py-1 rounded-md shadow-lg border border-border flex items-center gap-1.5 transition-colors"
+                    className="bg-surface hover:bg-surface/80 text-foreground text-[13px] font-medium px-3 py-1.5 rounded-lg shadow-lg border border-border flex items-center gap-2 transition-colors"
                 >
-                    <Search className="w-3 h-3" />
+                    <Search className="w-3.5 h-3.5" />
                     Lookup
                 </button>
         </div>
@@ -609,7 +609,7 @@ export function YoriCard({
               />
           )}
 
-          <div className="flex items-center justify-between min-h-[32px]">
+          <div className="flex items-center justify-between min-h-[40px]">
             {!isSummarizeOnly ? (
               <div className="flex items-center gap-1 bg-surface p-1 rounded-lg">
                 {[
@@ -621,23 +621,23 @@ export function YoriCard({
                     key={m.id}
                     onClick={() => setMode(m.id as CardMode)}
                     className={cn(
-                      "flex items-center gap-2 px-3 py-1.5 rounded-md text-[12px] font-medium transition-all",
+                      "flex items-center gap-2 px-3.5 py-2 rounded-md text-[13px] font-medium transition-all",
                       mode === m.id
                         ? "bg-muted text-foreground shadow-sm"
                         : "text-muted-foreground hover:text-foreground hover:bg-surface"
                     )}
                   >
-                    <m.icon className={cn("w-3.5 h-3.5", mode === m.id ? "text-accent" : "opacity-70")} />
+                    <m.icon className={cn("w-4 h-4", mode === m.id ? "text-accent" : "opacity-70")} />
                     {m.label}
                   </button>
                 ))}
               </div>
             ) : (
-               <div className="flex items-center gap-2 px-1">
-                 <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                   <Sparkles className="w-4 h-4 text-primary" />
+               <div className="flex items-center gap-2.5 px-1">
+                 <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center">
+                   <Sparkles className="w-4.5 h-4.5 text-primary" />
                  </div>
-                 <span className="font-medium text-sm">Summary</span>
+                 <span className="font-semibold text-[15px]">Summary</span>
                </div>
             )}
 
