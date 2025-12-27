@@ -1,0 +1,24 @@
+name: opencode-review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: read
+      issues: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.local/share/opencode/auth.json
+          key: opencode-auth
+      - run: echo '{"plugin":["opencode-gemini-auth@latest"]}' > opencode.json
+      - uses: sst/opencode/github@latest
+        with:
+          model: google/gemini-3-pro-preview
