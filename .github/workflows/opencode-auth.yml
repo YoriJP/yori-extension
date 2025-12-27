@@ -19,4 +19,5 @@ jobs:
           mkdir -p ~/.local/share/opencode
           echo '${{ secrets.OPENCODE_AUTH }}' > ~/.local/share/opencode/auth.json
       - run: curl -fsSL https://opencode.ai/install | bash
+      - run: echo '{"plugin":["opencode-gemini-auth@latest"]}' > opencode.json
       - run: opencode models
