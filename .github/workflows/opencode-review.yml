@@ -22,3 +22,45 @@ jobs:
       - uses: sst/opencode/github@latest
         with:
           model: google/gemini-3-pro-preview
+          prompt: |
+            Review this pull request.
+
+            ## How to Review
+
+            **Diffs alone are not enough.** Read the entire file(s) being modified to understand the full context. Code that looks wrong in isolation may be correct given surrounding logic.
+
+            ## What to Look For
+
+            **1. Bugs** - Your primary focus.
+            - Logic errors, off-by-one, incorrect conditionals
+            - Edge cases: null/undefined, empty inputs, error conditions
+            - Broken error handling that swallows failures or throws unexpectedly
+            - Security issues if applicable
+
+            **2. Structure**
+            - Does it follow existing patterns in the codebase?
+            - Excessive nesting that could be flattened with early returns
+
+            **3. Performance** - Only flag if obviously problematic.
+            - O(n²) on unbounded data, N+1 queries, blocking I/O on hot paths
+
+            **4. Code Quality**
+            - Overly complex logic that could be simplified
+            - Poor naming that obscures intent
+            - Code duplication that should be abstracted
+
+            ## Before You Flag Something
+
+            - **Only review the changes** - do not critique pre-existing code that wasn't modified.
+            - **Be certain.** Only flag bugs you're confident about. Investigate first.
+            - **Don't invent hypothetical problems.** Explain the realistic scenario where it breaks.
+            - **Don't be a zealot about style.** Verify the code is actually in violation. Some "violations" are fine if they're the simplest option.
+            - If uncertain, say "I'm not sure about X".
+
+            ## Output
+
+            - Be direct. Communicate severity - don't overstate.
+            - **Explain when the bug happens** - what scenarios, inputs, or conditions trigger it.
+            - These are suggestions - the human decides.
+            - AVOID flattery.
+            - If code is good: just say "lgtm".
