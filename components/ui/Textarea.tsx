@@ -19,7 +19,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
       textarea.style.height = 'auto';
 
       const computedStyle = window.getComputedStyle(textarea);
-      const lineHeight = parseInt(computedStyle.lineHeight) || 20;
+      const lineHeight = parseInt(computedStyle.lineHeight) || 24;
       const paddingTop = parseInt(computedStyle.paddingTop) || 0;
       const paddingBottom = parseInt(computedStyle.paddingBottom) || 0;
 
@@ -38,7 +38,12 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
       <textarea
         ref={textareaRef}
         className={cn(
-          'flex min-h-[60px] w-full border border-transparent bg-transparent px-3 py-2 text-sm shadow-none placeholder:text-zinc-400 focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-50 dark:text-zinc-100',
+          'w-full resize-none bg-transparent border-none',
+          'text-base leading-relaxed',
+          'text-foreground placeholder:text-muted-foreground',
+          'focus:outline-none focus:ring-0',
+          'disabled:cursor-not-allowed disabled:opacity-50',
+          'overflow-y-auto custom-scrollbar',
           className
         )}
         onChange={(e) => {
