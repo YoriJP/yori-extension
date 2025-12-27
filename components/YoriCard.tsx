@@ -299,16 +299,13 @@ export function YoriCard({
     setModeState(newMode);
     
     if (newMode === 'summarize') {
-      // Switching to summarize: preserve text, clear results
       setSummarizeText(translation.text);
       translation.clearResults();
       setShowDiff(false);
     } else if (prevMode === 'summarize') {
-      // Switching from summarize: preserve text, clear results
       translation.setText(summarizeText);
       clearSummarize();
     } else {
-      // Switching between translate/polish
       translation.setMode(newMode);
       setShowDiff(false);
     }
@@ -535,7 +532,7 @@ export function YoriCard({
               />
           )}
 
-          <div className="flex items-center justify-between min-h-[32px]">
+          <div className="flex items-center justify-between shrink-0">
             {!isSummarizeOnly ? (
               <div className="flex items-center gap-1 bg-surface p-1 rounded-lg">
                 {[
@@ -588,7 +585,7 @@ export function YoriCard({
           </div>
 
           {mode !== 'summarize' && (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
                 <LanguageSelect value={translation.sourceLang} onChange={translation.setSourceLang} />
                 
                 <button 
@@ -613,298 +610,284 @@ export function YoriCard({
             </div>
           )}
 
-          <div className="flex-1 flex flex-col min-h-0 gap-4 overflow-hidden">
-              {mode === 'summarize' ? (
-                <>
-                  {/* Input area for text summarization */}
-                  {!isSummarizing && !summaryResult && !summaryPartialResult && !summarizeError && (
-                    <div className="flex flex-col gap-4">
-                      {/* Text input */}
-                      <div className="group relative bg-surface rounded-xl transition-colors pl-4 pt-4 pb-12 pr-2 flex flex-col shadow-sm">
-                        <Textarea
-                          ref={inputRef}
-                          value={summarizeText}
-                          onChange={(e) => setSummarizeText(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' && !e.shiftKey && summarizeText.trim()) {
-                              e.preventDefault();
-                              doSummarizeText(summarizeText);
-                            }
-                            if (e.key === 'Escape') {
-                              onClose?.();
-                            }
-                          }}
-                          placeholder="Enter text to summarize..."
-                          className="flex-1 w-full resize-none bg-transparent border-none p-0 pr-2 text-[15px] leading-relaxed placeholder:text-muted-foreground focus:ring-0 text-foreground selection:bg-accent/30 overflow-y-auto custom-scrollbar min-h-[80px]"
-                          spellCheck={false}
-                          autoFocus
-                        />
-                        
-                        <div className="absolute bottom-3 right-3">
-                          <button
-                            onClick={() => doSummarizeText(summarizeText)}
-                            disabled={!summarizeText.trim()}
-                            className={cn(
-                              "p-1.5 rounded-md flex items-center justify-center transition-all",
-                              summarizeText.trim() 
-                                ? "bg-primary text-primary-foreground hover:bg-primary/90" 
-                                : "bg-muted text-muted-foreground cursor-not-allowed"
-                            )}
-                            title="Summarize"
-                          >
-                            <SendHorizontal className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Or divider */}
-                      <div className="flex items-center gap-3">
-                        <div className="flex-1 h-px bg-border/50" />
-                        <span className="text-xs text-muted-foreground">or</span>
-                        <div className="flex-1 h-px bg-border/50" />
-                      </div>
-
-                      {/* Summarize page button */}
-                      <button
-                        onClick={doSummarize}
-                        className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border border-border/50 bg-surface hover:bg-muted transition-colors text-sm text-muted-foreground hover:text-foreground"
-                      >
-                        <FileText className="w-4 h-4" />
-                        Summarize this page
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Loading/Result state */}
-                  {(isSummarizing || summaryResult || summaryPartialResult || summarizeError) && (
-                    <div className="animate-in fade-in slide-in-from-top-2 duration-200 flex flex-col min-h-0 max-h-80">
-                      <div className="bg-surface rounded-xl p-4 relative shadow-sm flex-1 min-h-0 flex flex-col overflow-hidden">
-                        
-                        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-2 space-y-4">
-                          {summarizeError ? (
-                            <div className="flex flex-col items-center justify-center py-10 gap-2 text-center">
-                              <span className="text-sm text-red-400">{summarizeError.message}</span>
-                            </div>
-                          ) : (summaryResult || summaryPartialResult)?.summary ? (
-                            <>
-                              <p className="text-[15px] leading-relaxed text-foreground select-text selection:bg-accent/30">
-                                {(summaryResult || summaryPartialResult)?.summary}
-                              </p>
-
-                              {(summaryResult || summaryPartialResult)?.keyPoints && 
-                               (summaryResult || summaryPartialResult)!.keyPoints!.length > 0 && (
-                                <ul className="space-y-2 border-t border-border/40 pt-4">
-                                  {(summaryResult || summaryPartialResult)!.keyPoints!.map((point, i) => (
-                                    <li key={i} className="flex gap-3 text-sm text-foreground/90 leading-relaxed">
-                                      <span className="text-accent select-none shrink-0 mt-1.5">•</span>
-                                      <span>{point}</span>
-                                    </li>
-                                  ))}
-                                </ul>
-                              )}
-                            </>
-                          ) : (
-                            <div className="flex flex-col items-center justify-center py-12 gap-4">
-                              <div className="flex items-center gap-2 text-sm text-muted-foreground animate-pulse">
-                                <Sparkles className="w-4 h-4" />
-                                <span>Summarizing...</span>
-                              </div>
-                              <SkeletonLines />
-                            </div>
-                          )}
-                        </div>
-
-                        {(summaryResult || summaryPartialResult)?.summary && (
-                            <div className="flex items-center justify-end gap-1 pt-3 mt-1 border-t border-border/40">
-                              <button
-                                onClick={async () => {
-                                  const text = (summaryResult || summaryPartialResult)?.summary || '';
-                                  await navigator.clipboard.writeText(text);
-                                  setCopied(true);
-                                  setTimeout(() => setCopied(false), 2000);
-                                }}
-                                className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-                                title={copied ? 'Copied' : 'Copy'}
-                              >
-                                {copied ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
-                              </button>
-                              
-                              {!isSummarizing && (
-                                <button
-                                  onClick={clearSummarize}
-                                  className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-                                  title="New"
-                                >
-                                  <RotateCcw className="w-4 h-4" />
-                                </button>
-                              )}
-                            </div>
-                        )}
-                        
-                        {isSummarizing && (
-                             <div className="absolute top-3 right-3">
-                                <button
-                                  onClick={abortSummarize}
-                                  className="p-1.5 rounded-md bg-surface border border-border/50 text-muted-foreground hover:text-red-400 hover:border-red-400/30 transition-all shadow-sm"
-                                  title="Cancel"
-                                >
-                                  <Square className="w-3 h-3 fill-current" />
-                                </button>
-                             </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <>
-                  <div className="group relative h-40 bg-surface rounded-xl transition-colors pl-4 pt-4 pb-12 pr-2 flex flex-col shadow-sm shrink-0">
+          {mode === 'summarize' ? (
+            <>
+              {!isSummarizing && !summaryResult && !summaryPartialResult && !summarizeError && (
+                <div className="flex flex-col gap-4">
+                  <div className="bg-surface rounded-xl p-4 shadow-sm flex flex-col">
                     <Textarea
                       ref={inputRef}
-                      value={translation.text}
-                      onChange={(e) => translation.setText(e.target.value)}
-                      onKeyDown={handleKeyDown}
-                      placeholder={mode === 'translate' ? "Enter text to translate..." : "Paste text to polish..."}
-                      className="flex-1 w-full resize-none bg-transparent border-none p-0 pr-2 text-[15px] leading-relaxed placeholder:text-muted-foreground focus:ring-0 text-foreground selection:bg-accent/30 overflow-y-auto custom-scrollbar"
+                      value={summarizeText}
+                      onChange={(e) => setSummarizeText(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey && summarizeText.trim()) {
+                          e.preventDefault();
+                          doSummarizeText(summarizeText);
+                        }
+                        if (e.key === 'Escape') {
+                          onClose?.();
+                        }
+                      }}
+                      placeholder="Enter text to summarize..."
+                      minRows={3}
+                      maxRows={5}
                       spellCheck={false}
                       autoFocus
                     />
-                    
-                    <div className="absolute bottom-3 left-4 right-2 flex items-center justify-between">
-                      <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                        {translation.text && settings.ttsEnabled && (
-                          <button
-                            onClick={() => handleSpeak(translation.text, translation.sourceLang, 'input')}
-                            className={cn("p-1.5 rounded-md hover:bg-muted transition-colors", speakingTarget === 'input' ? "text-accent" : "text-muted-foreground hover:text-foreground")}
-                          >
-                            {speakingTarget === 'input' ? <Square className="w-3.5 h-3.5 fill-current" /> : <Volume2 className="w-3.5 h-3.5" />}
-                          </button>
-                        )}
-                        {translation.text.length > 0 && (
-                          <button 
-                            onClick={handleClear} 
-                            className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-                            title="Clear"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
-                      
+                    <div className="pt-3 flex justify-end">
                       <button
-                        onClick={translation.isLoading ? translation.abort : () => translation.translate()}
-                        disabled={!translation.isLoading && !translation.text.trim()}
+                        onClick={() => doSummarizeText(summarizeText)}
+                        disabled={!summarizeText.trim()}
                         className={cn(
                           "p-1.5 rounded-md flex items-center justify-center transition-all",
-                          translation.isLoading 
-                            ? "bg-red-500/20 text-red-400 hover:bg-red-500/30" 
-                            : translation.text.trim() 
-                              ? "bg-primary text-primary-foreground hover:bg-primary/90" 
-                              : "bg-muted text-muted-foreground cursor-not-allowed"
+                          summarizeText.trim() 
+                            ? "bg-primary text-primary-foreground hover:bg-primary/90" 
+                            : "bg-muted text-muted-foreground cursor-not-allowed"
                         )}
-                        title={translation.isLoading ? "Cancel" : mode === 'polish' ? 'Polish' : 'Translate'}
+                        title="Summarize"
                       >
-                        {translation.isLoading ? (
-                          <Square className="w-3.5 h-3.5 fill-current" />
-                        ) : (
-                          <SendHorizontal className="w-3.5 h-3.5" />
-                        )}
+                        <SendHorizontal className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
 
-                  {(hasResult || translation.error) && (
-                <div className="animate-in fade-in slide-in-from-top-2 duration-200 min-h-0 max-h-64 flex flex-col">
-                  <div className="bg-surface rounded-xl pl-4 py-4 pr-2 relative shadow-sm flex-1 min-h-0 flex flex-col overflow-hidden">
-                    
-                    <div data-output-area className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-2">
-                        {translation.error ? (
-                          <div className="flex items-center justify-center py-8">
-                             <span className="text-sm text-red-400 text-center">{translation.error.message}</span>
-                          </div>
-                        ) : (
-                          <div className="space-y-6">
-                            <div className="space-y-2">
-                              <div className={cn(
-                                "text-[15px] font-medium leading-relaxed text-foreground whitespace-pre-wrap select-text selection:bg-accent/30",
-                                isRTL(displayTargetLang) && "text-right"
-                              )} dir={isRTL(displayTargetLang) ? 'rtl' : 'ltr'}>
-                                 {mode === 'polish' && showDiff ? (
-                                   <DiffView original={translation.text} modified={mainText} />
-                                 ) : (
-                                   mainText
-                                 )}
-                              </div>
-                              {pronunciation && (
-                                <div className="text-xs text-muted-foreground font-mono tracking-wide">
-                                  {pronunciation}
-                                </div>
-                              )}
-                            </div>
-
-                            {insights && insights.length > 0 && (
-                              <ul className="space-y-1.5">
-                                {insights.map((insight, i) => (
-                                  <li key={i} className="flex gap-2 text-sm text-muted-foreground leading-relaxed">
-                                    <span className="text-muted-foreground/60 select-none">•</span>
-                                    <span>{insight}</span>
-                                  </li>
-                                ))}
-                              </ul>
-                            )}
-                          </div>
-                          )}
-                      </div>
-
-                      {hasResult && (
-                        <div className="flex items-center justify-end gap-1.5 py-2 pr-2 border-t border-border/50 shrink-0">
-                          {mainText && settings.ttsEnabled && (
-                            <button
-                              onClick={() => handleSpeak(mainText, displayTargetLang, 'output')}
-                              className={cn("p-1.5 rounded-md hover:bg-muted transition-colors", speakingTarget === 'output' ? "text-accent" : "text-muted-foreground hover:text-foreground")}
-                              title="Listen"
-                            >
-                              {speakingTarget === 'output' ? <Square className="w-3.5 h-3.5 fill-current" /> : <Volume2 className="w-3.5 h-3.5" />}
-                            </button>
-                          )}
-                          {mode === 'polish' && (
-                            <button
-                              onClick={() => setShowDiff(!showDiff)}
-                              className={cn(
-                                "p-1.5 rounded-md transition-colors",
-                                showDiff 
-                                  ? "bg-muted text-foreground" 
-                                  : "hover:bg-muted text-muted-foreground hover:text-foreground"
-                              )}
-                              title={showDiff ? 'Hide changes' : 'Show changes'}
-                            >
-                              <FileDiff className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                          <button
-                            onClick={handleCopy}
-                            className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-                            title={copied ? 'Copied' : 'Copy'}
-                          >
-                            {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                          </button>
-                          {!translation.isLoading && (
-                            <button
-                              onClick={() => translation.translate()}
-                              className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-                              title="Retry"
-                            >
-                              <RotateCcw className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      )}
+                  <div className="flex items-center gap-3">
+                    <div className="flex-1 h-px bg-border/50" />
+                    <span className="text-xs text-muted-foreground">or</span>
+                    <div className="flex-1 h-px bg-border/50" />
                   </div>
+
+                  <button
+                    onClick={doSummarize}
+                    className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border border-border/50 bg-surface hover:bg-muted transition-colors text-sm text-muted-foreground hover:text-foreground"
+                  >
+                    <FileText className="w-4 h-4" />
+                    Summarize this page
+                  </button>
                 </div>
               )}
-                </>
+
+              {(isSummarizing || summaryResult || summaryPartialResult || summarizeError) && (
+                <div className="bg-surface rounded-xl p-4 shadow-sm max-h-[320px] flex flex-col relative animate-in fade-in duration-200">
+                  <div className="overflow-y-auto custom-scrollbar flex-1 min-h-0">
+                    {summarizeError ? (
+                      <div className="flex flex-col items-center justify-center py-10 gap-2 text-center">
+                        <span className="text-sm text-red-400">{summarizeError.message}</span>
+                      </div>
+                    ) : (summaryResult || summaryPartialResult)?.summary ? (
+                      <div className="space-y-4">
+                        <p className="text-base leading-relaxed text-foreground select-text">
+                          {(summaryResult || summaryPartialResult)?.summary}
+                        </p>
+                        {(summaryResult || summaryPartialResult)?.keyPoints && 
+                         (summaryResult || summaryPartialResult)!.keyPoints!.length > 0 && (
+                          <ul className="space-y-2 border-t border-border/40 pt-4">
+                            {(summaryResult || summaryPartialResult)!.keyPoints!.map((point, i) => (
+                              <li key={i} className="flex gap-3 text-sm text-foreground/90 leading-relaxed">
+                                <span className="text-accent select-none shrink-0 mt-1.5">•</span>
+                                <span>{point}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center justify-center py-12 gap-4">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground animate-pulse">
+                          <Sparkles className="w-4 h-4" />
+                          <span>Summarizing...</span>
+                        </div>
+                        <SkeletonLines />
+                      </div>
+                    )}
+                  </div>
+
+                  {(summaryResult || summaryPartialResult)?.summary && (
+                    <div className="flex items-center justify-end gap-1 pt-3 border-t border-border/40">
+                      <button
+                        onClick={async () => {
+                          const text = (summaryResult || summaryPartialResult)?.summary || '';
+                          await navigator.clipboard.writeText(text);
+                          setCopied(true);
+                          setTimeout(() => setCopied(false), 2000);
+                        }}
+                        className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+                        title={copied ? 'Copied' : 'Copy'}
+                      >
+                        {copied ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
+                      </button>
+                      {!isSummarizing && (
+                        <button
+                          onClick={clearSummarize}
+                          className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+                          title="New"
+                        >
+                          <RotateCcw className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  
+                  {isSummarizing && (
+                    <div className="absolute top-3 right-3">
+                      <button
+                        onClick={abortSummarize}
+                        className="p-1.5 rounded-md bg-surface border border-border/50 text-muted-foreground hover:text-red-400 hover:border-red-400/30 transition-all shadow-sm"
+                        title="Cancel"
+                      >
+                        <Square className="w-3 h-3 fill-current" />
+                      </button>
+                    </div>
+                  )}
+                </div>
               )}
-          </div>
+            </>
+          ) : (
+            <>
+              <div className="h-40 bg-surface rounded-xl p-4 shadow-sm flex flex-col shrink-0">
+                <Textarea
+                  ref={inputRef}
+                  value={translation.text}
+                  onChange={(e) => translation.setText(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder={mode === 'translate' ? "Enter text to translate..." : "Paste text to polish..."}
+                  autoResize={false}
+                  className="flex-1 min-h-0"
+                  spellCheck={false}
+                  autoFocus
+                />
+                
+                <div className="pt-3 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    {translation.text && settings.ttsEnabled && (
+                      <button
+                        onClick={() => handleSpeak(translation.text, translation.sourceLang, 'input')}
+                        className={cn("p-1.5 rounded-md hover:bg-muted transition-colors", speakingTarget === 'input' ? "text-accent" : "text-muted-foreground hover:text-foreground")}
+                      >
+                        {speakingTarget === 'input' ? <Square className="w-3.5 h-3.5 fill-current" /> : <Volume2 className="w-3.5 h-3.5" />}
+                      </button>
+                    )}
+                    {translation.text.length > 0 && (
+                      <button 
+                        onClick={handleClear} 
+                        className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+                        title="Clear"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  
+                  <button
+                    onClick={translation.isLoading ? translation.abort : () => translation.translate()}
+                    disabled={!translation.isLoading && !translation.text.trim()}
+                    className={cn(
+                      "p-1.5 rounded-md flex items-center justify-center transition-all",
+                      translation.isLoading 
+                        ? "bg-red-500/20 text-red-400 hover:bg-red-500/30" 
+                        : translation.text.trim() 
+                          ? "bg-primary text-primary-foreground hover:bg-primary/90" 
+                          : "bg-muted text-muted-foreground cursor-not-allowed"
+                    )}
+                    title={translation.isLoading ? "Cancel" : mode === 'polish' ? 'Polish' : 'Translate'}
+                  >
+                    {translation.isLoading ? (
+                      <Square className="w-3.5 h-3.5 fill-current" />
+                    ) : (
+                      <SendHorizontal className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {(hasResult || translation.error) && (
+                <div className="bg-surface rounded-xl p-4 shadow-sm max-h-[220px] flex flex-col animate-in fade-in duration-200">
+                  <div data-output-area className="overflow-y-auto custom-scrollbar flex-1 min-h-0">
+                    {translation.error ? (
+                      <div className="flex items-center justify-center py-8">
+                        <span className="text-sm text-red-400 text-center">{translation.error.message}</span>
+                      </div>
+                    ) : (
+                      <div className="space-y-4">
+                        <div className="space-y-2">
+                          <div className={cn(
+                            "text-base leading-relaxed text-foreground whitespace-pre-wrap select-text",
+                            isRTL(displayTargetLang) && "text-right"
+                          )} dir={isRTL(displayTargetLang) ? 'rtl' : 'ltr'}>
+                            {mode === 'polish' && showDiff ? (
+                              <DiffView original={translation.text} modified={mainText} />
+                            ) : (
+                              mainText
+                            )}
+                          </div>
+                          {pronunciation && (
+                            <div className="text-xs text-muted-foreground font-mono tracking-wide">
+                              {pronunciation}
+                            </div>
+                          )}
+                        </div>
+
+                        {insights && insights.length > 0 && (
+                          <ul className="space-y-1.5">
+                            {insights.map((insight, i) => (
+                              <li key={i} className="flex gap-2 text-sm text-muted-foreground leading-relaxed">
+                                <span className="text-muted-foreground/60 select-none">•</span>
+                                <span>{insight}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {hasResult && (
+                    <div className="flex items-center justify-end gap-1.5 pt-3 border-t border-border/50">
+                      {mainText && settings.ttsEnabled && (
+                        <button
+                          onClick={() => handleSpeak(mainText, displayTargetLang, 'output')}
+                          className={cn("p-1.5 rounded-md hover:bg-muted transition-colors", speakingTarget === 'output' ? "text-accent" : "text-muted-foreground hover:text-foreground")}
+                          title="Listen"
+                        >
+                          {speakingTarget === 'output' ? <Square className="w-3.5 h-3.5 fill-current" /> : <Volume2 className="w-3.5 h-3.5" />}
+                        </button>
+                      )}
+                      {mode === 'polish' && (
+                        <button
+                          onClick={() => setShowDiff(!showDiff)}
+                          className={cn(
+                            "p-1.5 rounded-md transition-colors",
+                            showDiff 
+                              ? "bg-muted text-foreground" 
+                              : "hover:bg-muted text-muted-foreground hover:text-foreground"
+                          )}
+                          title={showDiff ? 'Hide changes' : 'Show changes'}
+                        >
+                          <FileDiff className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      <button
+                        onClick={handleCopy}
+                        className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+                        title={copied ? 'Copied' : 'Copy'}
+                      >
+                        {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                      </button>
+                      {!translation.isLoading && (
+                        <button
+                          onClick={() => translation.translate()}
+                          className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+                          title="Retry"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
+          )}
         </div>
       )}
     </div>
