@@ -16,8 +16,8 @@ interface DraggableYoriCardProps {
 }
 
 const EDGE_PADDING = 12;
-const CARD_WIDTH = 480;
-const CARD_MAX_HEIGHT = 600;
+const RESERVED_WIDTH = 480;
+const RESERVED_HEIGHT = 600;
 
 export function DraggableYoriCard({
   initialText = '',
@@ -31,8 +31,8 @@ export function DraggableYoriCard({
   const { position, wrapperRef, dragHandleRef } = useDraggable({
     initialX,
     initialY,
-    width: CARD_WIDTH,
-    height: CARD_MAX_HEIGHT,
+    width: RESERVED_WIDTH,
+    height: RESERVED_HEIGHT,
     edgePadding: EDGE_PADDING,
   });
 
@@ -43,13 +43,13 @@ export function DraggableYoriCard({
       style={{
         left: `${position.x}px`,
         top: `${position.y}px`,
-        width: CARD_WIDTH,
-        maxHeight: CARD_MAX_HEIGHT,
+        width: RESERVED_WIDTH,
+        maxHeight: RESERVED_HEIGHT,
       }}
     >
       <div
         ref={dragHandleRef}
-        className="flex items-center justify-between gap-3 px-3 pl-4 h-11 border-b border-white/5 bg-zinc-900 cursor-move select-none"
+        className="flex items-center justify-between gap-3 px-3 pl-4 h-11 border-b border-white/5 bg-zinc-900 cursor-move select-none shrink-0"
       >
         <div className="flex items-center gap-2 text-zinc-200">
           <img src={iconUrl} alt="" className="w-5 h-5" />
