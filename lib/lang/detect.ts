@@ -75,16 +75,38 @@ export function isSingleWord(text: string): boolean {
   return true;
 }
 
-export function determineTargetLanguage(
+/**
+ * Language families where variants should be treated as equivalent
+ * for translation targeting purposes.
+ */
+const LANG_FAMILIES: LangCode[][] = [
+  ['zh-Hans', 'zh-Hant'], // Chinese variants
+];
+
+/**
+ * Check if two language codes belong to the same language family.
+ * e.g., zh-Hans and zh-Hant are both Chinese.
+ */
+export function isSameLangFamily(a: LangCode, b: LangCode): boolean {
+  if (a === b) return true;
+  return LANG_FAMILIES.some(
+    (family) => family.includes(a) && family.includes(b)
+  );
+}
+
+/**
+ * Calculate the target language based on source, native, and learning languages.
+ */
+export function calculateTargetLang(
   sourceLang: LangCode,
-  nativeLanguage: LangCode,
-  learningLanguage: LangCode
+  nativeLang: LangCode,
+  learningLang: LangCode
 ): LangCode {
-  if (sourceLang === learningLanguage) {
-    return nativeLanguage;
+  if (isSameLangFamily(sourceLang, learningLang)) {
+    return nativeLang;
   }
-  if (sourceLang === nativeLanguage) {
-    return learningLanguage;
+  if (isSameLangFamily(sourceLang, nativeLang)) {
+    return learningLang;
   }
-  return nativeLanguage;
+  return nativeLang;
 }

@@ -39,10 +39,9 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
   };
 
   return (
-    <div className="font-sans w-full flex-1 min-h-0 overflow-hidden flex flex-col bg-background text-foreground p-5">
+    <div className="font-sans w-full flex-1 min-h-0 overflow-hidden flex flex-col bg-background text-foreground p-4">
       <div className="flex-1 min-h-0 flex flex-col">
         {error ? (
-          // Error state
           <div className="flex-1 flex flex-col items-center justify-center py-8 gap-4">
             <div className="text-sm text-red-400 text-center px-4">
               {error.message}
@@ -56,7 +55,6 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
             </button>
           </div>
         ) : hasSummary ? (
-          // Result state
           <div className="flex-1 min-h-0 flex flex-col">
             <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1 space-y-4">
               <p className="text-[15px] leading-relaxed text-foreground select-text selection:bg-accent/30">
@@ -75,7 +73,6 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
               )}
             </div>
 
-            {/* Actions */}
             <div className="flex items-center justify-end gap-1 pt-3 mt-2 border-t border-border/40 shrink-0">
               <button
                 onClick={handleCopy}
@@ -100,7 +97,6 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
             </div>
           </div>
         ) : (
-          // Loading state
           <div className="flex-1 flex flex-col items-center justify-center py-8 gap-4">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Sparkles className="w-4 h-4 animate-pulse" />
@@ -108,7 +104,6 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
             </div>
             <SkeletonLines />
             
-            {/* Cancel button */}
             <button
               onClick={() => {
                 abort();

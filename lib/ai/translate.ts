@@ -1,7 +1,7 @@
 import { streamObject } from 'ai';
 import { getModel, buildThinkingOptions } from './providers';
 import { getSystemPrompt, getSchema, wrapUserInput, wrapContextWordInput, truncateContext } from './prompts';
-import { detectLanguage, isSingleWord, determineTargetLanguage } from '../lang';
+import { detectLanguage, isSingleWord, calculateTargetLang } from '../lang';
 import { getSettings } from '../storage';
 import type { TranslateResult } from './schemas';
 import type {
@@ -79,7 +79,7 @@ export async function translate(options: TranslateOptions): Promise<TranslateOut
 
   let targetLang = options.targetLang;
   if (!targetLang) {
-    targetLang = determineTargetLanguage(sourceLang, nativeLanguage, learningLanguage);
+    targetLang = calculateTargetLang(sourceLang, nativeLanguage, learningLanguage);
   }
 
   if (mode === 'polish') {

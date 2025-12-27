@@ -42,22 +42,22 @@ export function DraggableSummarizeCard({
       {/* Header - logo and close */}
       <div
         ref={dragHandleRef}
-        className="flex items-center justify-between gap-3 px-4 pl-5 h-12 border-b border-white/5 bg-zinc-900 cursor-move select-none shrink-0"
+        className="flex items-center justify-between gap-3 px-3 pl-4 h-10 border-b border-white/5 bg-zinc-900 cursor-move select-none shrink-0"
       >
-        <div className="flex items-center gap-2.5 text-zinc-200">
-          <img src={iconUrl} alt="" className="w-5 h-5" />
-          <span className="text-sm font-semibold tracking-wide text-zinc-100">Yori</span>
+        <div className="flex items-center gap-2 text-zinc-200">
+          <img src={iconUrl} alt="" className="w-4 h-4" />
+          <span className="text-[12px] font-medium tracking-wide text-zinc-300">Yori</span>
         </div>
-        <div className="flex items-center gap-1" data-disable-drag>
+        <div className="flex items-center" data-disable-drag>
           {onClose && (
             <Button
               variant="ghost"
               size="icon"
               onClick={onClose}
-              className="h-8 w-8 rounded-lg text-zinc-400 hover:text-red-300 hover:bg-red-500/10 transition-all"
+              className="h-6 w-6 rounded-md text-zinc-400 hover:text-red-300 hover:bg-red-500/10 transition-all"
               aria-label="Close"
             >
-              <X className="h-4 w-4" />
+              <X className="h-3 w-3" />
             </Button>
           )}
         </div>
