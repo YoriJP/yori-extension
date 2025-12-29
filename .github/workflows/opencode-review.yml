@@ -18,7 +18,9 @@ jobs:
         with:
           path: ~/.local/share/opencode/auth.json
           key: opencode-auth
-      - run: echo '{"plugin":["opencode-gemini-auth@latest"]}' > opencode.json
+      - run: |
+          mkdir -p ~/.config/opencode
+          echo '{"plugin":["opencode-gemini-auth@latest"]}' > ~/.config/opencode/opencode.json
       - uses: sst/opencode/github@latest
         with:
           model: google/gemini-3-pro-preview
@@ -59,8 +61,9 @@ jobs:
 
             ## Output
 
+            - If there are NO issues: respond with exactly "lgtm" and nothing else.
+            - Only mention things that need fixing.
             - Be direct. Communicate severity - don't overstate.
             - **Explain when the bug happens** - what scenarios, inputs, or conditions trigger it.
             - These are suggestions - the human decides.
             - AVOID flattery.
-            - If code is good: just say "lgtm".
