@@ -199,6 +199,35 @@ function waitForElement(selector: string, timeout = 3000): Promise<boolean> {
 }
 
 /**
+ * Wait for YouTube video page to be ready for transcript extraction.
+ * Checks for video player and caption data availability.
+ * 
+ * @param maxWaitMs - Maximum time to wait (default 10 seconds)
+ * @param intervalMs - Polling interval (default 500ms)
+ * @returns true if page is ready, false if timeout
+ */
+async function waitForVideoReady(maxWaitMs = 10000, intervalMs = 500): Promise<boolean> {
+  const startTime = Date.now();
+  
+  while (Date.now() - startTime < maxWaitMs) {
+    // Check for key readiness signals
+    const hasPlayer = !!document.querySelector('#movie_player');
+    const hasMetadata = !!document.querySelector('ytd-watch-metadata, #watch7-content');
+    const hasCaptionData = !!getCaptionBaseUrl();
+    
+    // Ready if we have player + either caption data OR metadata (for DOM scraping fallback)
+    if (hasPlayer && (hasCaptionData || hasMetadata)) {
+      return true;
+    }
+    
+    await new Promise(r => setTimeout(r, intervalMs));
+  }
+  
+  console.warn('[Yori] Video page readiness timeout');
+  return false;
+}
+
+/**
  * DOM scraping fallback - clicks transcript button and scrapes segments
  */
 async function scrapeTranscriptFromDOM(): Promise<TranscriptSegment[] | null> {
@@ -249,18 +278,6 @@ function formatTimestamp(ms: number): string {
   return `${minutes}:${seconds.toString().padStart(2, '0')}`;
 }
 
-/**
- * Generate dynamic client version for YouTube API
- */
-function getClientVersion(): string {
-  const dates = Array.from({ length: 30 }, (_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    return d.toISOString().split('T')[0].replace(/-/g, '');
-  });
-  return `2.${dates[Math.floor(Math.random() * dates.length)]}.00.00`;
-}
-
 function getChannelName(): string | undefined {
   const selectors = [
     '#channel-name a',
@@ -302,18 +319,18 @@ function parseJson3Events(events: Array<{ tStartMs?: number; segs?: Array<{ utf8
 }
 
 /**
- * Get transcript items using multiple methods (matches reference flow)
+ * Get transcript items using caption URL with POT token (primary)
+ * or DOM scraping (fallback).
  */
 async function getTranscriptItems(videoId: string): Promise<TranscriptSegment[]> {
   const errors: string[] = [];
 
-  // METHOD 1 (Primary): Caption URL with POT token - FAST (from DOM)
+  // METHOD 1 (Primary): Caption URL with POT token
   try {
     let baseUrl = getCaptionBaseUrl();
-
-    // Fallback: fetch page if DOM parsing failed
+    
+    // Fallback: fetch page HTML if DOM parsing failed
     if (!baseUrl) {
-      console.log('[Yori] Method 1: DOM parsing failed, fetching page HTML...');
       const html = await fetch(window.location.href).then(r => r.text());
       const playerData = extractJsonFromHtml(html, 'ytInitialPlayerResponse');
       baseUrl = playerData?.captions?.playerCaptionsTracklistRenderer?.captionTracks?.[0]?.baseUrl;
@@ -325,124 +342,46 @@ async function getTranscriptItems(videoId: string): Promise<TranscriptSegment[]>
         ? `${baseUrl}&fmt=json3&pot=${pot}&c=WEB`
         : `${baseUrl}&fmt=json3`;
 
-      console.log(`[Yori] Method 1: Fetching captions (POT: ${pot ? 'yes' : 'no'})`);
       const captionRes = await fetch(captionUrl);
       if (captionRes.ok) {
         const captionJson = await captionRes.json();
         if (captionJson.events?.length > 0) {
-          console.log(`[Yori] Method 1 success: ${captionJson.events.length} events`);
           return parseJson3Events(captionJson.events);
         }
       }
     }
+    errors.push('Caption URL: No captions found');
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    console.warn('[Yori] Method 1 (Caption URL with POT) failed:', msg);
-    errors.push(`POT: ${msg}`);
+    errors.push(`Caption URL: ${msg}`);
   }
 
   // METHOD 2 (Fallback): DOM Scraping - click transcript button and scrape
   try {
-    console.log('[Yori] Method 2: Trying DOM scraping...');
     const domTranscript = await scrapeTranscriptFromDOM();
     if (domTranscript && domTranscript.length > 0) {
-      console.log(`[Yori] Method 2 success: ${domTranscript.length} segments`);
       return domTranscript;
     }
+    errors.push('DOM scraping: No transcript found');
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    console.warn('[Yori] Method 2 (DOM Scraping) failed:', msg);
-    errors.push(`DOM: ${msg}`);
+    errors.push(`DOM scraping: ${msg}`);
   }
 
-  // METHOD 3 (Fallback): get_transcript API
-  try {
-    console.log('[Yori] Method 3: Trying get_transcript API...');
-    const html = await fetch(window.location.href).then(r => r.text());
-    const ytData = extractJsonFromHtml(html, 'ytInitialData');
-
-    if (ytData) {
-      const continuationParams = ytData.engagementPanels?.find((p: any) =>
-        p.engagementPanelSectionListRenderer?.content?.continuationItemRenderer?.continuationEndpoint?.getTranscriptEndpoint
-      )?.engagementPanelSectionListRenderer?.content?.continuationItemRenderer?.continuationEndpoint?.getTranscriptEndpoint?.params;
-
-      if (continuationParams) {
-        const hl = ytData.topbar?.desktopTopbarRenderer?.searchbox?.fusionSearchboxRenderer?.config?.webSearchboxConfig?.requestLanguage || 'en';
-        const visitorData = ytData.responseContext?.webResponseContextExtensionData?.ytConfigData?.visitorData;
-
-        const body = {
-          context: {
-            client: {
-              hl,
-              visitorData,
-              clientName: 'WEB',
-              clientVersion: getClientVersion(),
-            },
-            request: { useSsl: true },
-          },
-          params: continuationParams,
-        };
-
-        const res = await fetch('https://www.youtube.com/youtubei/v1/get_transcript?prettyPrint=false', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        });
-
-        if (res.ok) {
-          const json = await res.json();
-          const segments = json.actions?.[0]?.updateEngagementPanelAction?.content?.transcriptRenderer
-            ?.content?.transcriptSearchPanelRenderer?.body?.transcriptSegmentListRenderer?.initialSegments || [];
-          if (segments.length > 0) {
-            console.log(`[Yori] Method 3 success: ${segments.length} segments`);
-            return segments.map((item: any) => {
-              const seg = item.transcriptSegmentRenderer;
-              return {
-                text: seg.snippet?.runs?.map((r: any) => r.text).join(' ') || '',
-                startMs: parseTimestampToMs(seg.startTimeText?.simpleText || '0:00'),
-              };
-            });
-          }
-        }
-      }
-    }
-  } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    console.warn('[Yori] Method 3 (get_transcript API) failed:', msg);
-    errors.push(`API: ${msg}`);
-  }
-
-  // METHOD 4 (Last resort): Direct caption URL without POT
-  try {
-    console.log('[Yori] Method 4: Trying direct caption URL...');
-    const html = await fetch(window.location.href).then(r => r.text());
-    const playerData = extractJsonFromHtml(html, 'ytInitialPlayerResponse');
-    const baseUrl = playerData?.captions?.playerCaptionsTracklistRenderer?.captionTracks?.[0]?.baseUrl;
-
-    if (baseUrl) {
-      const captionUrl = baseUrl + '&fmt=json3';
-      const res = await fetch(captionUrl);
-      if (res.ok) {
-        const json = await res.json();
-        if (json.events?.length > 0) {
-          console.log(`[Yori] Method 4 success: ${json.events.length} events`);
-          return parseJson3Events(json.events);
-        }
-      }
-    }
-  } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    console.warn('[Yori] Method 4 (Direct caption URL) failed:', msg);
-    errors.push(`Direct: ${msg}`);
-  }
-
-  throw new Error(`No captions found. Tried: ${errors.join('; ')}`);
+  throw new Error(`No captions found. ${errors.join('; ')}`);
 }
 
 export async function extractYouTubeContent(
   videoId: string
 ): Promise<ExtractedContent> {
-  console.log(`[Yori] Starting transcript extraction for video: ${videoId}`);
+  // Wait for video page to be ready before attempting extraction
+  const isReady = await waitForVideoReady(10000, 500);
+  if (!isReady) {
+    throw new ContentExtractionError(
+      'Video is still loading. Please try again in a moment.',
+      'VIDEO_UNAVAILABLE'
+    );
+  }
 
   const title = document.title?.replace(' - YouTube', '').trim() || 'Untitled Video';
   const channelName = getChannelName();
@@ -463,7 +402,6 @@ export async function extractYouTubeContent(
       .join('\n');
 
     const wordCount = transcriptText.split(/\s+/).filter((w) => w.length > 0).length;
-    console.log(`[Yori] Extraction successful. Word count: ${wordCount}`);
 
     return {
       type: 'youtube',
