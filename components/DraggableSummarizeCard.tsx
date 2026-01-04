@@ -39,25 +39,24 @@ export function DraggableSummarizeCard({
         maxHeight: CARD_MAX_HEIGHT,
       }}
     >
-      {/* Header - logo and close */}
       <div
         ref={dragHandleRef}
-        className="flex items-center justify-between gap-3 px-3 pl-4 h-10 border-b border-white/5 bg-zinc-900 cursor-move select-none shrink-0"
+        className="flex items-center justify-between gap-3 px-3 pl-4 h-11 border-b border-white/5 bg-zinc-900 cursor-move select-none shrink-0"
       >
         <div className="flex items-center gap-2 text-zinc-200">
-          <img src={iconUrl} alt="" className="w-4 h-4" />
-          <span className="text-[12px] font-medium tracking-wide text-zinc-300">Yori</span>
+          <img src={iconUrl} alt="" className="w-5 h-5" />
+          <span className="text-[13px] font-semibold tracking-wide text-zinc-100">Yori</span>
         </div>
-        <div className="flex items-center" data-disable-drag>
+        <div className="flex items-center gap-0.5" data-disable-drag>
           {onClose && (
             <Button
               variant="ghost"
               size="icon"
               onClick={onClose}
-              className="h-6 w-6 rounded-md text-zinc-400 hover:text-red-300 hover:bg-red-500/10 transition-all"
+              className="h-7 w-7 rounded-lg text-zinc-400 hover:text-red-300 hover:bg-red-500/10 transition-all"
               aria-label="Close"
             >
-              <X className="h-3 w-3" />
+              <X className="h-3.5 w-3.5" />
             </Button>
           )}
         </div>

@@ -49,7 +49,7 @@ export function DraggableYoriCard({
     >
       <div
         ref={dragHandleRef}
-        className="flex items-center justify-between gap-3 px-3 pl-4 h-11 border-b border-white/5 bg-zinc-900 cursor-move select-none shrink-0"
+        className="flex items-center justify-between gap-3 p-4 pb-0 pr-3 border-b border-white/5 bg-zinc-900 cursor-move select-none shrink-0"
       >
         <div className="flex items-center gap-2 text-zinc-200">
           <img src={iconUrl} alt="" className="w-5 h-5" />

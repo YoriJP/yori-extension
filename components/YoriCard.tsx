@@ -519,7 +519,7 @@ export function YoriCard({
           onStart={() => setShowSettings(false)}
         />
       ) : (
-        <div className="flex flex-col flex-1 min-h-0 p-5 gap-4 overflow-hidden">
+        <div className="flex flex-col flex-1 min-h-0 p-4 gap-4 overflow-hidden">
           {selection && !showSelectionResult && <SelectionTrigger />}
           {selection && showSelectionResult && (
               <SelectionPopover 
