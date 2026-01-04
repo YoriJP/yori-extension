@@ -1,5 +1,6 @@
 import { detect as tinyldDetect } from 'tinyld';
-import TradOrSimp from 'traditional-or-simplified';
+
+import { detectZhLangCode } from './zh-variant';
 import type { LangCode } from '../types';
 
 const langCodeMap: Record<string, LangCode> = {
@@ -40,14 +41,6 @@ const langCodeMap: Record<string, LangCode> = {
   et: 'et',
 };
 
-function detectChineseVariant(text: string): 'zh-Hans' | 'zh-Hant' {
-  const result = TradOrSimp.detect(text);
-  if (result?.detectedCharacters === 'traditional') {
-    return 'zh-Hant';
-  }
-  return 'zh-Hans';
-}
-
 export function detectLanguage(text: string): LangCode {
   const cleanText = text.trim();
   if (!cleanText) return 'en';
@@ -55,10 +48,19 @@ export function detectLanguage(text: string): LangCode {
   const detected = tinyldDetect(cleanText);
 
   if (detected === 'zh') {
-    return detectChineseVariant(cleanText);
+    return detectZhLangCode(cleanText);
   }
 
-  return langCodeMap[detected] || 'en';
+  if (detected && langCodeMap[detected]) {
+    return langCodeMap[detected];
+  }
+
+  // Fallback: if text contains CJK characters, treat as Chinese
+  if (/[\u4e00-\u9fff]/.test(cleanText)) {
+    return detectZhLangCode(cleanText);
+  }
+
+  return 'en';
 }
 
 export function isSingleWord(text: string): boolean {
