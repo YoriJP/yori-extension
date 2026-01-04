@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, useEffect } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 interface Position {
   x: number;
@@ -13,6 +13,23 @@ interface UseDraggableOptions {
   edgePadding?: number;
 }
 
+const INTERACTIVE_SELECTORS = 'button, a, input, textarea, [data-disable-drag]';
+
+function clampPosition(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  edgePadding: number
+): Position {
+  const maxX = Math.max(edgePadding, window.innerWidth - w - edgePadding);
+  const maxY = Math.max(edgePadding, window.innerHeight - h - edgePadding);
+  return {
+    x: Math.min(Math.max(x, edgePadding), maxX),
+    y: Math.min(Math.max(y, edgePadding), maxY),
+  };
+}
+
 export function useDraggable({
   initialX,
   initialY,
@@ -22,110 +39,101 @@ export function useDraggable({
 }: UseDraggableOptions) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const dragHandleRef = useRef<HTMLDivElement>(null);
-  const positionRef = useRef<Position>({ x: initialX, y: initialY });
-  const [position, setPosition] = useState<Position>({ x: initialX, y: initialY });
-  const dragState = useRef({ active: false, offsetX: 0, offsetY: 0, pointerId: -1 });
 
-  const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
+  const sizeRef = useRef({ width, height });
+  const positionRef = useRef<Position>({ x: 0, y: 0 });
+  const dragRef = useRef({ isDragging: false, offset: { x: 0, y: 0 } });
 
-  const computeInitialPosition = useCallback(() => {
-    const viewportWidth = window.innerWidth;
-    const viewportHeight = window.innerHeight;
-
-    let posX = initialX;
-    let posY = initialY;
-
-    if (posX + width > viewportWidth - edgePadding) {
-      posX = Math.max(edgePadding, viewportWidth - width - edgePadding);
-    }
-    if (posY + height > viewportHeight - edgePadding) {
-      posY = Math.max(edgePadding, viewportHeight - height - edgePadding);
-    }
-
-    return { x: posX, y: posY };
-  }, [initialX, initialY, width, height, edgePadding]);
-
-  // Handle window resize or initial position changes
-  useEffect(() => {
-    const nextPosition = computeInitialPosition();
-    setPosition(nextPosition);
-    positionRef.current = nextPosition;
-  }, [computeInitialPosition]);
-
-  const updatePosition = useCallback((clientX: number, clientY: number) => {
-    const wrapper = wrapperRef.current;
-    if (!wrapper) return;
-    
-    // We use the wrapper's actual size if possible, otherwise fall back to provided width/height
-    const rect = wrapper.getBoundingClientRect();
-    const currentWidth = rect.width || width;
-    const currentHeight = rect.height || height;
-
-    const maxX = window.innerWidth - currentWidth - edgePadding;
-    const maxY = window.innerHeight - currentHeight - edgePadding;
-
-    const newX = clamp(clientX - dragState.current.offsetX, edgePadding, Math.max(edgePadding, maxX));
-    const newY = clamp(clientY - dragState.current.offsetY, edgePadding, Math.max(edgePadding, maxY));
-
-    const next = { x: newX, y: newY };
-    setPosition(next);
+  const [position, setPosition] = useState<Position>(() => {
+    const next = clampPosition(initialX, initialY, width, height, edgePadding);
     positionRef.current = next;
-  }, [width, height, edgePadding]);
+    return next;
+  });
 
-  useEffect(() => {
-    const dragHandle = dragHandleRef.current;
-    if (!dragHandle) return;
+  const setPositionSafe = useCallback((next: Position) => {
+    positionRef.current = next;
+    setPosition(next);
+  }, []);
 
-    const handlePointerMove = (event: PointerEvent) => {
-      if (!dragState.current.active || dragState.current.pointerId !== event.pointerId) return;
-      updatePosition(event.clientX, event.clientY);
-    };
+  const clamp = useCallback(
+    (x: number, y: number, size = sizeRef.current) =>
+      clampPosition(x, y, size.width, size.height, edgePadding),
+    [edgePadding]
+  );
 
-    const handlePointerUp = (event: PointerEvent) => {
-      if (dragState.current.pointerId !== event.pointerId) return;
-      dragHandle.releasePointerCapture?.(event.pointerId);
-      dragState.current = { active: false, offsetX: 0, offsetY: 0, pointerId: -1 };
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerUp);
-    };
+  // Track element size and re-clamp current position on size changes
+  useLayoutEffect(() => {
+    const el = wrapperRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
 
-    const interactiveSelectors = 'button, a, input, textarea, [data-disable-drag]';
-
-    const handlePointerDown = (event: PointerEvent) => {
-      // Only left click
-      if (event.button !== 0) return;
-      
-      const target = event.target as HTMLElement | null;
-      if (target?.closest(interactiveSelectors)) {
-        return;
-      }
-
-      event.preventDefault();
-      
-      dragState.current = {
-        active: true,
-        offsetX: event.clientX - positionRef.current.x,
-        offsetY: event.clientY - positionRef.current.y,
-        pointerId: event.pointerId,
+    const updateSize = () => {
+      const rect = el.getBoundingClientRect();
+      const nextSize = {
+        width: Math.max(width, rect.width),
+        height: Math.max(height, rect.height),
       };
-      
-      dragHandle.setPointerCapture?.(event.pointerId);
-      window.addEventListener('pointermove', handlePointerMove);
-      window.addEventListener('pointerup', handlePointerUp);
+      sizeRef.current = nextSize;
+      setPositionSafe(clamp(positionRef.current.x, positionRef.current.y, nextSize));
     };
 
-    dragHandle.addEventListener('pointerdown', handlePointerDown);
+    updateSize();
+    const ro = new ResizeObserver(updateSize);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [width, height, clamp, setPositionSafe]);
+
+  // Re-clamp on viewport resize
+  useLayoutEffect(() => {
+    const onResize = () => {
+      setPositionSafe(clamp(positionRef.current.x, positionRef.current.y));
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [clamp, setPositionSafe]);
+
+  // Drag handlers
+  useLayoutEffect(() => {
+    const handle = dragHandleRef.current;
+    if (!handle) return;
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.button !== 0) return;
+      if ((e.target as HTMLElement)?.closest(INTERACTIVE_SELECTORS)) return;
+      e.preventDefault();
+      handle.setPointerCapture(e.pointerId);
+      dragRef.current.isDragging = true;
+      dragRef.current.offset = {
+        x: e.clientX - positionRef.current.x,
+        y: e.clientY - positionRef.current.y,
+      };
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (!dragRef.current.isDragging) return;
+      setPositionSafe(clamp(
+        e.clientX - dragRef.current.offset.x,
+        e.clientY - dragRef.current.offset.y
+      ));
+    };
+
+    const onDragEnd = () => {
+      dragRef.current.isDragging = false;
+    };
+
+    handle.addEventListener('pointerdown', onPointerDown);
+    handle.addEventListener('pointermove', onPointerMove);
+    handle.addEventListener('pointerup', onDragEnd);
+    handle.addEventListener('pointercancel', onDragEnd);
+    handle.addEventListener('lostpointercapture', onDragEnd);
 
     return () => {
-      dragHandle.removeEventListener('pointerdown', handlePointerDown);
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerUp);
+      handle.removeEventListener('pointerdown', onPointerDown);
+      handle.removeEventListener('pointermove', onPointerMove);
+      handle.removeEventListener('pointerup', onDragEnd);
+      handle.removeEventListener('pointercancel', onDragEnd);
+      handle.removeEventListener('lostpointercapture', onDragEnd);
     };
-  }, [updatePosition]);
+  }, [clamp, setPositionSafe]);
 
-  return {
-    position,
-    wrapperRef,
-    dragHandleRef,
-  };
+  return { position, wrapperRef, dragHandleRef };
 }
