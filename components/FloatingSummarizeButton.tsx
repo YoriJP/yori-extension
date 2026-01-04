@@ -1,14 +1,16 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface FloatingSummarizeButtonProps {
   onClick: () => void;
+  onClose: () => void;
 }
 
 const iconUrl = browser.runtime.getURL('/icon/128.png');
 
 const BUTTON_SIZE = 40;
-const BUTTON_EXPANDED_WIDTH = 124;
+const BUTTON_EXPANDED_WIDTH = 150;
 const EDGE_PADDING = 16;
 const DEFAULT_BOTTOM = 24;
 const DEFAULT_RIGHT = 24;
@@ -19,9 +21,10 @@ const CLICK_THRESHOLD_MS = 300;
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
-export function FloatingSummarizeButton({ onClick }: FloatingSummarizeButtonProps) {
+export function FloatingSummarizeButton({ onClick, onClose }: FloatingSummarizeButtonProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(() => !!document.fullscreenElement);
   
   const buttonRef = useRef<HTMLButtonElement>(null);
   
@@ -49,6 +52,23 @@ export function FloatingSummarizeButton({ onClick }: FloatingSummarizeButtonProp
   useEffect(() => {
     applyPosition(positionRef.current.right, positionRef.current.bottom);
   }, [applyPosition]);
+
+  // Fullscreen detection
+  useEffect(() => {
+    const handleFullscreenChange = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+    };
+  }, []);
+
+  const handleClose = useCallback((e: React.PointerEvent | React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    onClose?.();
+  }, [onClose]);
 
   const handlePointerDown = useCallback((e: React.PointerEvent) => {
     e.preventDefault();
@@ -127,6 +147,8 @@ export function FloatingSummarizeButton({ onClick }: FloatingSummarizeButtonProp
     dragStartRef.current = null;
   }, []);
 
+  if (isFullscreen) return null;
+
   return (
     <button
       ref={buttonRef}
@@ -148,23 +170,28 @@ export function FloatingSummarizeButton({ onClick }: FloatingSummarizeButtonProp
     >
       <div className={cn(
         "flex items-center justify-center overflow-hidden h-full",
-        isExpanded && "pl-2 pr-3"
+        isExpanded && "pr-3"
       )}>
+        <div
+          onPointerDown={handleClose}
+          className={cn(
+            "flex items-center justify-center shrink-0 h-5 rounded-full text-white/70 hover:text-white hover:bg-white/15 transition-all cursor-pointer overflow-hidden",
+            isExpanded ? "w-5 opacity-100 ml-1.5" : "w-0 opacity-0 ml-0 pointer-events-none"
+          )}
+          title="Close"
+        >
+          <X className="w-3 h-3 shrink-0" />
+        </div>
         <img 
           src={iconUrl} 
           alt="" 
-          className={cn(
-            "w-8 h-8 shrink-0 object-contain",
-            isExpanded && "-ml-1 -mr-1"
-          )} 
+          className="w-8 h-8 shrink-0 object-contain"
         />
         <span 
-          className="text-sm font-medium whitespace-nowrap transition-opacity duration-200"
-          style={{
-            opacity: isExpanded ? 1 : 0,
-            width: isExpanded ? 'auto' : 0,
-            marginLeft: isExpanded ? '4px' : 0,
-          }}
+          className={cn(
+            "text-sm font-medium whitespace-nowrap transition-all duration-200 overflow-hidden",
+            isExpanded ? "opacity-100 w-auto ml-1" : "opacity-0 w-0"
+          )}
         >
           Summarize
         </span>

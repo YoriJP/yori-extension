@@ -357,7 +357,7 @@ function injectFloatingButton() {
   fabRoot = ReactDOM.createRoot(wrapper);
   fabRoot.render(
     <ErrorBoundary>
-      <FloatingSummarizeButton onClick={showSummarizeCard} />
+      <FloatingSummarizeButton onClick={showSummarizeCard} onClose={removeFloatingButton} />
     </ErrorBoundary>
   );
 }
