@@ -614,7 +614,7 @@ export function YoriCard({
             <>
               {!isSummarizing && !summaryResult && !summaryPartialResult && !summarizeError && (
                 <div className="flex flex-col gap-4">
-                  <div className="bg-surface rounded-xl p-4 shadow-sm flex flex-col">
+                  <div className="bg-surface rounded-xl px-4 pt-4 pb-2.5 shadow-sm flex flex-col">
                     <Textarea
                       ref={inputRef}
                       value={summarizeText}
@@ -634,7 +634,7 @@ export function YoriCard({
                       spellCheck={false}
                       autoFocus
                     />
-                    <div className="pt-3 flex justify-end">
+                    <div className="pt-2.5 flex justify-end">
                       <button
                         onClick={() => doSummarizeText(summarizeText)}
                         disabled={!summarizeText.trim()}
@@ -668,7 +668,7 @@ export function YoriCard({
               )}
 
               {(isSummarizing || summaryResult || summaryPartialResult || summarizeError) && (
-                <div className="bg-surface rounded-xl p-4 shadow-sm max-h-[320px] flex flex-col relative animate-in fade-in duration-200">
+                <div className="bg-surface rounded-xl px-4 pt-4 pb-2.5 shadow-sm max-h-[320px] flex flex-col relative animate-in fade-in duration-200">
                   <div className="overflow-y-auto custom-scrollbar flex-1 min-h-0">
                     {summarizeError ? (
                       <div className="flex flex-col items-center justify-center py-10 gap-2 text-center">
@@ -703,7 +703,7 @@ export function YoriCard({
                   </div>
 
                   {(summaryResult || summaryPartialResult)?.summary && (
-                    <div className="flex items-center justify-end gap-1 pt-3 border-t border-border/40">
+                    <div className="flex items-center justify-end gap-1 pt-2.5 border-t border-border/40">
                       <button
                         onClick={async () => {
                           const text = (summaryResult || summaryPartialResult)?.summary || '';
@@ -744,7 +744,7 @@ export function YoriCard({
             </>
           ) : (
             <>
-              <div className="h-40 bg-surface rounded-xl p-4 shadow-sm flex flex-col shrink-0">
+              <div className="h-40 bg-surface rounded-xl px-4 pt-4 pb-2.5 shadow-sm flex flex-col shrink-0">
                 <Textarea
                   ref={inputRef}
                   value={translation.text}
@@ -757,7 +757,7 @@ export function YoriCard({
                   autoFocus
                 />
                 
-                <div className="pt-3 flex items-center justify-between">
+                <div className="pt-2.5 flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     {translation.text && settings.ttsEnabled && (
                       <button
@@ -801,7 +801,7 @@ export function YoriCard({
               </div>
 
               {(hasResult || translation.error) && (
-                <div className="bg-surface rounded-xl p-4 shadow-sm max-h-[220px] flex flex-col animate-in fade-in duration-200">
+                <div className="bg-surface rounded-xl px-4 pt-4 pb-2.5 shadow-sm max-h-[220px] flex flex-col animate-in fade-in duration-200">
                   <div data-output-area className="overflow-y-auto custom-scrollbar flex-1 min-h-0">
                     {translation.error ? (
                       <div className="flex items-center justify-center py-8">
@@ -842,7 +842,7 @@ export function YoriCard({
                   </div>
 
                   {hasResult && (
-                    <div className="flex items-center justify-end gap-1.5 pt-3 border-t border-border/50">
+                    <div className="flex items-center justify-end gap-1.5 pt-2.5 border-t border-border/50">
                       {mainText && settings.ttsEnabled && (
                         <button
                           onClick={() => handleSpeak(mainText, displayTargetLang, 'output')}
