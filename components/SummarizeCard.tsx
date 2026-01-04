@@ -39,7 +39,7 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
   };
 
   return (
-    <div className="font-sans w-full flex-1 min-h-0 overflow-hidden flex flex-col bg-background text-foreground p-4">
+    <div className="font-sans w-full flex-1 min-h-0 overflow-hidden flex flex-col bg-background text-foreground px-4 pt-4 pb-2.5">
       <div className="flex-1 min-h-0 flex flex-col">
         {error ? (
           <div className="flex-1 flex flex-col items-center justify-center py-8 gap-4">
@@ -56,24 +56,26 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
           </div>
         ) : hasSummary ? (
           <div className="flex-1 min-h-0 flex flex-col">
-            <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1 space-y-4">
-              <p className="text-[15px] leading-relaxed text-foreground select-text selection:bg-accent/30">
-                {displayResult?.summary}
-              </p>
+            <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1">
+              <div className="space-y-4">
+                <p className="text-base leading-relaxed text-foreground select-text">
+                  {displayResult?.summary}
+                </p>
 
-              {displayResult?.keyPoints && displayResult.keyPoints.length > 0 && (
-                <ul className="space-y-2 border-t border-border/40 pt-4">
-                  {displayResult.keyPoints.map((point, i) => (
-                    <li key={i} className="flex gap-3 text-sm text-foreground/90 leading-relaxed">
-                      <span className="text-accent select-none shrink-0 mt-0.5">•</span>
-                      <span>{point}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+                {displayResult?.keyPoints && displayResult.keyPoints.length > 0 && (
+                  <ul className="space-y-2 border-t border-border/40 pt-4">
+                    {displayResult.keyPoints.map((point, i) => (
+                      <li key={i} className="flex gap-3 text-sm text-foreground/90 leading-relaxed">
+                        <span className="text-accent select-none shrink-0 mt-1.5">•</span>
+                        <span>{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             </div>
 
-            <div className="flex items-center justify-end gap-1 pt-3 mt-2 border-t border-border/40 shrink-0">
+            <div className="flex items-center justify-end gap-1 pt-2.5 border-t border-border/40 shrink-0">
               <button
                 onClick={handleCopy}
                 className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
