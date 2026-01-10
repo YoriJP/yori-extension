@@ -48,8 +48,9 @@ jobs:
 
             ## Output
 
-            For each issue, state the problem, severity, and how it breaks.
-
-            If no issues, respond with "lgtm".
-
-            No preamble or flattery.
+            - If there are NO issues: respond with exactly "lgtm" and nothing else.
+            - Only mention things that need fixing.
+            - Be direct. Communicate severity - don't overstate.
+            - Explain when the bug happens - what scenarios, inputs, or conditions trigger it.
+            - These are suggestions - the human decides.
+            - No preamble. AVOID flattery.
