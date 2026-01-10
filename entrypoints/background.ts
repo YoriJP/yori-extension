@@ -1,16 +1,20 @@
 export default defineBackground(() => {
   browser.runtime.onInstalled.addListener((details) => {
-    browser.contextMenus.create({
-      id: 'translate-selection',
-      title: 'Translate with Yori',
-      contexts: ['selection'],
-    });
-    
-    browser.contextMenus.create({
-      id: 'summarize-page',
-      title: 'Summarize this page with Yori',
-      contexts: ['page'],
-    });
+    const createMenus = () => {
+      browser.contextMenus.create({
+        id: 'translate-selection',
+        title: 'Translate with Yori',
+        contexts: ['selection'],
+      });
+
+      browser.contextMenus.create({
+        id: 'summarize-page',
+        title: 'Summarize this page with Yori',
+        contexts: ['page'],
+      });
+    };
+
+    browser.contextMenus.removeAll().then(createMenus).catch(createMenus);
 
     // Open options page on first install for onboarding
     if (details.reason === 'install') {
