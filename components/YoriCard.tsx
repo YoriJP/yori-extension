@@ -3,6 +3,7 @@ import { Copy, Check, X, Settings, Volume2, Square, ArrowRightLeft, Sparkles, La
 import { Button, Textarea, LanguageSelect, SkeletonLines } from './ui';
 import { DiffView } from './DiffView';
 import { InlineSettings } from './InlineSettings';
+import { SummaryContent } from './SummaryContent';
 import { useTranslate, useTranslation, useSettings, useTTS, useSummarize } from '@/hooks';
 import { isRTL } from '@/lib/lang';
 import { cn } from '@/lib/utils';
@@ -658,7 +659,7 @@ export function YoriCard({
                   </div>
 
                   <button
-                    onClick={doSummarize}
+                    onClick={() => doSummarize()}
                     className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border border-border/50 bg-surface hover:bg-muted transition-colors text-sm text-muted-foreground hover:text-foreground"
                   >
                     <FileText className="w-4 h-4" />
@@ -675,22 +676,10 @@ export function YoriCard({
                         <span className="text-sm text-red-400">{summarizeError.message}</span>
                       </div>
                     ) : (summaryResult || summaryPartialResult)?.summary ? (
-                      <div className="space-y-4">
-                        <p className="text-base leading-relaxed text-foreground select-text">
-                          {(summaryResult || summaryPartialResult)?.summary}
-                        </p>
-                        {(summaryResult || summaryPartialResult)?.keyPoints && 
-                         (summaryResult || summaryPartialResult)!.keyPoints!.length > 0 && (
-                          <ul className="space-y-2 border-t border-border/40 pt-4">
-                            {(summaryResult || summaryPartialResult)!.keyPoints!.map((point, i) => (
-                              <li key={i} className="flex gap-3 text-sm text-foreground/90 leading-relaxed">
-                                <span className="text-accent select-none shrink-0 mt-1.5">•</span>
-                                <span>{point}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
+                      <SummaryContent
+                        summary={(summaryResult || summaryPartialResult)?.summary ?? ''}
+                        keyPoints={(summaryResult || summaryPartialResult)?.keyPoints}
+                      />
                     ) : (
                       <div className="flex flex-col items-center justify-center py-12 gap-4">
                         <div className="flex items-center gap-2 text-sm text-muted-foreground animate-pulse">
