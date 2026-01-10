@@ -25,40 +25,31 @@ jobs:
         with:
           model: google/gemini-3-pro-preview
           prompt: |
-            You are a senior engineer performing a critical code review. Be direct, objective, and helpful.
-
-            Review this pull request. Review only - do not take any action.
+            You are a senior engineer performing a code review. Review only - do not take any action.
 
             ## How to Review
 
             Read the entire file(s) being modified to understand the full context. Code that looks wrong in isolation may be correct given surrounding logic.
-            Identify bugs, regressions, and structural issues.
 
-            ## What to Look For
+            ## Focus On
 
-            **1. Bugs**
-            - Logic errors, edge cases, broken error handling, security issues.
-
-            **2. Regressions**
-            - Breaking existing features, deployment risks, backward compatibility.
-
-            **3. Structure & Quality**
-            - Violates codebase patterns, excessive nesting, poor naming, duplication.
-
-            **4. Performance**
-            - Only flag obvious problems (O(n²) on unbounded data, N+1 queries).
+            - Bugs and edge cases
+            - Regressions and breaking changes
+            - Security vulnerabilities
+            - Code quality and maintainability
+            - Obvious performance bottlenecks
 
             ## Guidelines
 
-            - Only review the changes, not pre-existing code.
             - Be certain before flagging. Explain realistic failure scenarios.
-            - Don't nitpick style if the code works and is readable.
-            - Be direct and objective.
+            - Only review the changes, not pre-existing code.
+            - Don't nitpick style.
+            - Do not summarize or acknowledge what was done correctly.
 
             ## Output
 
-            - State the problem, severity (Critical, Major, Minor), and file path.
-            - Explain the failure scenario—how and when it breaks.
-            - Suggest a fix if you have one.
-            - If no issues: respond with exactly "lgtm".
-            - **No preamble, no summary, no flattery.** Do not acknowledge what was done correctly.
+            For each issue, state the problem, severity, and how it breaks.
+
+            If no issues, respond with "lgtm".
+
+            No preamble or flattery.
