@@ -109,15 +109,12 @@ export function createYouTubeController({ onSummarize }: YouTubeControllerOption
 
   const checkAndInject = () => {
     const href = window.location.href;
-    const hrefChanged = href !== lastHref;
-    let videoIdChanged = false;
 
-    if (hrefChanged) {
+    if (href !== lastHref) {
       lastHref = href;
       const nextVideoId = extractVideoId(href);
       if (nextVideoId !== lastVideoId) {
         lastVideoId = nextVideoId;
-        videoIdChanged = true;
         clearPendingTimeouts();
         removeYouTubeButton();
       }
@@ -126,7 +123,7 @@ export function createYouTubeController({ onSummarize }: YouTubeControllerOption
     if (!lastVideoId || !isYouTubePage()) return;
 
     const buttonMissing = !document.getElementById(YT_BUTTON_ID);
-    if ((videoIdChanged || buttonMissing) && timeouts.size === 0) {
+    if (buttonMissing && timeouts.size === 0) {
       scheduleInject(1000);
       scheduleInject(2500);
     }
