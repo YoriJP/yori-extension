@@ -50,7 +50,8 @@ jobs:
 
             - If there are NO issues: respond with exactly "lgtm" and nothing else.
             - Only mention things that need fixing.
-            - Be direct. Communicate severity - don't overstate.
+            - State the problem first. Add scenario, context, or fix only if helpful.
+            - Provide clear, insightful context for each issue.
+            - Label severity: Critical (breaks things), Major (should fix), Minor (nice to have).
             - Use markdown for readability. Ensure it's easy to read and scan in PR comments.
-            - These are suggestions - the human decides.
             - No preamble. AVOID flattery.

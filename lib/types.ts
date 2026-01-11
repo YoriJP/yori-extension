@@ -208,3 +208,24 @@ export function detectSystemLanguage(): LangCode {
 
   return 'en';
 }
+
+// ============================================
+// Extension Message Types
+// ============================================
+
+import type { ExtractedContent } from './content/types';
+
+/** Messages sent between popup/background and content script */
+export type ExtensionMessage =
+  | { type: 'translate-selection'; text?: string }
+  | { type: 'summarize-page' }
+  | { type: 'open-options-page' }
+  | { type: 'extract-page-content' }
+  | { type: 'seek-youtube'; seconds: number };
+
+/** Response from extract-page-content message */
+export interface ExtractPageContentResponse {
+  success: boolean;
+  content?: ExtractedContent;
+  error?: string;
+}

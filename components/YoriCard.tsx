@@ -1,12 +1,12 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { Copy, Check, X, Settings, Volume2, Square, ArrowRightLeft, Sparkles, Languages, RotateCcw, SendHorizontal, Search, FileText, FileDiff } from 'lucide-react';
-import { Button, Textarea, LanguageSelect, SkeletonLines } from './ui';
+import { Button, Textarea, LanguageSelect, SkeletonLines, Markdown } from './ui';
 import { DiffView } from './DiffView';
 import { InlineSettings } from './InlineSettings';
 import { SummaryContent } from './SummaryContent';
 import { useTranslate, useTranslation, useSettings, useTTS, useSummarize } from '@/hooks';
 import { isRTL } from '@/lib/lang';
-import { cn } from '@/lib/utils';
+import { cn, copyRichText } from '@/lib/utils';
 import type {
   LangCode,
   TranslateMode,
@@ -257,6 +257,7 @@ export function YoriCard({
     partialResult: summaryPartialResult,
     isLoading: isSummarizing,
     error: summarizeError,
+    contentType: summaryContentType,
     doSummarize,
     doSummarizeText,
     abort: abortSummarize,
@@ -280,6 +281,7 @@ export function YoriCard({
 
   const hasCheckedInitialSettings = useRef(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const summaryMarkdownRef = useRef<HTMLDivElement>(null);
   const { isSpeaking, speak, stop } = useTTS();
 
   const displayResult = useMemo(() => {
@@ -675,10 +677,11 @@ export function YoriCard({
                       <div className="flex flex-col items-center justify-center py-10 gap-2 text-center">
                         <span className="text-sm text-red-400">{summarizeError.message}</span>
                       </div>
-                    ) : (summaryResult || summaryPartialResult)?.summary ? (
+                    ) : (summaryResult || summaryPartialResult)?.content ? (
                       <SummaryContent
-                        summary={(summaryResult || summaryPartialResult)?.summary ?? ''}
-                        keyPoints={(summaryResult || summaryPartialResult)?.keyPoints}
+                        ref={summaryMarkdownRef}
+                        content={(summaryResult || summaryPartialResult)?.content || ''}
+                        enableTimestampLinks={summaryContentType === 'youtube'}
                       />
                     ) : (
                       <div className="flex flex-col items-center justify-center py-12 gap-4">
@@ -691,14 +694,17 @@ export function YoriCard({
                     )}
                   </div>
 
-                  {(summaryResult || summaryPartialResult)?.summary && (
+                  {(summaryResult || summaryPartialResult)?.content && (
                     <div className="flex items-center justify-end gap-1 pt-2.5 border-t border-border/40">
                       <button
                         onClick={async () => {
-                          const text = (summaryResult || summaryPartialResult)?.summary || '';
-                          await navigator.clipboard.writeText(text);
-                          setCopied(true);
-                          setTimeout(() => setCopied(false), 2000);
+                          const text = (summaryResult || summaryPartialResult)?.content || '';
+                          const html = summaryMarkdownRef.current?.innerHTML || '';
+                          const success = await copyRichText(html, text);
+                          if (success) {
+                            setCopied(true);
+                            setTimeout(() => setCopied(false), 2000);
+                          }
                         }}
                         className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
                         title={copied ? 'Copied' : 'Copy'}

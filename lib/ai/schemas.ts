@@ -74,8 +74,7 @@ export type TranslateResult =
   | SimpleContextWordResult;
 
 export const summarySchema = z.object({
-  summary: z.string().describe('Concise summary in 2-3 short paragraphs. Get to the point immediately.'),
-  keyPoints: z.array(z.string()).optional().describe('3-5 key takeaways, one sentence each. Only include if there are clear distinct points.'),
+  content: z.string().describe('Markdown-formatted summary. Use bold, bullets, numbered lists as appropriate. No headers.'),
 });
 
 export type SummaryResult = z.infer<typeof summarySchema>;

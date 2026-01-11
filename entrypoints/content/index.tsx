@@ -6,10 +6,8 @@ import { createFabController } from './overlay/fab';
 import { createYouTubeController } from './overlay/youtube';
 import { hideThumb, setThumbClickHandler, showThumb } from './overlay/thumb';
 import { isEventInsideContainer } from './overlay/container';
-
-type RuntimeMessage = {
-  type?: string;
-};
+import { extractCurrentPageContent } from '@/lib/content';
+import type { ExtensionMessage, ExtractPageContentResponse } from '@/lib/types';
 
 let fabController: ReturnType<typeof createFabController> | null = null;
 
@@ -56,7 +54,11 @@ function handleMouseDown(event: MouseEvent) {
   }
 }
 
-function handleMessage(message: RuntimeMessage) {
+function handleMessage(
+  message: ExtensionMessage,
+  _sender: unknown,
+  sendResponse: (response: unknown) => void
+): boolean | void {
   if (message.type === 'translate-selection') {
     const selection = window.getSelection();
     const selectedText = selection?.toString().trim() || '';
@@ -86,6 +88,32 @@ function handleMessage(message: RuntimeMessage) {
 
   if (message.type === 'summarize-page') {
     cardController.showSummarizeCard();
+  }
+
+  // Handle page content extraction request from popup
+  if (message.type === 'extract-page-content') {
+    extractCurrentPageContent()
+      .then((content) => {
+        sendResponse({ success: true, content } as ExtractPageContentResponse);
+      })
+      .catch((error) => {
+        sendResponse({
+          success: false,
+          error: error instanceof Error ? error.message : String(error),
+        } as ExtractPageContentResponse);
+      });
+    return true; // Keep channel open for async response
+  }
+
+  // Handle YouTube seek request from popup
+  if (message.type === 'seek-youtube') {
+    const video = document.querySelector('#movie_player video') as HTMLVideoElement | null;
+    if (video) {
+      video.currentTime = message.seconds;
+      if (video.paused) {
+        video.play().catch(() => {});
+      }
+    }
   }
 }
 

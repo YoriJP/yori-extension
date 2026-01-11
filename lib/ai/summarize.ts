@@ -6,8 +6,11 @@ import { getPromptLanguage } from '../lang';
 import type { ExtractedContent } from '../content/types';
 import type { LangCode } from '../types';
 
+export type SummaryLength = 'short' | 'medium' | 'long';
+
 export interface SummarizeContentOptions {
   content: ExtractedContent;
+  length?: SummaryLength;
   onPartialResult?: (partial: Partial<SummaryResult>) => void;
   onComplete?: (result: SummaryResult) => void;
   onError?: (error: Error) => void;
@@ -16,6 +19,7 @@ export interface SummarizeContentOptions {
 
 export interface SummarizeTextOptions {
   text: string;
+  length?: SummaryLength;
   onPartialResult?: (partial: Partial<SummaryResult>) => void;
   onComplete?: (result: SummaryResult) => void;
   onError?: (error: Error) => void;
@@ -23,26 +27,52 @@ export interface SummarizeTextOptions {
 }
 
 /**
+ * Intent-based length prompts (no hard limits - let AI decide based on content)
+ */
+const lengthPrompts: Record<SummaryLength, string> = {
+  short: `Give me the essence only.
+What is this about? What's the main takeaway?
+Skip all supporting details, examples, and context.`,
+
+  medium: `Cover the main points thoroughly.
+Include the core argument, key supporting points, and conclusion.
+Skip tangential details and excessive examples.
+Use bullets when listing distinct points.`,
+
+  long: `Be comprehensive.
+Cover all significant points, arguments, examples, and nuances.
+Include context and implications.
+Structure with paragraphs and bullets as appropriate.`,
+};
+
+/**
  * Get the system prompt for page/video content summarization
  */
-function getContentSummarizePrompt(content: ExtractedContent, outputLang: LangCode): string {
+function getContentSummarizePrompt(content: ExtractedContent, outputLang: LangCode, length: SummaryLength = 'medium'): string {
   const contentTypeNote = content.type === 'youtube' 
     ? `This is a YouTube video transcript: "${content.title}"${content.channelName ? ` by ${content.channelName}` : ''}.`
     : `This is a web page: "${content.title}"${content.siteName ? ` on ${content.siteName}` : ''}.`;
 
   const langName = getPromptLanguage(outputLang);
+  const lengthGuide = lengthPrompts[length];
 
-  return `You are a concise summarization assistant.
+  // YouTube-specific: instruct AI to cite timestamps
+  const timestampNote = content.type === 'youtube'
+    ? `\nThe transcript includes [MM:SS] timestamps. When referencing key moments, cite the timestamp.`
+    : '';
+
+  return `You are a summarization assistant.
 
 ${contentTypeNote}
 
-Guidelines:
-- Be concise: 2-3 short paragraphs maximum for the summary
-- Get to the main point immediately - no filler or preamble
-- Key points: 3-5 bullets maximum, one clear sentence each
-- Preserve essential information only - skip tangents and repetition
-- Write your response in ${langName}
-- For technical content, keep key terms but explain briefly
+${lengthGuide}
+${timestampNote}
+
+Format:
+- Write in ${langName}
+- Use markdown (bold, bullets, numbered lists) as appropriate
+- No headers (no # or ##)
+- Get to the point immediately - no "This video discusses..." or "This article is about..." openings
 
 The content is in <content> tags.`;
 }
@@ -50,18 +80,19 @@ The content is in <content> tags.`;
 /**
  * Get the system prompt for raw text summarization
  */
-function getTextSummarizePrompt(outputLang: LangCode): string {
+function getTextSummarizePrompt(outputLang: LangCode, length: SummaryLength = 'medium'): string {
   const langName = getPromptLanguage(outputLang);
+  const lengthGuide = lengthPrompts[length];
 
-  return `You are a concise summarization assistant.
+  return `You are a summarization assistant.
 
-Guidelines:
-- Be concise: 2-3 short paragraphs maximum for the summary
-- Get to the main point immediately - no filler or preamble
-- Key points: 3-5 bullets maximum, one clear sentence each
-- Preserve essential information only - skip tangents and repetition
-- Write your response in ${langName}
-- For technical content, keep key terms but explain briefly
+${lengthGuide}
+
+Format:
+- Write in ${langName}
+- Use markdown (bold, bullets, numbered lists) as appropriate
+- No headers (no # or ##)
+- Get to the point immediately - no preamble
 
 The text to summarize is in <content> tags.`;
 }
@@ -135,10 +166,10 @@ async function performSummarization(
  * Summarize extracted page/video content using AI
  */
 export async function summarizeContent(options: SummarizeContentOptions): Promise<SummaryResult> {
-  const { content, ...rest } = options;
+  const { content, length = 'medium', ...rest } = options;
   const settings = await getSettings();
   const outputLang = settings.nativeLanguage || 'en';
-  const systemPrompt = getContentSummarizePrompt(content, outputLang);
+  const systemPrompt = getContentSummarizePrompt(content, outputLang, length);
   
   return performSummarization(systemPrompt, content.content, rest);
 }
@@ -147,10 +178,10 @@ export async function summarizeContent(options: SummarizeContentOptions): Promis
  * Summarize raw text using AI
  */
 export async function summarizeText(options: SummarizeTextOptions): Promise<SummaryResult> {
-  const { text, ...rest } = options;
+  const { text, length = 'medium', ...rest } = options;
   const settings = await getSettings();
   const outputLang = settings.nativeLanguage || 'en';
-  const systemPrompt = getTextSummarizePrompt(outputLang);
+  const systemPrompt = getTextSummarizePrompt(outputLang, length);
   
   return performSummarization(systemPrompt, text, rest);
 }

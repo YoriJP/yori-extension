@@ -1,11 +1,14 @@
 import { useState, useCallback, useRef } from 'react';
-import { extractCurrentPageContent } from '@/lib/content';
+import { extractCurrentPageContent, extractFromActiveTab, isExtensionContext } from '@/lib/content';
 import { summarizeContent, summarizeText } from '@/lib/ai/summarize';
 import type { SummaryResult } from '@/lib/ai/schemas';
+import type { SummaryLength } from '@/lib/ai/summarize';
 
 interface UseSummarizeOptions {
   onError?: (error: Error) => void;
 }
+
+type ContentType = 'youtube' | 'page' | 'text' | null;
 
 interface UseSummarizeReturn {
   /** Final summary result */
@@ -16,10 +19,12 @@ interface UseSummarizeReturn {
   isLoading: boolean;
   /** Error if any */
   error: Error | null;
+  /** Type of content being summarized (for YouTube timestamp support) */
+  contentType: ContentType;
   /** Start summarization of current page */
-  doSummarize: () => Promise<void>;
+  doSummarize: (length?: SummaryLength) => Promise<void>;
   /** Summarize provided text */
-  doSummarizeText: (text: string) => Promise<void>;
+  doSummarizeText: (text: string, length?: SummaryLength) => Promise<void>;
   /** Abort current operation */
   abort: () => void;
   /** Clear all state */
@@ -31,6 +36,7 @@ export function useSummarize(options: UseSummarizeOptions = {}): UseSummarizeRet
   const [partialResult, setPartialResult] = useState<Partial<SummaryResult> | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+  const [contentType, setContentType] = useState<ContentType>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
   const optionsRef = useRef(options);
@@ -48,6 +54,7 @@ export function useSummarize(options: UseSummarizeOptions = {}): UseSummarizeRet
     setPartialResult(null);
     setIsLoading(false);
     setError(null);
+    setContentType(null);
   }, []);
 
   const handleError = useCallback((err: unknown) => {
@@ -61,7 +68,7 @@ export function useSummarize(options: UseSummarizeOptions = {}): UseSummarizeRet
     }
   }, []);
 
-  const doSummarize = useCallback(async () => {
+  const doSummarize = useCallback(async (length: SummaryLength = 'medium') => {
     abort();
     setResult(null);
     setPartialResult(null);
@@ -72,7 +79,12 @@ export function useSummarize(options: UseSummarizeOptions = {}): UseSummarizeRet
     abortControllerRef.current = controller;
 
     try {
-      const content = await extractCurrentPageContent();
+      // Use messaging when in popup/options context, direct extraction otherwise
+      const content = isExtensionContext()
+        ? await extractFromActiveTab()
+        : await extractCurrentPageContent();
+      
+      setContentType(content.type);
 
       if (controller.signal.aborted) {
         return;
@@ -80,6 +92,7 @@ export function useSummarize(options: UseSummarizeOptions = {}): UseSummarizeRet
 
       const summaryResult = await summarizeContent({
         content,
+        length,
         signal: controller.signal,
         onPartialResult: (partial) => setPartialResult(partial),
       });
@@ -96,7 +109,7 @@ export function useSummarize(options: UseSummarizeOptions = {}): UseSummarizeRet
     }
   }, [abort, handleError]);
 
-  const doSummarizeText = useCallback(async (text: string) => {
+  const doSummarizeText = useCallback(async (text: string, length: SummaryLength = 'medium') => {
     if (!text.trim()) return;
 
     abort();
@@ -104,6 +117,7 @@ export function useSummarize(options: UseSummarizeOptions = {}): UseSummarizeRet
     setPartialResult(null);
     setError(null);
     setIsLoading(true);
+    setContentType('text');
     
     const controller = new AbortController();
     abortControllerRef.current = controller;
@@ -111,6 +125,7 @@ export function useSummarize(options: UseSummarizeOptions = {}): UseSummarizeRet
     try {
       const summaryResult = await summarizeText({
         text,
+        length,
         signal: controller.signal,
         onPartialResult: (partial) => setPartialResult(partial),
       });
@@ -132,6 +147,7 @@ export function useSummarize(options: UseSummarizeOptions = {}): UseSummarizeRet
     partialResult,
     isLoading,
     error,
+    contentType,
     doSummarize,
     doSummarizeText,
     abort,
