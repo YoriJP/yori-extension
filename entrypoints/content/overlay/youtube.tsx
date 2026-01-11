@@ -17,6 +17,7 @@ export function createYouTubeController({ onSummarize }: YouTubeControllerOption
   let ytButtonRoot: ReactDOM.Root | null = null;
   let observer: MutationObserver | null = null;
   let lastVideoId: string | null = null;
+  let lastHref = '';
   const timeouts = new Set<number>();
 
   const removeYouTubeButton = () => {
@@ -107,16 +108,27 @@ export function createYouTubeController({ onSummarize }: YouTubeControllerOption
   };
 
   const checkAndInject = () => {
-    const currentVideoId = extractVideoId(window.location.href);
-    if (currentVideoId !== lastVideoId) {
-      lastVideoId = currentVideoId;
-      clearPendingTimeouts();
-      removeYouTubeButton();
+    const href = window.location.href;
+    const hrefChanged = href !== lastHref;
+    let videoIdChanged = false;
 
-      if (currentVideoId && isYouTubePage()) {
-        scheduleInject(1000);
-        scheduleInject(2500);
+    if (hrefChanged) {
+      lastHref = href;
+      const nextVideoId = extractVideoId(href);
+      if (nextVideoId !== lastVideoId) {
+        lastVideoId = nextVideoId;
+        videoIdChanged = true;
+        clearPendingTimeouts();
+        removeYouTubeButton();
       }
+    }
+
+    if (!lastVideoId || !isYouTubePage()) return;
+
+    const buttonMissing = !document.getElementById(YT_BUTTON_ID);
+    if ((videoIdChanged || buttonMissing) && timeouts.size === 0) {
+      scheduleInject(1000);
+      scheduleInject(2500);
     }
   };
 
