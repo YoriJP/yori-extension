@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'bun:test';
+import {
+  calculateTargetLang,
+  detectLanguage,
+  isSameLangFamily,
+  isSingleWord,
+} from '../lib/lang/detect';
+import { detectZhLangCode, detectZhVariant } from '../lib/lang/zh-variant';
+import { getLanguageOptions, getPromptLanguage } from '../lib/lang/languages';
+
+describe('detectLanguage', () => {
+  it('detects English text', () => {
+    expect(detectLanguage('Hello world')).toBe('en');
+  });
+
+  it('detects Japanese text', () => {
+    expect(detectLanguage('こんにちは')).toBe('ja');
+  });
+
+  it('distinguishes Chinese variants', () => {
+    expect(detectLanguage('汉字')).toBe('zh-Hans');
+    expect(detectLanguage('漢字')).toBe('zh-Hant');
+  });
+});
+
+describe('isSingleWord', () => {
+  it('treats short single tokens as words', () => {
+    expect(isSingleWord('hello')).toBe(true);
+  });
+
+  it('rejects whitespace-delimited phrases', () => {
+    expect(isSingleWord('two words')).toBe(false);
+  });
+
+  it('rejects overly long tokens', () => {
+    const longWord = 'a'.repeat(31);
+    expect(isSingleWord(longWord)).toBe(false);
+  });
+
+  it('limits CJK word length', () => {
+    expect(isSingleWord('日本語')).toBe(true);
+    expect(isSingleWord('你好世界啊')).toBe(false);
+  });
+});
+
+describe('Chinese variant helpers', () => {
+  it('detects simplified vs traditional variants', () => {
+    expect(detectZhVariant('汉字').variant).toBe('simplified');
+    expect(detectZhVariant('漢字').variant).toBe('traditional');
+  });
+
+  it('maps variants to lang codes', () => {
+    expect(detectZhLangCode('汉字')).toBe('zh-Hans');
+    expect(detectZhLangCode('漢字')).toBe('zh-Hant');
+  });
+});
+
+describe('target language calculation', () => {
+  it('prefers native when source matches learning language family', () => {
+    expect(calculateTargetLang('ja', 'en', 'ja')).toBe('en');
+  });
+
+  it('prefers learning when source matches native language family', () => {
+    expect(calculateTargetLang('en', 'en', 'ja')).toBe('ja');
+  });
+
+  it('defaults to native when source is unrelated', () => {
+    expect(calculateTargetLang('fr', 'en', 'ja')).toBe('en');
+  });
+
+  it('treats Chinese variants as same family', () => {
+    expect(isSameLangFamily('zh-Hans', 'zh-Hant')).toBe(true);
+  });
+});
+
+describe('language labels', () => {
+  it('includes English option', () => {
+    const options = getLanguageOptions();
+    expect(options.some((opt) => opt.value === 'en')).toBe(true);
+  });
+
+  it('formats prompt language for variants', () => {
+    const label = getPromptLanguage('zh-Hans');
+    expect(label).toContain('Chinese');
+    expect(label).toContain('简体中文');
+  });
+});

@@ -28,14 +28,14 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="p-4 w-full max-w-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg shadow-lg">
+        <div className="p-4 w-full max-w-lg bg-background border border-border rounded-lg shadow-lg">
           <div className="flex flex-col items-center text-center space-y-4">
-            <div className="p-3 bg-red-50 dark:bg-red-900/20 rounded-full">
-              <AlertTriangle className="w-6 h-6 text-red-500 dark:text-red-400" />
+            <div className="p-3 bg-red-500/10 rounded-full">
+              <AlertTriangle className="w-6 h-6 text-red-500" />
             </div>
             <div>
-              <h3 className="font-medium text-zinc-900 dark:text-zinc-100">Something went wrong</h3>
-              <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+              <h3 className="font-medium text-foreground">Something went wrong</h3>
+              <p className="text-sm text-muted-foreground mt-1">
                 An error occurred while rendering the translator.
               </p>
             </div>

@@ -9,7 +9,7 @@ export function Spinner({ className, size = 'md' }: SpinnerProps) {
   return (
     <svg
       className={cn(
-        'animate-spin text-blue-600',
+        'animate-spin text-accent',
         size === 'sm' && 'h-4 w-4',
         size === 'md' && 'h-5 w-5',
         size === 'lg' && 'h-6 w-6',

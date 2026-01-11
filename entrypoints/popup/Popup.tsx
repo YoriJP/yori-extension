@@ -18,8 +18,8 @@ export function Popup() {
 
   if (isLoading || needsOnboarding) {
     return (
-      <div className="font-sans w-[480px] h-[200px] bg-zinc-900 flex items-center justify-center">
-        <span className="text-zinc-400">Loading...</span>
+      <div className="font-sans w-[480px] h-[200px] bg-background flex items-center justify-center">
+        <span className="text-muted-foreground">Loading...</span>
       </div>
     );
   }
