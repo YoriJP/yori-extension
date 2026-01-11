@@ -1,30 +1,31 @@
 import { zIndex } from '@/lib/design';
 import { CONTAINER_ID, INNER_ID } from './constants';
 
-let stylesLoaded = false;
-
 function applyShadowStyles(shadow: ShadowRoot) {
-  if (!stylesLoaded) {
+  if (!shadow.querySelector('link[data-yori-style="tailwind"]')) {
     const tailwindLink = document.createElement('link');
     tailwindLink.rel = 'stylesheet';
+    tailwindLink.dataset.yoriStyle = 'tailwind';
     tailwindLink.href = browser.runtime.getURL(
       'content-scripts/content.css' as import('wxt/browser').PublicPath
     );
     shadow.appendChild(tailwindLink);
-    stylesLoaded = true;
   }
 
-  const baseStyle = document.createElement('style');
-  baseStyle.textContent = `
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
-    :host {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    }
-    * {
-      box-sizing: border-box;
-    }
-  `;
-  shadow.appendChild(baseStyle);
+  if (!shadow.querySelector('style[data-yori-style="base"]')) {
+    const baseStyle = document.createElement('style');
+    baseStyle.dataset.yoriStyle = 'base';
+    baseStyle.textContent = `
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+      :host {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+    `;
+    shadow.appendChild(baseStyle);
+  }
 }
 
 export function getContainer(): HTMLDivElement {

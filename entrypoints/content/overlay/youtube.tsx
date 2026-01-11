@@ -99,10 +99,18 @@ export function createYouTubeController({ onSummarize }: YouTubeControllerOption
     timeouts.add(timeoutId);
   };
 
+  const clearPendingTimeouts = () => {
+    timeouts.forEach((timeoutId) => {
+      window.clearTimeout(timeoutId);
+    });
+    timeouts.clear();
+  };
+
   const checkAndInject = () => {
     const currentVideoId = extractVideoId(window.location.href);
     if (currentVideoId !== lastVideoId) {
       lastVideoId = currentVideoId;
+      clearPendingTimeouts();
       removeYouTubeButton();
 
       if (currentVideoId && isYouTubePage()) {
@@ -129,10 +137,7 @@ export function createYouTubeController({ onSummarize }: YouTubeControllerOption
       observer = null;
     }
 
-    timeouts.forEach((timeoutId) => {
-      window.clearTimeout(timeoutId);
-    });
-    timeouts.clear();
+    clearPendingTimeouts();
 
     window.removeEventListener('yt-navigate-finish', checkAndInject);
   };
