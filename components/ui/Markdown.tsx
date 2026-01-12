@@ -50,16 +50,13 @@ function seekYouTube(seconds: number): void {
 /**
  * Process inline formatting: bold, italic, code, timestamps
  */
-function processInline(
-  text: string,
-  onTimestampClick?: (seconds: number) => void
-): ReactNode[] {
+function processInline(text: string, onTimestampClick?: (seconds: number) => void): ReactNode[] {
   const result: ReactNode[] = [];
-  
+
   // Combined regex for all inline elements
   // Order matters: bold before italic (** vs *)
   const inlineRegex = /(\*\*(.+?)\*\*)|(\*(.+?)\*)|(`([^`]+)`)|(\b(\d{1,2}:\d{2}(?::\d{2})?)\b)/g;
-  
+
   let lastIndex = 0;
   let match: RegExpExecArray | null;
   let keyIndex = 0;
@@ -72,16 +69,24 @@ function processInline(
 
     if (match[1]) {
       // Bold: **text**
-      result.push(<strong key={keyIndex++} className="font-semibold text-foreground">{match[2]}</strong>);
+      result.push(
+        <strong key={keyIndex++} className="font-semibold text-foreground">
+          {match[2]}
+        </strong>,
+      );
     } else if (match[3]) {
       // Italic: *text*
-      result.push(<em key={keyIndex++} className="italic">{match[4]}</em>);
+      result.push(
+        <em key={keyIndex++} className="italic">
+          {match[4]}
+        </em>,
+      );
     } else if (match[5]) {
       // Inline code: `code`
       result.push(
         <code key={keyIndex++} className="bg-muted px-1 py-0.5 rounded text-[0.9em] font-mono">
           {match[6]}
-        </code>
+        </code>,
       );
     } else if (match[7] && onTimestampClick) {
       // Timestamp: 0:00, 1:23, 12:34, 1:23:45
@@ -96,7 +101,7 @@ function processInline(
           title={`Jump to ${timestamp}`}
         >
           {timestamp}
-        </button>
+        </button>,
       );
     } else if (match[7]) {
       // Timestamp without click handler - just render as text
@@ -198,7 +203,7 @@ function parseBlocks(text: string): ParsedBlock[] {
  */
 function renderBlocks(
   blocks: ParsedBlock[],
-  onTimestampClick?: (seconds: number) => void
+  onTimestampClick?: (seconds: number) => void,
 ): ReactNode[] {
   const result: ReactNode[] = [];
   let listItems: ReactNode[] = [];
@@ -208,15 +213,21 @@ function renderBlocks(
     if (listItems.length > 0) {
       if (listType === 'ul') {
         result.push(
-          <ul key={result.length} className="list-disc list-inside space-y-1 my-2 text-muted-foreground">
+          <ul
+            key={result.length}
+            className="list-disc list-inside space-y-1.5 my-2 text-sm text-foreground/90"
+          >
             {listItems}
-          </ul>
+          </ul>,
         );
       } else {
         result.push(
-          <ol key={result.length} className="list-decimal list-inside space-y-1 my-2 text-muted-foreground">
+          <ol
+            key={result.length}
+            className="list-decimal list-inside space-y-1.5 my-2 text-sm text-foreground/90"
+          >
             {listItems}
-          </ol>
+          </ol>,
         );
       }
       listItems = [];
@@ -233,7 +244,7 @@ function renderBlocks(
         listType = 'ul';
       }
       listItems.push(
-        <li key={listItems.length}>{processInline(block.content, onTimestampClick)}</li>
+        <li key={listItems.length}>{processInline(block.content, onTimestampClick)}</li>,
       );
       continue;
     }
@@ -244,7 +255,7 @@ function renderBlocks(
         listType = 'ol';
       }
       listItems.push(
-        <li key={listItems.length}>{processInline(block.content, onTimestampClick)}</li>
+        <li key={listItems.length}>{processInline(block.content, onTimestampClick)}</li>,
       );
       continue;
     }
@@ -262,7 +273,7 @@ function renderBlocks(
       result.push(
         <HeadingTag key={i} className={headingClasses[HeadingTag]}>
           {processInline(block.content, onTimestampClick)}
-        </HeadingTag>
+        </HeadingTag>,
       );
       continue;
     }
@@ -274,16 +285,16 @@ function renderBlocks(
           className="border-l-2 border-accent/50 pl-3 my-2 text-muted-foreground italic"
         >
           {processInline(block.content, onTimestampClick)}
-        </blockquote>
+        </blockquote>,
       );
       continue;
     }
 
     // Paragraph
     result.push(
-      <p key={i} className="text-muted-foreground leading-relaxed mb-2 last:mb-0">
+      <p key={i} className="text-sm text-foreground/90 leading-relaxed mb-2 last:mb-0">
         {processInline(block.content, onTimestampClick)}
-      </p>
+      </p>,
     );
   }
 
@@ -295,21 +306,22 @@ function renderBlocks(
  * Lightweight markdown renderer component
  * Supports: headings, bold, italic, lists, blockquotes, inline code, timestamps
  */
-export const Markdown = forwardRef<HTMLDivElement, MarkdownProps>(
-  function Markdown({ children, className, enableTimestampLinks = false }, ref) {
-    const handleTimestampClick = useCallback((seconds: number) => {
-      seekYouTube(seconds);
-    }, []);
+export const Markdown = forwardRef<HTMLDivElement, MarkdownProps>(function Markdown(
+  { children, className, enableTimestampLinks = false },
+  ref,
+) {
+  const handleTimestampClick = useCallback((seconds: number) => {
+    seekYouTube(seconds);
+  }, []);
 
-    const rendered = useMemo(() => {
-      const blocks = parseBlocks(children);
-      return renderBlocks(blocks, enableTimestampLinks ? handleTimestampClick : undefined);
-    }, [children, enableTimestampLinks, handleTimestampClick]);
+  const rendered = useMemo(() => {
+    const blocks = parseBlocks(children);
+    return renderBlocks(blocks, enableTimestampLinks ? handleTimestampClick : undefined);
+  }, [children, enableTimestampLinks, handleTimestampClick]);
 
-    return (
-      <div ref={ref} className={cn('markdown-content', className)}>
-        {rendered}
-      </div>
-    );
-  }
-);
+  return (
+    <div ref={ref} className={cn('markdown-content', className)}>
+      {rendered}
+    </div>
+  );
+});

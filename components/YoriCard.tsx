@@ -1,18 +1,29 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { Copy, Check, X, Settings, Volume2, Square, ArrowRightLeft, Sparkles, Languages, RotateCcw, SendHorizontal, Search, FileText, FileDiff } from 'lucide-react';
+import {
+  Copy,
+  Check,
+  X,
+  Settings,
+  Volume2,
+  Square,
+  ArrowRightLeft,
+  Sparkles,
+  Languages,
+  RotateCcw,
+  SendHorizontal,
+  Search,
+  FileText,
+  FileDiff,
+} from 'lucide-react';
 import { Button, Textarea, LanguageSelect, SkeletonLines, Markdown } from './ui';
+import { ToggleGroup } from './ui/ToggleGroup';
 import { DiffView } from './DiffView';
 import { InlineSettings } from './InlineSettings';
 import { SummaryContent } from './SummaryContent';
 import { useTranslate, useTranslation, useSettings, useTTS, useSummarize } from '@/hooks';
 import { isRTL } from '@/lib/lang';
 import { cn, copyRichText } from '@/lib/utils';
-import type {
-  LangCode,
-  TranslateMode,
-  TranslateResult,
-  ContextWordResult,
-} from '@/lib/types';
+import type { LangCode, TranslateMode, TranslateResult, ContextWordResult } from '@/lib/types';
 
 type CardMode = TranslateMode | 'summarize';
 
@@ -44,7 +55,6 @@ function getPronunciation(result: TranslateResult | null): string | undefined {
   return result.pronunciation;
 }
 
-
 function getContextMeaning(result: TranslateResult | null): string | undefined {
   if (!result || !('meaning' in result)) return undefined;
   return (result as ContextWordResult).meaning;
@@ -55,20 +65,31 @@ function getContextRole(result: TranslateResult | null): string | undefined {
   return (result as ContextWordResult).role;
 }
 
-function getContextIdiom(result: TranslateResult | null): { phrase: string; meaning: string } | undefined {
+function getContextIdiom(
+  result: TranslateResult | null,
+): { phrase: string; meaning: string } | undefined {
   if (!result || !('idiom' in result)) return undefined;
   return (result as ContextWordResult).idiom;
 }
 
-function getContextOtherMeanings(result: TranslateResult | null): Array<{ meaning: string; context: string }> | undefined {
+function getContextOtherMeanings(
+  result: TranslateResult | null,
+): Array<{ meaning: string; context: string }> | undefined {
   if (!result || !('otherMeanings' in result)) return undefined;
   return (result as ContextWordResult).otherMeanings;
 }
 
-function getContextExamples(result: TranslateResult | null): Array<{ sentence: string; translation: string }> | undefined {
+function getContextExamples(
+  result: TranslateResult | null,
+): Array<{ sentence: string; translation: string }> | undefined {
   if (!result || !('examples' in result)) return undefined;
   const examples = (result as ContextWordResult).examples;
-  if (examples && examples.length > 0 && typeof examples[0] === 'object' && 'sentence' in examples[0]) {
+  if (
+    examples &&
+    examples.length > 0 &&
+    typeof examples[0] === 'object' &&
+    'sentence' in examples[0]
+  ) {
     return examples as Array<{ sentence: string; translation: string }>;
   }
   return undefined;
@@ -94,15 +115,15 @@ function SelectionPopover({
 
   useEffect(() => {
     doTranslate(
-      text, 
-      'translate', 
+      text,
+      'translate',
       contextLang,
       explainInLang,
       'educational',
       undefined,
       context,
       contextLang,
-      explainInLang
+      explainInLang,
     );
   }, [text, context, contextLang, explainInLang, doTranslate]);
 
@@ -127,7 +148,7 @@ function SelectionPopover({
 
   const isValidRect = rect.width > 0 || rect.height > 0 || rect.left > 0 || rect.top > 0;
   const safeTop = isValidRect ? Math.max(80, rect.top - 8) : window.innerHeight / 3;
-  const safeLeft = isValidRect 
+  const safeLeft = isValidRect
     ? Math.min(Math.max(140, rect.left + rect.width / 2), window.innerWidth - 140)
     : window.innerWidth / 2;
 
@@ -162,11 +183,13 @@ function SelectionPopover({
                   <span className="text-xs text-muted-foreground font-mono">{pronunciation}</span>
                 )}
                 {role && (
-                  <span className="text-[10px] text-muted-foreground bg-surface px-1.5 py-0.5 rounded">{role}</span>
+                  <span className="text-[10px] text-muted-foreground bg-surface px-1.5 py-0.5 rounded">
+                    {role}
+                  </span>
                 )}
               </div>
             </div>
-            
+
             {idiom && (
               <div className="bg-amber-500/10 border border-amber-500/20 rounded-md p-2 space-y-1">
                 <div className="text-xs text-amber-300 font-medium">{idiom.phrase}</div>
@@ -243,7 +266,7 @@ export function YoriCard({
   }, [settingsLoading, needsOnboarding, onClose]);
 
   const [mode, setModeState] = useState<CardMode>(initialMode);
-  
+
   const translation = useTranslation({
     initialText: initialMode !== 'summarize' ? initialText : '',
     initialMode: initialMode !== 'summarize' ? initialMode : 'translate',
@@ -276,8 +299,10 @@ export function YoriCard({
     context: string;
     contextLang: LangCode;
   } | null>(null);
-  
-  const [summarizeText, setSummarizeText] = useState(initialMode === 'summarize' ? initialText : '');
+
+  const [summarizeText, setSummarizeText] = useState(
+    initialMode === 'summarize' ? initialText : '',
+  );
 
   const hasCheckedInitialSettings = useRef(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -297,28 +322,31 @@ export function YoriCard({
   const insights = getInsights(displayResult);
   const hasResult = displayResult && mainText;
 
-  const setMode = useCallback((newMode: CardMode) => {
-    const prevMode = mode;
-    setModeState(newMode);
-    
-    if (newMode === 'summarize') {
-      setSummarizeText(translation.text);
-      translation.clearResults();
-      setShowDiff(false);
-    } else if (prevMode === 'summarize') {
-      translation.setText(summarizeText);
-      clearSummarize();
-    } else {
-      translation.setMode(newMode);
-      setShowDiff(false);
-    }
-  }, [mode, translation, clearSummarize, summarizeText]);
+  const setMode = useCallback(
+    (newMode: CardMode) => {
+      const prevMode = mode;
+      setModeState(newMode);
+
+      if (newMode === 'summarize') {
+        setSummarizeText(translation.text);
+        translation.clearResults();
+        setShowDiff(false);
+      } else if (prevMode === 'summarize') {
+        translation.setText(summarizeText);
+        clearSummarize();
+      } else {
+        translation.setMode(newMode);
+        setShowDiff(false);
+      }
+    },
+    [mode, translation, clearSummarize, summarizeText],
+  );
 
   useEffect(() => {
     if (settingsLoading || hasCheckedInitialSettings.current) return;
-    
+
     const hasKey = !!settings.apiKeys[settings.provider];
-    
+
     if (!hasKey) {
       setShowSettings(true);
     }
@@ -336,13 +364,22 @@ export function YoriCard({
       !settingsLoading
     ) {
       const hasKey = !!settings.apiKeys[settings.provider];
-      
+
       if (hasKey) {
         hasAutoStarted.current = true;
         doSummarize();
       }
     }
-  }, [autoStartSummarize, initialMode, isSummarizing, summaryResult, settingsLoading, settings.provider, settings.apiKeys, doSummarize]);
+  }, [
+    autoStartSummarize,
+    initialMode,
+    isSummarizing,
+    summaryResult,
+    settingsLoading,
+    settings.provider,
+    settings.apiKeys,
+    doSummarize,
+  ]);
 
   const handleSpeak = useCallback(
     (text: string, lang: LangCode, target: 'input' | 'output') => {
@@ -355,7 +392,7 @@ export function YoriCard({
         speak(text, lang);
       }
     },
-    [isSpeaking, speakingTarget, speak, stop]
+    [isSpeaking, speakingTarget, speak, stop],
   );
 
   useEffect(() => {
@@ -374,7 +411,7 @@ export function YoriCard({
         onClose?.();
       }
     },
-    [translation, onClose]
+    [translation, onClose],
   );
 
   const handleCopy = useCallback(async () => {
@@ -393,69 +430,73 @@ export function YoriCard({
     translation.reset();
   }, [translation]);
 
-  const handleSelection = useCallback((e: React.MouseEvent) => {
-    const target = e.target as HTMLElement;
-    
-    const isFromTextarea = target.tagName === 'TEXTAREA';
-    const isFromOutput = target.closest('[data-output-area]') !== null;
-    
-    if (isFromTextarea) {
-      const textarea = target as HTMLTextAreaElement;
-      const start = textarea.selectionStart;
-      const end = textarea.selectionEnd;
-      
-      if (start === end) {
-        setSelection(null);
+  const handleSelection = useCallback(
+    (e: React.MouseEvent) => {
+      const target = e.target as HTMLElement;
+
+      const isFromTextarea = target.tagName === 'TEXTAREA';
+      const isFromOutput = target.closest('[data-output-area]') !== null;
+
+      if (isFromTextarea) {
+        const textarea = target as HTMLTextAreaElement;
+        const start = textarea.selectionStart;
+        const end = textarea.selectionEnd;
+
+        if (start === end) {
+          setSelection(null);
+          return;
+        }
+
+        const text = textarea.value.substring(start, end).trim();
+        if (text.length < 2) {
+          setSelection(null);
+          return;
+        }
+
+        const rect = new DOMRect(e.clientX, e.clientY, 0, 0);
+        setSelection({
+          text,
+          rect,
+          source: 'input',
+          context: translation.text,
+          contextLang: translation.sourceLang,
+        });
         return;
       }
-      
-      const text = textarea.value.substring(start, end).trim();
-      if (text.length < 2) {
-        setSelection(null);
+
+      const rootNode = inputRef.current?.getRootNode();
+
+      type ShadowRootWithSelection = ShadowRoot & { getSelection?: () => Selection | null };
+      const shadowRoot =
+        rootNode instanceof ShadowRoot ? (rootNode as ShadowRootWithSelection) : null;
+      const selectionObj =
+        shadowRoot && typeof shadowRoot.getSelection === 'function'
+          ? shadowRoot.getSelection()
+          : window.getSelection();
+
+      if (!selectionObj || selectionObj.toString().trim().length < 2) {
+        if (selectionObj && selectionObj.isCollapsed) {
+          setSelection(null);
+        }
         return;
       }
-      
-      const rect = new DOMRect(e.clientX, e.clientY, 0, 0);
-      setSelection({ 
-        text, 
+
+      const selectedText = selectionObj.toString().trim();
+      const range = selectionObj.getRangeAt(0);
+      const rect = range.getBoundingClientRect();
+
+      const displayTargetLang = mode === 'polish' ? translation.sourceLang : translation.targetLang;
+
+      setSelection({
+        text: selectedText,
         rect,
-        source: 'input',
-        context: translation.text,
-        contextLang: translation.sourceLang,
+        source: isFromOutput ? 'output' : 'input',
+        context: isFromOutput ? mainText : translation.text,
+        contextLang: isFromOutput ? displayTargetLang : translation.sourceLang,
       });
-      return;
-    }
-    
-    const rootNode = inputRef.current?.getRootNode();
-
-    type ShadowRootWithSelection = ShadowRoot & { getSelection?: () => Selection | null };
-    const shadowRoot = rootNode instanceof ShadowRoot ? (rootNode as ShadowRootWithSelection) : null;
-    const selectionObj =
-      shadowRoot && typeof shadowRoot.getSelection === 'function'
-        ? shadowRoot.getSelection()
-        : window.getSelection();
-
-    if (!selectionObj || selectionObj.toString().trim().length < 2) {
-      if (selectionObj && selectionObj.isCollapsed) {
-        setSelection(null);
-      }
-      return;
-    }
-
-    const selectedText = selectionObj.toString().trim();
-    const range = selectionObj.getRangeAt(0);
-    const rect = range.getBoundingClientRect();
-
-    const displayTargetLang = mode === 'polish' ? translation.sourceLang : translation.targetLang;
-
-    setSelection({ 
-      text: selectedText, 
-      rect,
-      source: isFromOutput ? 'output' : 'input',
-      context: isFromOutput ? mainText : translation.text,
-      contextLang: isFromOutput ? displayTargetLang : translation.sourceLang,
-    });
-  }, [translation.text, translation.sourceLang, translation.targetLang, mainText, mode]);
+    },
+    [translation.text, translation.sourceLang, translation.targetLang, mainText, mode],
+  );
 
   useEffect(() => {
     if (!selection) setShowSelectionResult(false);
@@ -471,53 +512,55 @@ export function YoriCard({
     const rect = selection.rect;
     const isValidRect = rect.width > 0 || rect.height > 0 || rect.left > 0 || rect.top > 0;
     const safeTop = isValidRect ? Math.max(50, rect.top - 35) : window.innerHeight / 3;
-    const safeLeft = isValidRect 
+    const safeLeft = isValidRect
       ? Math.min(Math.max(60, rect.left + rect.width / 2), window.innerWidth - 60)
       : window.innerWidth / 2;
 
     return (
-        <div
-            style={{
-                position: 'fixed',
-                top: `${safeTop}px`,
-                left: `${safeLeft}px`,
-                transform: 'translate(-50%, 0)',
-                zIndex: 40,
-            }}
-            className="animate-in fade-in zoom-in-95 duration-150"
+      <div
+        style={{
+          position: 'fixed',
+          top: `${safeTop}px`,
+          left: `${safeLeft}px`,
+          transform: 'translate(-50%, 0)',
+          zIndex: 40,
+        }}
+        className="animate-in fade-in zoom-in-95 duration-150"
+      >
+        <button
+          onMouseDown={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setShowSelectionResult(true);
+          }}
+          className="bg-surface hover:bg-surface/80 text-foreground text-xs font-medium px-2 py-1 rounded-md shadow-lg border border-border flex items-center gap-1.5 transition-colors"
         >
-                <button
-                    onMouseDown={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setShowSelectionResult(true);
-                    }}
-                    className="bg-surface hover:bg-surface/80 text-foreground text-xs font-medium px-2 py-1 rounded-md shadow-lg border border-border flex items-center gap-1.5 transition-colors"
-                >
-                    <Search className="w-3 h-3" />
-                    Lookup
-                </button>
-        </div>
+          <Search className="w-3 h-3" />
+          Lookup
+        </button>
+      </div>
     );
   };
 
   return (
-    <div 
-        className="font-sans w-full flex-1 min-h-0 flex flex-col bg-background text-foreground overflow-hidden"
-        onMouseUp={handleSelection}
+    <div
+      className="font-sans w-full flex-1 min-h-0 flex flex-col bg-background text-foreground overflow-hidden"
+      onMouseUp={handleSelection}
     >
       {!hasApiKey && onOpenSettings ? (
         <div className="flex flex-col items-center justify-center p-8 text-center min-h-[280px]">
-           <div className="w-12 h-12 bg-surface rounded-xl flex items-center justify-center mb-4">
+          <div className="w-12 h-12 bg-surface rounded-xl flex items-center justify-center mb-4">
             <Settings className="h-5 w-5 text-muted-foreground" />
           </div>
           <h3 className="text-sm font-medium text-foreground mb-1">Setup Required</h3>
           <p className="text-xs text-muted-foreground mb-4">Add your API key to start.</p>
-          <Button onClick={onOpenSettings} size="sm" variant="secondary">Settings</Button>
+          <Button onClick={onOpenSettings} size="sm" variant="secondary">
+            Settings
+          </Button>
         </div>
       ) : showSettings ? (
-        <InlineSettings 
-          onBack={() => setShowSettings(false)} 
+        <InlineSettings
+          onBack={() => setShowSettings(false)}
           showBackButton={true}
           onStart={() => setShowSettings(false)}
         />
@@ -525,51 +568,39 @@ export function YoriCard({
         <div className="flex flex-col flex-1 min-h-0 p-4 gap-4 overflow-hidden">
           {selection && !showSelectionResult && <SelectionTrigger />}
           {selection && showSelectionResult && (
-              <SelectionPopover 
-                  text={selection.text}
-                  rect={selection.rect}
-                  onClose={() => setSelection(null)}
-                  context={selection.context}
-                  contextLang={selection.contextLang}
-                  explainInLang={settings.nativeLanguage!}
-              />
+            <SelectionPopover
+              text={selection.text}
+              rect={selection.rect}
+              onClose={() => setSelection(null)}
+              context={selection.context}
+              contextLang={selection.contextLang}
+              explainInLang={settings.nativeLanguage!}
+            />
           )}
 
           <div className="flex items-center justify-between shrink-0">
             {!isSummarizeOnly ? (
-              <div className="flex items-center gap-1 bg-surface p-1 rounded-lg">
-                {[
-                  { id: 'translate', label: 'Translate', icon: Languages },
-                  { id: 'polish', label: 'Polish', icon: Sparkles },
-                  { id: 'summarize', label: 'Summarize', icon: FileText },
-                ].map((m) => (
-                  <button
-                    key={m.id}
-                    onClick={() => setMode(m.id as CardMode)}
-                    className={cn(
-                      "flex items-center gap-2 px-3 py-1.5 rounded-md text-[12px] font-medium transition-all",
-                      mode === m.id
-                        ? "bg-muted text-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground hover:bg-surface"
-                    )}
-                  >
-                    <m.icon className={cn("w-3.5 h-3.5", mode === m.id ? "text-accent" : "opacity-70")} />
-                    {m.label}
-                  </button>
-                ))}
-              </div>
+              <ToggleGroup
+                options={[
+                  { value: 'translate', label: 'Translate', icon: Languages },
+                  { value: 'polish', label: 'Polish', icon: Sparkles },
+                  { value: 'summarize', label: 'Summarize', icon: FileText },
+                ]}
+                value={mode}
+                onValueChange={(v) => setMode(v as CardMode)}
+              />
             ) : (
-               <div className="flex items-center gap-2 px-1">
-                 <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                   <Sparkles className="w-4 h-4 text-primary" />
-                 </div>
-                 <span className="font-medium text-sm">Summary</span>
-               </div>
+              <div className="flex items-center gap-2 px-1">
+                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <Sparkles className="w-4 h-4 text-primary" />
+                </div>
+                <span className="font-medium text-sm">Summary</span>
+              </div>
             )}
 
             <div className="flex items-center gap-1">
-               {showSettingsIcon && (
-                <button 
+              {showSettingsIcon && (
+                <button
                   onClick={handleOpenSettings}
                   className="p-2 text-muted-foreground hover:text-foreground rounded-lg hover:bg-surface transition-colors"
                 >
@@ -577,7 +608,7 @@ export function YoriCard({
                 </button>
               )}
               {showCloseButton && onClose && (
-                <button 
+                <button
                   onClick={onClose}
                   className="p-2 text-muted-foreground hover:text-red-400 rounded-lg hover:bg-surface transition-colors"
                 >
@@ -589,27 +620,27 @@ export function YoriCard({
 
           {mode !== 'summarize' && (
             <div className="flex items-center gap-2 shrink-0">
-                <LanguageSelect value={translation.sourceLang} onChange={translation.setSourceLang} />
-                
-                <button 
-                  onClick={handleSwapLanguages}
-                  disabled={mode === 'polish' || !translation.hasResult}
-                  className={cn(
-                    'p-2 rounded-full transition-colors shrink-0',
-                    mode === 'polish' || !translation.hasResult
-                      ? 'text-muted-foreground/50 cursor-not-allowed'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-                  )}
-                  title="Swap Languages"
-                >
-                  <ArrowRightLeft className="w-3.5 h-3.5" />
-                </button>
+              <LanguageSelect value={translation.sourceLang} onChange={translation.setSourceLang} />
 
-                <LanguageSelect 
-                  value={displayTargetLang} 
-                  onChange={translation.setTargetLang} 
-                  disabled={mode === 'polish'}
-                />
+              <button
+                onClick={handleSwapLanguages}
+                disabled={mode === 'polish' || !translation.hasResult}
+                className={cn(
+                  'p-2 rounded-full transition-colors shrink-0',
+                  mode === 'polish' || !translation.hasResult
+                    ? 'text-muted-foreground/50 cursor-not-allowed'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-muted',
+                )}
+                title="Swap Languages"
+              >
+                <ArrowRightLeft className="w-3.5 h-3.5" />
+              </button>
+
+              <LanguageSelect
+                value={displayTargetLang}
+                onChange={translation.setTargetLang}
+                disabled={mode === 'polish'}
+              />
             </div>
           )}
 
@@ -642,10 +673,10 @@ export function YoriCard({
                         onClick={() => doSummarizeText(summarizeText)}
                         disabled={!summarizeText.trim()}
                         className={cn(
-                          "p-1.5 rounded-md flex items-center justify-center transition-all",
-                          summarizeText.trim() 
-                            ? "bg-primary text-primary-foreground hover:bg-primary/90" 
-                            : "bg-muted text-muted-foreground cursor-not-allowed"
+                          'p-1.5 rounded-md flex items-center justify-center transition-all',
+                          summarizeText.trim()
+                            ? 'bg-primary text-primary-foreground hover:bg-primary/90'
+                            : 'bg-muted text-muted-foreground cursor-not-allowed',
                         )}
                         title="Summarize"
                       >
@@ -709,7 +740,11 @@ export function YoriCard({
                         className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
                         title={copied ? 'Copied' : 'Copy'}
                       >
-                        {copied ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
+                        {copied ? (
+                          <Check className="w-4 h-4 text-emerald-500" />
+                        ) : (
+                          <Copy className="w-4 h-4" />
+                        )}
                       </button>
                       {!isSummarizing && (
                         <button
@@ -722,7 +757,7 @@ export function YoriCard({
                       )}
                     </div>
                   )}
-                  
+
                   {isSummarizing && (
                     <div className="absolute top-3 right-3">
                       <button
@@ -745,26 +780,39 @@ export function YoriCard({
                   value={translation.text}
                   onChange={(e) => translation.setText(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder={mode === 'translate' ? "Enter text to translate..." : "Paste text to polish..."}
+                  placeholder={
+                    mode === 'translate' ? 'Enter text to translate...' : 'Paste text to polish...'
+                  }
                   autoResize={false}
                   className="flex-1 min-h-0"
                   spellCheck={false}
                   autoFocus
                 />
-                
+
                 <div className="pt-2.5 flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     {translation.text && settings.ttsEnabled && (
                       <button
-                        onClick={() => handleSpeak(translation.text, translation.sourceLang, 'input')}
-                        className={cn("p-1.5 rounded-md hover:bg-muted transition-colors", speakingTarget === 'input' ? "text-accent" : "text-muted-foreground hover:text-foreground")}
+                        onClick={() =>
+                          handleSpeak(translation.text, translation.sourceLang, 'input')
+                        }
+                        className={cn(
+                          'p-1.5 rounded-md hover:bg-muted transition-colors',
+                          speakingTarget === 'input'
+                            ? 'text-accent'
+                            : 'text-muted-foreground hover:text-foreground',
+                        )}
                       >
-                        {speakingTarget === 'input' ? <Square className="w-3.5 h-3.5 fill-current" /> : <Volume2 className="w-3.5 h-3.5" />}
+                        {speakingTarget === 'input' ? (
+                          <Square className="w-3.5 h-3.5 fill-current" />
+                        ) : (
+                          <Volume2 className="w-3.5 h-3.5" />
+                        )}
                       </button>
                     )}
                     {translation.text.length > 0 && (
-                      <button 
-                        onClick={handleClear} 
+                      <button
+                        onClick={handleClear}
                         className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
                         title="Clear"
                       >
@@ -772,19 +820,23 @@ export function YoriCard({
                       </button>
                     )}
                   </div>
-                  
+
                   <button
-                    onClick={translation.isLoading ? translation.abort : () => translation.translate()}
+                    onClick={
+                      translation.isLoading ? translation.abort : () => translation.translate()
+                    }
                     disabled={!translation.isLoading && !translation.text.trim()}
                     className={cn(
-                      "p-1.5 rounded-md flex items-center justify-center transition-all",
-                      translation.isLoading 
-                        ? "bg-red-500/20 text-red-400 hover:bg-red-500/30" 
-                        : translation.text.trim() 
-                          ? "bg-primary text-primary-foreground hover:bg-primary/90" 
-                          : "bg-muted text-muted-foreground cursor-not-allowed"
+                      'p-1.5 rounded-md flex items-center justify-center transition-all',
+                      translation.isLoading
+                        ? 'bg-red-500/20 text-red-400 hover:bg-red-500/30'
+                        : translation.text.trim()
+                          ? 'bg-primary text-primary-foreground hover:bg-primary/90'
+                          : 'bg-muted text-muted-foreground cursor-not-allowed',
                     )}
-                    title={translation.isLoading ? "Cancel" : mode === 'polish' ? 'Polish' : 'Translate'}
+                    title={
+                      translation.isLoading ? 'Cancel' : mode === 'polish' ? 'Polish' : 'Translate'
+                    }
                   >
                     {translation.isLoading ? (
                       <Square className="w-3.5 h-3.5 fill-current" />
@@ -800,15 +852,20 @@ export function YoriCard({
                   <div data-output-area className="overflow-y-auto custom-scrollbar flex-1 min-h-0">
                     {translation.error ? (
                       <div className="flex items-center justify-center py-8">
-                        <span className="text-sm text-red-400 text-center">{translation.error.message}</span>
+                        <span className="text-sm text-red-400 text-center">
+                          {translation.error.message}
+                        </span>
                       </div>
                     ) : (
                       <div className="space-y-4">
                         <div className="space-y-2">
-                          <div className={cn(
-                            "text-base leading-relaxed text-foreground whitespace-pre-wrap select-text",
-                            isRTL(displayTargetLang) && "text-right"
-                          )} dir={isRTL(displayTargetLang) ? 'rtl' : 'ltr'}>
+                          <div
+                            className={cn(
+                              'text-base leading-relaxed text-foreground whitespace-pre-wrap select-text',
+                              isRTL(displayTargetLang) && 'text-right',
+                            )}
+                            dir={isRTL(displayTargetLang) ? 'rtl' : 'ltr'}
+                          >
                             {mode === 'polish' && showDiff ? (
                               <DiffView original={translation.text} modified={mainText} />
                             ) : (
@@ -825,7 +882,10 @@ export function YoriCard({
                         {insights && insights.length > 0 && (
                           <ul className="space-y-1.5">
                             {insights.map((insight, i) => (
-                              <li key={i} className="flex gap-2 text-sm text-muted-foreground leading-relaxed">
+                              <li
+                                key={i}
+                                className="flex gap-2 text-sm text-muted-foreground leading-relaxed"
+                              >
                                 <span className="text-muted-foreground/60 select-none">•</span>
                                 <span>{insight}</span>
                               </li>
@@ -841,20 +901,29 @@ export function YoriCard({
                       {mainText && settings.ttsEnabled && (
                         <button
                           onClick={() => handleSpeak(mainText, displayTargetLang, 'output')}
-                          className={cn("p-1.5 rounded-md hover:bg-muted transition-colors", speakingTarget === 'output' ? "text-accent" : "text-muted-foreground hover:text-foreground")}
+                          className={cn(
+                            'p-1.5 rounded-md hover:bg-muted transition-colors',
+                            speakingTarget === 'output'
+                              ? 'text-accent'
+                              : 'text-muted-foreground hover:text-foreground',
+                          )}
                           title="Listen"
                         >
-                          {speakingTarget === 'output' ? <Square className="w-3.5 h-3.5 fill-current" /> : <Volume2 className="w-3.5 h-3.5" />}
+                          {speakingTarget === 'output' ? (
+                            <Square className="w-3.5 h-3.5 fill-current" />
+                          ) : (
+                            <Volume2 className="w-3.5 h-3.5" />
+                          )}
                         </button>
                       )}
                       {mode === 'polish' && (
                         <button
                           onClick={() => setShowDiff(!showDiff)}
                           className={cn(
-                            "p-1.5 rounded-md transition-colors",
-                            showDiff 
-                              ? "bg-muted text-foreground" 
-                              : "hover:bg-muted text-muted-foreground hover:text-foreground"
+                            'p-1.5 rounded-md transition-colors',
+                            showDiff
+                              ? 'bg-muted text-foreground'
+                              : 'hover:bg-muted text-muted-foreground hover:text-foreground',
                           )}
                           title={showDiff ? 'Hide changes' : 'Show changes'}
                         >
@@ -866,7 +935,11 @@ export function YoriCard({
                         className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
                         title={copied ? 'Copied' : 'Copy'}
                       >
-                        {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                        {copied ? (
+                          <Check className="w-3.5 h-3.5 text-emerald-500" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" />
+                        )}
                       </button>
                       {!translation.isLoading && (
                         <button

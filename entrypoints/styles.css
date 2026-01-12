@@ -5,6 +5,7 @@
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
   --color-surface-foreground: var(--surface-foreground);
+  --color-surface-highlight: var(--surface-highlight);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-accent: var(--accent);
@@ -14,14 +15,15 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  
+
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
 }
 
 @layer base {
-  :root, :host {
+  :root,
+  :host {
     --background: oklch(0.2103 0.0059 286);
     --foreground: oklch(0.962 0 none);
     --surface: oklch(0.2741 0.0055 286);
@@ -29,16 +31,16 @@
     --surface-highlight: oklch(0.3705 0.012 286);
     --primary: oklch(0.9848 0 none);
     --primary-foreground: oklch(0.2103 0.0059 286);
-    --accent: oklch(0.6824 0.1479 248.89);  /* Blue-400 #60a5fa */
+    --accent: oklch(0.6824 0.1479 248.89); /* Blue-400 #60a5fa */
     --accent-foreground: oklch(0.9848 0 none);
     --muted: oklch(0.2741 0.0055 286);
     --muted-foreground: oklch(0.7119 0.0129 286);
     --border: oklch(0.2741 0.0055 286);
     --input: oklch(0.2741 0.0055 286);
-    --ring: oklch(0.6824 0.1479 248.89);  /* Match accent */
+    --ring: oklch(0.6824 0.1479 248.89); /* Match accent */
     --radius: 0.75rem;
   }
-    
+
   body {
     @apply font-sans antialiased bg-background text-foreground;
   }
@@ -48,7 +50,7 @@
   .animate-in {
     animation: animate-in 0.15s ease-out forwards;
   }
-  
+
   .glass {
     @apply bg-background/80 backdrop-blur-md border-b border-white/5;
   }
