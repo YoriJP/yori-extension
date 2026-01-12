@@ -25,7 +25,9 @@ jobs:
         with:
           model: google/gemini-3-pro-preview
           prompt: |
-            You are a senior engineer performing a code review. Review only - do not take any action.
+            You are a senior engineer performing a code review.
+
+            Review this pull request. Do not take any action.
 
             ## How to Review
 
