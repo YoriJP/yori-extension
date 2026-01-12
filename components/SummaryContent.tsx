@@ -1,6 +1,6 @@
+import { cn } from '@/lib/utils';
 import { forwardRef } from 'react';
 import { Markdown } from './ui';
-import { cn } from '@/lib/utils';
 
 interface SummaryContentProps {
   content: string;
@@ -23,5 +23,5 @@ export const SummaryContent = forwardRef<HTMLDivElement, SummaryContentProps>(
         {content}
       </Markdown>
     );
-  }
+  },
 );

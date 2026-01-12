@@ -1,6 +1,6 @@
-import { forwardRef, useCallback, useMemo, type ReactNode } from 'react';
-import { cn } from '@/lib/utils';
 import { isExtensionContext } from '@/lib/content';
+import { cn } from '@/lib/utils';
+import { type ReactNode, forwardRef, useCallback, useMemo } from 'react';
 
 interface MarkdownProps {
   children: string;
@@ -58,10 +58,9 @@ function processInline(text: string, onTimestampClick?: (seconds: number) => voi
   const inlineRegex = /(\*\*(.+?)\*\*)|(\*(.+?)\*)|(`([^`]+)`)|(\b(\d{1,2}:\d{2}(?::\d{2})?)\b)/g;
 
   let lastIndex = 0;
-  let match: RegExpExecArray | null;
   let keyIndex = 0;
 
-  while ((match = inlineRegex.exec(text)) !== null) {
+  for (const match of text.matchAll(inlineRegex)) {
     // Add text before match
     if (match.index > lastIndex) {
       result.push(text.slice(lastIndex, match.index));
@@ -176,7 +175,7 @@ function parseBlocks(text: string): ParsedBlock[] {
       flushParagraph();
       blocks.push({
         type: 'ordered-list-item',
-        index: parseInt(olMatch[1], 10),
+        index: Number.parseInt(olMatch[1], 10),
         content: olMatch[2],
       });
       continue;

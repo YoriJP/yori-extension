@@ -1,17 +1,33 @@
-import { useState, useEffect } from 'react';
-import { ArrowLeft, Check, Eye, EyeOff, ExternalLink, AlertCircle, Key, Cpu, Globe } from 'lucide-react';
-import { Button, Select, Input } from './ui';
 import { useSettings } from '@/hooks';
-import { getLanguageOptions, commonLanguages } from '@/lib/lang';
 import {
   getAllProviders,
   getModelsForProvider,
-  getThinkingConfig,
   getProviderDisplayInfo,
+  getThinkingConfig,
   isModelTextInput,
 } from '@/lib/ai';
-import type { LangCode, ProviderId, ThinkingLevel, ResponseStyle, TranslationFormality } from '@/lib/types';
+import { commonLanguages, getLanguageOptions } from '@/lib/lang';
+import type {
+  LangCode,
+  ProviderId,
+  ResponseStyle,
+  ThinkingLevel,
+  TranslationFormality,
+} from '@/lib/types';
 import { cn } from '@/lib/utils';
+import {
+  AlertCircle,
+  ArrowLeft,
+  Check,
+  Cpu,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  Globe,
+  Key,
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Button, Input, Select } from './ui';
 
 interface InlineSettingsProps {
   onBack?: () => void;
@@ -39,7 +55,7 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
   const [customModel, setCustomModel] = useState('');
 
   const languageOptions = getLanguageOptions().filter((opt) =>
-    commonLanguages.includes(opt.value as LangCode)
+    commonLanguages.includes(opt.value as LangCode),
   );
 
   const providerOptions = Object.entries(getAllProviders()).map(([id, config]) => ({
@@ -65,7 +81,7 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
   const handleProviderChange = async (provider: ProviderId) => {
     const providerModels = getModelsForProvider(provider);
     const firstModel = providerModels.length > 0 ? providerModels[0] : null;
-    
+
     await updateMultiple({
       provider,
       model: firstModel?.id ?? settings.model,
@@ -111,12 +127,7 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
     <div className="font-sans flex flex-col h-full bg-background text-foreground">
       <div className="flex items-center gap-3 px-5 py-3 sticky top-0 z-10 bg-background">
         {showBackButton && onBack && (
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            onClick={onBack} 
-            className="-ml-2 h-8 w-8"
-          >
+          <Button variant="ghost" size="icon" onClick={onBack} className="-ml-2 h-8 w-8">
             <ArrowLeft className="h-4 w-4" />
           </Button>
         )}
@@ -148,8 +159,14 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
 
             <div className="bg-surface rounded-xl p-4 flex flex-col gap-4">
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-muted-foreground ml-1">Provider</label>
+                <label
+                  htmlFor="settings-provider"
+                  className="text-xs font-medium text-muted-foreground ml-1"
+                >
+                  Provider
+                </label>
                 <Select
+                  id="settings-provider"
                   options={providerOptions}
                   value={settings.provider}
                   onChange={(v) => handleProviderChange(v as ProviderId)}
@@ -159,7 +176,7 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
 
               <div className="flex flex-col gap-1">
                 <div className="flex items-center justify-between ml-1">
-                  <label className="text-xs font-medium text-muted-foreground">API Key</label>
+                  <span className="text-xs font-medium text-muted-foreground">API Key</span>
                   {providerDisplayInfo.keyUrl && (
                     <a
                       href={providerDisplayInfo.keyUrl}
@@ -194,7 +211,7 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
                     size="sm"
                     className={cn(
                       'min-w-[60px]',
-                      saved && 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                      saved && 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20',
                     )}
                   >
                     {saved ? <Check className="w-4 h-4" /> : 'Save'}
@@ -209,11 +226,16 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
               <Cpu className="w-3 h-3" />
               <span>Model Config</span>
             </div>
-            
+
             <div className="bg-surface rounded-xl p-4 flex flex-col gap-4">
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-muted-foreground ml-1">Model</label>
-                
+                <label
+                  htmlFor="settings-model"
+                  className="text-xs font-medium text-muted-foreground ml-1"
+                >
+                  Model
+                </label>
+
                 {useTextInput ? (
                   <Input
                     type="text"
@@ -229,6 +251,7 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
                   </div>
                 ) : (
                   <Select
+                    id="settings-model"
                     options={modelOptions}
                     value={settings.model}
                     onChange={handleModelChange}
@@ -240,8 +263,14 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
 
               {thinkingConfig && (
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-medium text-muted-foreground ml-1">Thinking Level</label>
+                  <label
+                    htmlFor="settings-thinking"
+                    className="text-xs font-medium text-muted-foreground ml-1"
+                  >
+                    Thinking Level
+                  </label>
                   <Select
+                    id="settings-thinking"
                     options={thinkingOptions}
                     value={settings.thinkingLevel}
                     onChange={(v) => updateSetting('thinkingLevel', v as ThinkingLevel)}
@@ -261,8 +290,14 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
             <div className="bg-surface rounded-xl p-4 flex flex-col gap-4">
               <div className="grid grid-cols-2 gap-1.5">
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-medium text-muted-foreground ml-1">I Speak</label>
+                  <label
+                    htmlFor="settings-native-lang"
+                    className="text-xs font-medium text-muted-foreground ml-1"
+                  >
+                    I Speak
+                  </label>
                   <Select
+                    id="settings-native-lang"
                     options={languageOptions}
                     value={settings.nativeLanguage ?? 'en'}
                     onChange={(v) => updateSetting('nativeLanguage', v as LangCode)}
@@ -270,8 +305,14 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-medium text-muted-foreground ml-1">I'm Learning</label>
+                  <label
+                    htmlFor="settings-learning-lang"
+                    className="text-xs font-medium text-muted-foreground ml-1"
+                  >
+                    I'm Learning
+                  </label>
                   <Select
+                    id="settings-learning-lang"
                     options={languageOptions}
                     value={settings.learningLanguage ?? 'en'}
                     onChange={(v) => updateSetting('learningLanguage', v as LangCode)}
@@ -282,8 +323,14 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
 
               <div className="grid grid-cols-2 gap-1.5 pt-2 border-t border-border/50">
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-medium text-muted-foreground ml-1">Response Style</label>
+                  <label
+                    htmlFor="settings-response-style"
+                    className="text-xs font-medium text-muted-foreground ml-1"
+                  >
+                    Response Style
+                  </label>
                   <Select
+                    id="settings-response-style"
                     options={responseStyleOptions}
                     value={settings.responseStyle}
                     onChange={(v) => updateSetting('responseStyle', v as ResponseStyle)}
@@ -291,11 +338,19 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-medium text-muted-foreground ml-1">Formality</label>
+                  <label
+                    htmlFor="settings-formality"
+                    className="text-xs font-medium text-muted-foreground ml-1"
+                  >
+                    Formality
+                  </label>
                   <Select
+                    id="settings-formality"
                     options={formalityOptions}
                     value={settings.translationFormality}
-                    onChange={(v) => updateSetting('translationFormality', v as TranslationFormality)}
+                    onChange={(v) =>
+                      updateSetting('translationFormality', v as TranslationFormality)
+                    }
                     className="bg-background/50"
                   />
                 </div>
@@ -343,10 +398,10 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
               </div>
             </div>
           </section>
-          
+
           {onStart && (
             <div className="px-1">
-              <Button 
+              <Button
                 onClick={onStart}
                 disabled={!hasKey}
                 className="w-full h-11 font-semibold text-sm rounded-xl shadow-lg"
@@ -355,7 +410,7 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
               </Button>
             </div>
           )}
-          
+
           <div className="h-4" />
         </div>
       </div>

@@ -1,7 +1,7 @@
-import ReactDOM from 'react-dom/client';
-import { YouTubeSummarizeButton } from '@/components/YouTubeSummarizeButton';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { YouTubeSummarizeButton } from '@/components/YouTubeSummarizeButton';
 import { extractVideoId, isYouTubePage } from '@/lib/content';
+import ReactDOM from 'react-dom/client';
 import { YT_BUTTON_ID } from './constants';
 
 export interface YouTubeController {
@@ -13,7 +13,9 @@ export interface YouTubeControllerOptions {
   onSummarize: () => void;
 }
 
-export function createYouTubeController({ onSummarize }: YouTubeControllerOptions): YouTubeController {
+export function createYouTubeController({
+  onSummarize,
+}: YouTubeControllerOptions): YouTubeController {
   let ytButtonRoot: ReactDOM.Root | null = null;
   let observer: MutationObserver | null = null;
   let lastVideoId: string | null = null;
@@ -85,7 +87,7 @@ export function createYouTubeController({ onSummarize }: YouTubeControllerOption
         ytButtonRoot.render(
           <ErrorBoundary>
             <YouTubeSummarizeButton onClick={onSummarize} />
-          </ErrorBoundary>
+          </ErrorBoundary>,
         );
         return;
       }
@@ -101,9 +103,9 @@ export function createYouTubeController({ onSummarize }: YouTubeControllerOption
   };
 
   const clearPendingTimeouts = () => {
-    timeouts.forEach((timeoutId) => {
+    for (const timeoutId of timeouts) {
       window.clearTimeout(timeoutId);
-    });
+    }
     timeouts.clear();
   };
 

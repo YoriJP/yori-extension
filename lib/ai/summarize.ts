@@ -1,10 +1,10 @@
 import { streamObject } from 'ai';
-import { getModel, buildThinkingOptions } from './providers';
-import { summarySchema, type SummaryResult } from './schemas';
-import { getSettings } from '../storage';
-import { getPromptLanguage } from '../lang';
 import type { ExtractedContent } from '../content/types';
+import { getPromptLanguage } from '../lang';
+import { getSettings } from '../storage';
 import type { LangCode } from '../types';
+import { buildThinkingOptions, getModel } from './providers';
+import { type SummaryResult, summarySchema } from './schemas';
 
 export type SummaryLength = 'short' | 'medium' | 'long';
 
@@ -48,18 +48,24 @@ Structure with paragraphs and bullets as appropriate.`,
 /**
  * Get the system prompt for page/video content summarization
  */
-function getContentSummarizePrompt(content: ExtractedContent, outputLang: LangCode, length: SummaryLength = 'medium'): string {
-  const contentTypeNote = content.type === 'youtube' 
-    ? `This is a YouTube video transcript: "${content.title}"${content.channelName ? ` by ${content.channelName}` : ''}.`
-    : `This is a web page: "${content.title}"${content.siteName ? ` on ${content.siteName}` : ''}.`;
+function getContentSummarizePrompt(
+  content: ExtractedContent,
+  outputLang: LangCode,
+  length: SummaryLength = 'medium',
+): string {
+  const contentTypeNote =
+    content.type === 'youtube'
+      ? `This is a YouTube video transcript: "${content.title}"${content.channelName ? ` by ${content.channelName}` : ''}.`
+      : `This is a web page: "${content.title}"${content.siteName ? ` on ${content.siteName}` : ''}.`;
 
   const langName = getPromptLanguage(outputLang);
   const lengthGuide = lengthPrompts[length];
 
   // YouTube-specific: instruct AI to cite timestamps
-  const timestampNote = content.type === 'youtube'
-    ? `\nThe transcript includes [MM:SS] timestamps. When referencing key moments, cite the timestamp.`
-    : '';
+  const timestampNote =
+    content.type === 'youtube'
+      ? '\nThe transcript includes [MM:SS] timestamps. When referencing key moments, cite the timestamp.'
+      : '';
 
   return `You are a summarization assistant.
 
@@ -115,7 +121,7 @@ async function performSummarization(
     onComplete?: (result: SummaryResult) => void;
     onError?: (error: Error) => void;
     signal?: AbortSignal;
-  }
+  },
 ): Promise<SummaryResult> {
   const { onPartialResult, onComplete, onError, signal } = options;
 
@@ -152,7 +158,7 @@ async function performSummarization(
       }
     }
 
-    const finalResult = await object as SummaryResult;
+    const finalResult = (await object) as SummaryResult;
     onComplete?.(finalResult);
     return finalResult;
   } catch (error) {
@@ -170,7 +176,7 @@ export async function summarizeContent(options: SummarizeContentOptions): Promis
   const settings = await getSettings();
   const outputLang = settings.nativeLanguage || 'en';
   const systemPrompt = getContentSummarizePrompt(content, outputLang, length);
-  
+
   return performSummarization(systemPrompt, content.content, rest);
 }
 
@@ -182,7 +188,7 @@ export async function summarizeText(options: SummarizeTextOptions): Promise<Summ
   const settings = await getSettings();
   const outputLang = settings.nativeLanguage || 'en';
   const systemPrompt = getTextSummarizePrompt(outputLang, length);
-  
+
   return performSummarization(systemPrompt, text, rest);
 }
 

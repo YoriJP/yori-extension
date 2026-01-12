@@ -1,8 +1,8 @@
-import { useState, useCallback, useRef } from 'react';
-import { extractCurrentPageContent, extractFromActiveTab, isExtensionContext } from '@/lib/content';
-import { summarizeContent, summarizeText } from '@/lib/ai/summarize';
 import type { SummaryResult } from '@/lib/ai/schemas';
+import { summarizeContent, summarizeText } from '@/lib/ai/summarize';
 import type { SummaryLength } from '@/lib/ai/summarize';
+import { extractCurrentPageContent, extractFromActiveTab, isExtensionContext } from '@/lib/content';
+import { useCallback, useRef, useState } from 'react';
 
 interface UseSummarizeOptions {
   onError?: (error: Error) => void;
@@ -68,79 +68,85 @@ export function useSummarize(options: UseSummarizeOptions = {}): UseSummarizeRet
     }
   }, []);
 
-  const doSummarize = useCallback(async (length: SummaryLength = 'medium') => {
-    abort();
-    setResult(null);
-    setPartialResult(null);
-    setError(null);
-    setIsLoading(true);
-    
-    const controller = new AbortController();
-    abortControllerRef.current = controller;
+  const doSummarize = useCallback(
+    async (length: SummaryLength = 'medium') => {
+      abort();
+      setResult(null);
+      setPartialResult(null);
+      setError(null);
+      setIsLoading(true);
 
-    try {
-      // Use messaging when in popup/options context, direct extraction otherwise
-      const content = isExtensionContext()
-        ? await extractFromActiveTab()
-        : await extractCurrentPageContent();
-      
-      setContentType(content.type);
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
 
-      if (controller.signal.aborted) {
-        return;
+      try {
+        // Use messaging when in popup/options context, direct extraction otherwise
+        const content = isExtensionContext()
+          ? await extractFromActiveTab()
+          : await extractCurrentPageContent();
+
+        setContentType(content.type);
+
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        const summaryResult = await summarizeContent({
+          content,
+          length,
+          signal: controller.signal,
+          onPartialResult: (partial) => setPartialResult(partial),
+        });
+
+        setResult(summaryResult);
+      } catch (err) {
+        handleError(err);
+      } finally {
+        setIsLoading(false);
+        // Only clear if we are still the active controller
+        if (abortControllerRef.current === controller) {
+          abortControllerRef.current = null;
+        }
       }
+    },
+    [abort, handleError],
+  );
 
-      const summaryResult = await summarizeContent({
-        content,
-        length,
-        signal: controller.signal,
-        onPartialResult: (partial) => setPartialResult(partial),
-      });
+  const doSummarizeText = useCallback(
+    async (text: string, length: SummaryLength = 'medium') => {
+      if (!text.trim()) return;
 
-      setResult(summaryResult);
-    } catch (err) {
-      handleError(err);
-    } finally {
-      setIsLoading(false);
-      // Only clear if we are still the active controller
-      if (abortControllerRef.current === controller) {
-        abortControllerRef.current = null;
+      abort();
+      setResult(null);
+      setPartialResult(null);
+      setError(null);
+      setIsLoading(true);
+      setContentType('text');
+
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+
+      try {
+        const summaryResult = await summarizeText({
+          text,
+          length,
+          signal: controller.signal,
+          onPartialResult: (partial) => setPartialResult(partial),
+        });
+
+        setResult(summaryResult);
+      } catch (err) {
+        handleError(err);
+      } finally {
+        setIsLoading(false);
+        // Only clear if we are still the active controller
+        if (abortControllerRef.current === controller) {
+          abortControllerRef.current = null;
+        }
       }
-    }
-  }, [abort, handleError]);
-
-  const doSummarizeText = useCallback(async (text: string, length: SummaryLength = 'medium') => {
-    if (!text.trim()) return;
-
-    abort();
-    setResult(null);
-    setPartialResult(null);
-    setError(null);
-    setIsLoading(true);
-    setContentType('text');
-    
-    const controller = new AbortController();
-    abortControllerRef.current = controller;
-
-    try {
-      const summaryResult = await summarizeText({
-        text,
-        length,
-        signal: controller.signal,
-        onPartialResult: (partial) => setPartialResult(partial),
-      });
-
-      setResult(summaryResult);
-    } catch (err) {
-      handleError(err);
-    } finally {
-      setIsLoading(false);
-      // Only clear if we are still the active controller
-      if (abortControllerRef.current === controller) {
-        abortControllerRef.current = null;
-      }
-    }
-  }, [abort, handleError]);
+    },
+    [abort, handleError],
+  );
 
   return {
     result,

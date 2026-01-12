@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import { Copy, Check, RotateCcw, Sparkles, AlertCircle } from 'lucide-react';
-import { SkeletonLines } from './ui';
-import { ToggleGroup } from './ui/ToggleGroup';
-import { SummaryContent } from './SummaryContent';
 import { useSummarize } from '@/hooks';
 import type { SummaryLength } from '@/lib/ai/summarize';
 import { copyRichText } from '@/lib/utils';
+import { AlertCircle, Check, Copy, RotateCcw, Sparkles } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { SummaryContent } from './SummaryContent';
+import { SkeletonLines } from './ui';
+import { ToggleGroup } from './ui/ToggleGroup';
 
 interface SummarizeCardProps {
   onClose?: () => void;
@@ -61,6 +61,7 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
             </div>
             <div className="text-sm text-red-300 text-center leading-relaxed">{error.message}</div>
             <button
+              type="button"
               onClick={() => doSummarize(length)}
               className="flex items-center gap-2 px-3 py-1.5 text-sm bg-surface hover:bg-muted rounded-lg transition-colors"
             >
@@ -80,6 +81,7 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
 
             <div className="absolute bottom-6 left-0 right-0 flex justify-center z-20">
               <button
+                type="button"
                 onClick={() => {
                   abort();
                   onClose?.();
@@ -123,6 +125,7 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
               <div className="flex items-center gap-1">
                 {!isLoading && (
                   <button
+                    type="button"
                     onClick={() => doSummarize(length)}
                     className="p-2 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
                     title="Regenerate"
@@ -131,6 +134,7 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
                   </button>
                 )}
                 <button
+                  type="button"
                   onClick={handleCopy}
                   className="p-2 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
                   title={copied ? 'Copied' : 'Copy'}

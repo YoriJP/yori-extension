@@ -1,5 +1,5 @@
-import { forwardRef, type TextareaHTMLAttributes, useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
+import { type TextareaHTMLAttributes, forwardRef, useEffect, useRef } from 'react';
 
 export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   autoResize?: boolean;
@@ -19,9 +19,9 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
       textarea.style.height = 'auto';
 
       const computedStyle = window.getComputedStyle(textarea);
-      const lineHeight = parseInt(computedStyle.lineHeight) || 24;
-      const paddingTop = parseInt(computedStyle.paddingTop) || 0;
-      const paddingBottom = parseInt(computedStyle.paddingBottom) || 0;
+      const lineHeight = Number.parseInt(computedStyle.lineHeight) || 24;
+      const paddingTop = Number.parseInt(computedStyle.paddingTop) || 0;
+      const paddingBottom = Number.parseInt(computedStyle.paddingBottom) || 0;
 
       const minHeight = lineHeight * minRows + paddingTop + paddingBottom;
       const maxHeight = lineHeight * maxRows + paddingTop + paddingBottom;
@@ -30,6 +30,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
       textarea.style.height = `${newHeight}px`;
     };
 
+    // biome-ignore lint/correctness/useExhaustiveDependencies: intentionally re-run when value changes to adjust height
     useEffect(() => {
       adjustHeight();
     }, [props.value]);
@@ -44,7 +45,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           'focus:outline-none focus:ring-0',
           'disabled:cursor-not-allowed disabled:opacity-50',
           'overflow-y-auto custom-scrollbar',
-          className
+          className,
         )}
         onChange={(e) => {
           onChange?.(e);
@@ -54,7 +55,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
         {...props}
       />
     );
-  }
+  },
 );
 
 Textarea.displayName = 'Textarea';

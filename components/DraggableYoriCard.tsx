@@ -1,7 +1,7 @@
+import { useDraggable } from '@/hooks';
+import { Settings, X } from 'lucide-react';
 import { YoriCard } from './YoriCard';
 import { Button } from './ui';
-import { Settings, X } from 'lucide-react';
-import { useDraggable } from '@/hooks';
 
 const iconUrl = browser.runtime.getURL('/icon/32.png');
 

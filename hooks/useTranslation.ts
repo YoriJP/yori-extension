@@ -1,7 +1,7 @@
-import { useState, useCallback, useRef, useMemo, useEffect } from 'react';
 import { translate } from '@/lib/ai';
-import { detectLanguage, isSameLangFamily, calculateTargetLang } from '@/lib/lang';
+import { calculateTargetLang, detectLanguage, isSameLangFamily } from '@/lib/lang';
 import type { LangCode, TranslateMode, TranslateResult } from '@/lib/types';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 export interface UseTranslationOptions {
   initialText?: string;
@@ -63,7 +63,7 @@ export function useTranslation({
 }: UseTranslationOptions): Translation {
   const [text, setTextState] = useState(initialText);
   const [mode, setModeState] = useState<TranslateMode>(initialMode);
-  
+
   // Source language: auto-detected from text
   const [sourceLang, setSourceLangState] = useState<LangCode>(() => {
     if (initialText) {
@@ -71,7 +71,7 @@ export function useTranslation({
     }
     return nativeLang;
   });
-  
+
   // Target language override: null = auto-calculate, non-null = user's explicit choice
   const [targetLangOverride, setTargetLangOverride] = useState<LangCode | null>(null);
 
@@ -154,30 +154,27 @@ export function useTranslation({
     }
   }, [text, mode, sourceLang, targetLang]);
 
-  const setText = useCallback(
-    (newText: string) => {
-      setTextState(newText);
+  const setText = useCallback((newText: string) => {
+    setTextState(newText);
 
-      if (!newText.trim()) {
-        setResult(null);
-        setPartialResult(null);
-        return;
-      }
+    if (!newText.trim()) {
+      setResult(null);
+      setPartialResult(null);
+      return;
+    }
 
-      const detected = detectLanguage(newText);
-      const prev = prevDetectedRef.current;
-      prevDetectedRef.current = detected;
+    const detected = detectLanguage(newText);
+    const prev = prevDetectedRef.current;
+    prevDetectedRef.current = detected;
 
-      // Always update source to detected
-      setSourceLangState(detected);
+    // Always update source to detected
+    setSourceLangState(detected);
 
-      // Reset to auto-target if language family changed
-      if (prev && !isSameLangFamily(detected, prev)) {
-        setTargetLangOverride(null); // Back to auto-calculate
-      }
-    },
-    []
-  );
+    // Reset to auto-target if language family changed
+    if (prev && !isSameLangFamily(detected, prev)) {
+      setTargetLangOverride(null); // Back to auto-calculate
+    }
+  }, []);
 
   const setSourceLang = useCallback((lang: LangCode) => {
     setSourceLangState(lang);
@@ -239,18 +236,14 @@ export function useTranslation({
     hasAutoTranslatedRef.current = false;
   }, [nativeLang]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: intentionally re-translate when mode or languages change
   useEffect(() => {
     if (!text.trim() || !autoTranslate) return;
     doTranslate();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, sourceLang, targetLang]);
 
   useEffect(() => {
-    if (
-      initialText &&
-      autoTranslate &&
-      !hasAutoTranslatedRef.current
-    ) {
+    if (initialText && autoTranslate && !hasAutoTranslatedRef.current) {
       hasAutoTranslatedRef.current = true;
       doTranslate();
     }

@@ -1,7 +1,7 @@
 import { InlineSettings } from '@/components/InlineSettings';
-import { useState } from 'react';
 import { Onboarding } from '@/components/Onboarding';
 import { useSettings } from '@/hooks';
+import { useState } from 'react';
 
 export function Options() {
   const { settings, isLoading } = useSettings();
@@ -16,7 +16,7 @@ export function Options() {
   }
 
   const hasApiKey = !!settings.apiKeys[settings.provider];
-  
+
   const needsOnboarding = !settings.nativeLanguage || !settings.learningLanguage || !hasApiKey;
   const shouldShowOnboarding = needsOnboarding || forceTutorial;
   const initialPhase = needsOnboarding ? 'setup' : 'tutorial';

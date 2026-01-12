@@ -1,12 +1,12 @@
-import { useState, useCallback, useRef } from 'react';
 import { translate } from '@/lib/ai';
 import type {
   LangCode,
-  TranslateMode,
-  StructuredResult,
   ResponseStyle,
+  StructuredResult,
+  TranslateMode,
   TranslationFormality,
 } from '@/lib/types';
+import { useCallback, useRef, useState } from 'react';
 
 interface UseTranslateOptions {
   onError?: (error: Error) => void;
@@ -30,7 +30,7 @@ interface UseTranslateReturn {
     formality?: TranslationFormality,
     context?: string,
     contextLang?: LangCode,
-    explainInLang?: LangCode
+    explainInLang?: LangCode,
   ) => Promise<void>;
   abort: () => void;
   clear: () => void;
@@ -78,7 +78,7 @@ export function useTranslate(options: UseTranslateOptions = {}): UseTranslateRet
       formality?: TranslationFormality,
       context?: string,
       contextLang?: LangCode,
-      explainInLang?: LangCode
+      explainInLang?: LangCode,
     ) => {
       abort();
       setResult(null);
@@ -113,8 +113,7 @@ export function useTranslate(options: UseTranslateOptions = {}): UseTranslateRet
       } catch (err) {
         const error = err instanceof Error ? err : new Error(String(err));
         const errorMessage = String(error.message ?? '').toLowerCase();
-        const isAbortError =
-          error.name === 'AbortError' || errorMessage.includes('aborted');
+        const isAbortError = error.name === 'AbortError' || errorMessage.includes('aborted');
 
         if (!isAbortError) {
           setError(error);
@@ -128,7 +127,7 @@ export function useTranslate(options: UseTranslateOptions = {}): UseTranslateRet
         }
       }
     },
-    [abort]
+    [abort],
   );
 
   return {

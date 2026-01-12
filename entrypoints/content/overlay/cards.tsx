@@ -1,7 +1,7 @@
-import ReactDOM from 'react-dom/client';
 import { DraggableSummarizeCard } from '@/components/DraggableSummarizeCard';
 import { DraggableYoriCard } from '@/components/DraggableYoriCard';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import ReactDOM from 'react-dom/client';
 import { CARD_WRAPPER_ID, SUMMARIZE_CARD_WRAPPER_ID } from './constants';
 import { getInnerContainer } from './container';
 
@@ -17,7 +17,7 @@ export interface CardController {
     x: number,
     y: number,
     initialMode?: 'translate' | 'polish' | 'summarize',
-    autoStartSummarize?: boolean
+    autoStartSummarize?: boolean,
   ) => void;
   hideCard: () => void;
   showSummarizeCard: () => void;
@@ -55,7 +55,7 @@ export function createCardController({
     x: number,
     y: number,
     initialMode?: 'translate' | 'polish' | 'summarize',
-    autoStartSummarize?: boolean
+    autoStartSummarize?: boolean,
   ) => {
     const inner = getInnerContainer();
 
@@ -80,7 +80,7 @@ export function createCardController({
             onOpenOptions();
           }}
         />
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
   };
 
@@ -119,7 +119,7 @@ export function createCardController({
     summarizeRoot.render(
       <ErrorBoundary>
         <DraggableSummarizeCard initialX={x} initialY={y} onClose={hideSummarizeCard} />
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
   };
 
@@ -127,7 +127,7 @@ export function createCardController({
     const inner = getInnerContainer();
     return Boolean(
       inner.querySelector(`#${CARD_WRAPPER_ID}`) ||
-        inner.querySelector(`#${SUMMARIZE_CARD_WRAPPER_ID}`)
+        inner.querySelector(`#${SUMMARIZE_CARD_WRAPPER_ID}`),
     );
   };
 

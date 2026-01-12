@@ -1,7 +1,7 @@
-import { extractFromDocument } from './page-extractor';
-import { extractYouTubeContent, extractVideoId, isYouTubePage } from './youtube-extractor';
-import type { ExtractedContent } from './types';
 import type { ExtractPageContentResponse } from '@/lib/types';
+import { extractFromDocument } from './page-extractor';
+import type { ExtractedContent } from './types';
+import { extractVideoId, extractYouTubeContent, isYouTubePage } from './youtube-extractor';
 
 export { extractFromDocument };
 export { extractYouTubeContent, extractVideoId, isYouTubePage };
@@ -37,7 +37,7 @@ export function isExtensionContext(): boolean {
  */
 export async function extractFromActiveTab(): Promise<ExtractedContent> {
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-  
+
   if (!tab?.id) {
     throw new Error('No active tab found');
   }
@@ -57,14 +57,14 @@ export async function extractFromActiveTab(): Promise<ExtractedContent> {
   }
 
   try {
-    const response = await browser.tabs.sendMessage(tab.id, { 
-      type: 'extract-page-content' 
-    }) as ExtractPageContentResponse;
-    
+    const response = (await browser.tabs.sendMessage(tab.id, {
+      type: 'extract-page-content',
+    })) as ExtractPageContentResponse;
+
     if (!response?.success || !response.content) {
       throw new Error(response?.error || 'Failed to extract page content');
     }
-    
+
     return response.content;
   } catch (error) {
     // Handle case where content script isn't loaded

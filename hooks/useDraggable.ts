@@ -15,13 +15,7 @@ interface UseDraggableOptions {
 
 const INTERACTIVE_SELECTORS = 'button, a, input, textarea, [data-disable-drag]';
 
-function clampPosition(
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  edgePadding: number
-): Position {
+function clampPosition(x: number, y: number, w: number, h: number, edgePadding: number): Position {
   const maxX = Math.max(edgePadding, window.innerWidth - w - edgePadding);
   const maxY = Math.max(edgePadding, window.innerHeight - h - edgePadding);
   return {
@@ -58,7 +52,7 @@ export function useDraggable({
   const clamp = useCallback(
     (x: number, y: number, size = sizeRef.current) =>
       clampPosition(x, y, size.width, size.height, edgePadding),
-    [edgePadding]
+    [edgePadding],
   );
 
   // Track element size and re-clamp current position on size changes
@@ -110,10 +104,9 @@ export function useDraggable({
 
     const onPointerMove = (e: PointerEvent) => {
       if (!dragRef.current.isDragging) return;
-      setPositionSafe(clamp(
-        e.clientX - dragRef.current.offset.x,
-        e.clientY - dragRef.current.offset.y
-      ));
+      setPositionSafe(
+        clamp(e.clientX - dragRef.current.offset.x, e.clientY - dragRef.current.offset.y),
+      );
     };
 
     const onDragEnd = () => {

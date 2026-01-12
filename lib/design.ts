@@ -8,13 +8,13 @@ export const colors = {
     light: 'oklch(1 0 none)',
   },
   accent: {
-    DEFAULT: '#60a5fa',  // Blue-400
-    hover: '#3b82f6',    // Blue-500
+    DEFAULT: '#60a5fa', // Blue-400
+    hover: '#3b82f6', // Blue-500
     foreground: '#ffffff',
   },
   background: {
-    DEFAULT: '#18181b',  // zinc-900
-    surface: '#27272a',  // zinc-800
+    DEFAULT: '#18181b', // zinc-900
+    surface: '#27272a', // zinc-800
   },
 } as const;
 

@@ -1,13 +1,13 @@
 import './style.css';
 
-import { getSettings } from '@/lib/storage';
-import { createCardController } from './overlay/cards';
-import { createFabController } from './overlay/fab';
-import { createYouTubeController } from './overlay/youtube';
-import { hideThumb, setThumbClickHandler, showThumb } from './overlay/thumb';
-import { isEventInsideContainer } from './overlay/container';
 import { extractCurrentPageContent } from '@/lib/content';
+import { getSettings } from '@/lib/storage';
 import type { ExtensionMessage, ExtractPageContentResponse } from '@/lib/types';
+import { createCardController } from './overlay/cards';
+import { isEventInsideContainer } from './overlay/container';
+import { createFabController } from './overlay/fab';
+import { hideThumb, setThumbClickHandler, showThumb } from './overlay/thumb';
+import { createYouTubeController } from './overlay/youtube';
 
 let fabController: ReturnType<typeof createFabController> | null = null;
 
@@ -57,8 +57,8 @@ function handleMouseDown(event: MouseEvent) {
 function handleMessage(
   message: ExtensionMessage,
   _sender: unknown,
-  sendResponse: (response: unknown) => void
-): boolean | void {
+  sendResponse: (response: unknown) => void,
+): boolean | undefined {
   if (message.type === 'translate-selection') {
     const selection = window.getSelection();
     const selectedText = selection?.toString().trim() || '';

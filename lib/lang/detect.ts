@@ -1,7 +1,7 @@
 import { detect as tinyldDetect } from 'tinyld';
 
-import { detectZhLangCode } from './zh-variant';
 import type { LangCode } from '../types';
+import { detectZhLangCode } from './zh-variant';
 
 const langCodeMap: Record<string, LangCode> = {
   en: 'en',
@@ -91,9 +91,7 @@ const LANG_FAMILIES: LangCode[][] = [
  */
 export function isSameLangFamily(a: LangCode, b: LangCode): boolean {
   if (a === b) return true;
-  return LANG_FAMILIES.some(
-    (family) => family.includes(a) && family.includes(b)
-  );
+  return LANG_FAMILIES.some((family) => family.includes(a) && family.includes(b));
 }
 
 /**
@@ -102,7 +100,7 @@ export function isSameLangFamily(a: LangCode, b: LangCode): boolean {
 export function calculateTargetLang(
   sourceLang: LangCode,
   nativeLang: LangCode,
-  learningLang: LangCode
+  learningLang: LangCode,
 ): LangCode {
   if (isSameLangFamily(sourceLang, learningLang)) {
     return nativeLang;

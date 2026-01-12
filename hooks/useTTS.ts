@@ -1,7 +1,7 @@
-import { useState, useCallback, useRef } from 'react';
-import { speakWithAbort, stopSpeaking } from '@/lib/tts';
 import { getSettings } from '@/lib/storage';
+import { speakWithAbort, stopSpeaking } from '@/lib/tts';
 import type { LangCode } from '@/lib/types';
+import { useCallback, useRef, useState } from 'react';
 
 interface UseTTSReturn {
   isSpeaking: boolean;
