@@ -51,9 +51,8 @@ jobs:
             ## Output
 
             - If there are NO issues: respond with exactly "lgtm" and nothing else.
-            - Only mention things that need fixing.
-            - State the problem first. Add scenario, context, or fix only if helpful.
+            - Number each issue with severity prefix: [Critical], [Major], or [Minor].
+            - State the problem clearly, then provide relevant details (e.g., impact, scenario, fix, trade-off).
             - Provide clear, insightful context for each issue.
-            - Label severity: Critical (breaks things), Major (should fix), Minor (nice to have).
-            - Use markdown for readability. Ensure it's easy to read and scan in PR comments.
-            - No preamble. AVOID flattery.
+            - Leverage markdown (headers, bullet points, numbered lists, bold, code blocks, etc.) for readable, scannable PR comments.
+            - AVOID flattery.
