@@ -27,7 +27,7 @@ jobs:
           prompt: |
             You are a senior engineer performing a code review.
 
-            Review this pull request. Do not take any action.
+            Review this pull request. Only provide feedback, do not edit or modify code.
 
             ## How to Review
 
