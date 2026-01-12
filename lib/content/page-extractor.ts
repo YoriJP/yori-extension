@@ -15,7 +15,7 @@ export function extractFromDocument(doc: Document): ExtractedContent {
   if (!content || content.trim().length < 50) {
     throw new ContentExtractionError(
       'Could not extract readable content from this page. The page may require login or have no article content.',
-      'NO_CONTENT'
+      'NO_CONTENT',
     );
   }
 
@@ -36,5 +36,5 @@ export function extractFromDocument(doc: Document): ExtractedContent {
  * Count words in text
  */
 function countWords(text: string): number {
-  return text.split(/\s+/).filter(word => word.length > 0).length;
+  return text.split(/\s+/).filter((word) => word.length > 0).length;
 }

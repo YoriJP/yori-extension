@@ -1,6 +1,6 @@
-import { defineConfig } from 'wxt';
 import tailwindcss from '@tailwindcss/vite';
-import type { OutputBundle, NormalizedOutputOptions } from 'rollup';
+import type { NormalizedOutputOptions, OutputBundle } from 'rollup';
+import { defineConfig } from 'wxt';
 
 /**
  * Custom Vite plugin to convert rem units to px.
@@ -23,9 +23,9 @@ function remToPx() {
             asset.source = asset.source.replace(
               /(-?\d*\.?\d+)rem/g,
               (_match: string, value: string) => {
-                const px = parseFloat(value) * 16;
+                const px = Number.parseFloat(value) * 16;
                 return `${px}px`;
-              }
+              },
             );
           }
         }

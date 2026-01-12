@@ -1,7 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
 import { getSettings, updateSettings, watchSettings } from '@/lib/storage';
 import type { Settings } from '@/lib/types';
 import { defaultSettings } from '@/lib/types';
+import { useCallback, useEffect, useState } from 'react';
 
 interface UseSettingsReturn {
   settings: Settings;
@@ -29,7 +29,7 @@ export function useSettings(): UseSettingsReturn {
       const updated = await updateSettings({ [key]: value });
       setSettings(updated);
     },
-    []
+    [],
   );
 
   const updateMultiple = useCallback(async (update: Partial<Settings>) => {

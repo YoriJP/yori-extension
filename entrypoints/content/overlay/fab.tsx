@@ -1,15 +1,10 @@
-import ReactDOM from 'react-dom/client';
-import { FloatingSummarizeButton } from '@/components/FloatingSummarizeButton';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { FloatingSummarizeButton } from '@/components/FloatingSummarizeButton';
+import ReactDOM from 'react-dom/client';
 import { FAB_WRAPPER_ID } from './constants';
 import { getInnerContainer } from './container';
 
-const BLOCKED_URL_PREFIXES = [
-  'chrome://',
-  'chrome-extension://',
-  'moz-extension://',
-  'about:',
-];
+const BLOCKED_URL_PREFIXES = ['chrome://', 'chrome-extension://', 'moz-extension://', 'about:'];
 
 const BLOCKED_URL_HOSTS = ['localhost', '127.0.0.1'];
 
@@ -33,7 +28,10 @@ export interface FabController {
   remove: () => void;
 }
 
-export function createFabController({ onSummarize, hasOpenCard }: FabControllerOptions): FabController {
+export function createFabController({
+  onSummarize,
+  hasOpenCard,
+}: FabControllerOptions): FabController {
   let fabRoot: ReactDOM.Root | null = null;
 
   const remove = () => {
@@ -68,7 +66,7 @@ export function createFabController({ onSummarize, hasOpenCard }: FabControllerO
     fabRoot.render(
       <ErrorBoundary>
         <FloatingSummarizeButton onClick={onSummarize} onClose={remove} />
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
   };
 

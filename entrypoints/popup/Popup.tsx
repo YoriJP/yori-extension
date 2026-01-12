@@ -1,12 +1,12 @@
-import { useEffect } from 'react';
 import { YoriCard } from '@/components/YoriCard';
 import { useSettings } from '@/hooks';
+import { useEffect } from 'react';
 
 export function Popup() {
   const { settings, isLoading } = useSettings();
 
   const hasApiKey = !!settings.apiKeys[settings.provider];
-  
+
   const needsOnboarding = !settings.nativeLanguage || !settings.learningLanguage || !hasApiKey;
 
   useEffect(() => {
@@ -23,7 +23,7 @@ export function Popup() {
       </div>
     );
   }
- 
+
   return (
     <div className="font-sans w-[480px]">
       <YoriCard showCloseButton={false} />

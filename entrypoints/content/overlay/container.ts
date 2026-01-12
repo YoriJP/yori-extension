@@ -7,7 +7,7 @@ function applyShadowStyles(shadow: ShadowRoot) {
     tailwindLink.rel = 'stylesheet';
     tailwindLink.dataset.yoriStyle = 'tailwind';
     tailwindLink.href = browser.runtime.getURL(
-      'content-scripts/content.css' as import('wxt/browser').PublicPath
+      'content-scripts/content.css' as import('wxt/browser').PublicPath,
     );
     shadow.appendChild(tailwindLink);
   }
@@ -56,18 +56,18 @@ export function getContainer(): HTMLDivElement {
     'touchend',
   ] as const;
 
-  stopEvents.forEach((eventName) => {
+  for (const eventName of stopEvents) {
     container.addEventListener(eventName, (event) => {
       event.stopPropagation();
     });
-  });
+  }
 
   return container;
 }
 
 export function getInnerContainer(): HTMLDivElement {
   const container = getContainer();
-  return container.shadowRoot!.querySelector(`#${INNER_ID}`) as HTMLDivElement;
+  return container.shadowRoot?.querySelector(`#${INNER_ID}`) as HTMLDivElement;
 }
 
 export function isEventInsideContainer(event: Event): boolean {

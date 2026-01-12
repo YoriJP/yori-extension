@@ -1,18 +1,18 @@
-import { useState, useEffect } from 'react';
-import { Eye, EyeOff, ExternalLink, Languages, Key } from 'lucide-react';
-import { Button, Select, Input } from './ui';
 import { useSettings } from '@/hooks';
-import { getLanguageOptions, commonLanguages } from '@/lib/lang';
 import {
   getAllProviders,
   getModelsForProvider,
-  getThinkingConfig,
   getProviderDisplayInfo,
+  getThinkingConfig,
   isModelTextInput,
 } from '@/lib/ai';
+import { commonLanguages, getLanguageOptions } from '@/lib/lang';
 import { detectSystemLanguage } from '@/lib/types';
 import type { LangCode, ProviderId, ThinkingLevel } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { ExternalLink, Eye, EyeOff, Key, Languages } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Button, Input, Select } from './ui';
 
 type Phase = 'setup' | 'tutorial';
 
@@ -33,7 +33,8 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
 
   const hasLanguages = !!settings.nativeLanguage && !!settings.learningLanguage;
   const hasProviderKey = !!settings.apiKeys[settings.provider];
-  const defaultPhase: Phase = initialPhase ?? (hasLanguages && hasProviderKey ? 'tutorial' : 'setup');
+  const defaultPhase: Phase =
+    initialPhase ?? (hasLanguages && hasProviderKey ? 'tutorial' : 'setup');
 
   const [phase, setPhase] = useState<Phase>(defaultPhase);
   const [setupStep, setSetupStep] = useState(hasLanguages ? 2 : 1);
@@ -41,8 +42,12 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
 
   const systemLang = detectSystemLanguage();
   const defaultLearning = systemLang === 'en' ? 'ja' : 'en';
-  const [nativeLanguage, setNativeLanguage] = useState<LangCode>(settings.nativeLanguage || systemLang);
-  const [learningLanguage, setLearningLanguage] = useState<LangCode>(settings.learningLanguage || defaultLearning);
+  const [nativeLanguage, setNativeLanguage] = useState<LangCode>(
+    settings.nativeLanguage || systemLang,
+  );
+  const [learningLanguage, setLearningLanguage] = useState<LangCode>(
+    settings.learningLanguage || defaultLearning,
+  );
 
   const allLanguageOptions = getLanguageOptions();
   const prioritizedOptions = [
@@ -127,12 +132,14 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
     {
       video: browser.runtime.getURL('/videos/select-text.webm'),
       title: 'Select & Translate',
-      description: 'Select any text on a webpage and click the Yori icon to get instant translations with context-aware explanations.',
+      description:
+        'Select any text on a webpage and click the Yori icon to get instant translations with context-aware explanations.',
     },
     {
       video: browser.runtime.getURL('/videos/click-toolbar.webm'),
       title: 'More Features',
-      description: 'Click the Yori icon in your browser toolbar anytime to translate, polish your writing, or summarize content.',
+      description:
+        'Click the Yori icon in your browser toolbar anytime to translate, polish your writing, or summarize content.',
     },
   ];
 
@@ -142,8 +149,18 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
         <div className="flex flex-col h-full max-w-md mx-auto w-full py-8 px-6">
           {/* Progress */}
           <div className="flex items-center gap-2 mb-8">
-            <div className={cn('h-1 flex-1 rounded-full transition-all', setupStep >= 1 ? 'bg-accent' : 'bg-muted')} />
-            <div className={cn('h-1 flex-1 rounded-full transition-all', setupStep >= 2 ? 'bg-accent' : 'bg-muted')} />
+            <div
+              className={cn(
+                'h-1 flex-1 rounded-full transition-all',
+                setupStep >= 1 ? 'bg-accent' : 'bg-muted',
+              )}
+            />
+            <div
+              className={cn(
+                'h-1 flex-1 rounded-full transition-all',
+                setupStep >= 2 ? 'bg-accent' : 'bg-muted',
+              )}
+            />
           </div>
 
           <div className="flex-1 flex flex-col justify-center">
@@ -154,13 +171,21 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                     <Languages className="w-6 h-6 text-accent" />
                   </div>
                   <h1 className="text-2xl font-semibold text-foreground">Choose Languages</h1>
-                  <p className="text-muted-foreground">Select your native language and the one you're learning.</p>
+                  <p className="text-muted-foreground">
+                    Select your native language and the one you're learning.
+                  </p>
                 </div>
 
                 <div className="space-y-4">
                   <div className="flex flex-col gap-1">
-                    <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground ml-1">I speak</label>
+                    <label
+                      htmlFor="onboard-native-lang"
+                      className="text-xs font-medium uppercase tracking-wider text-muted-foreground ml-1"
+                    >
+                      I speak
+                    </label>
                     <Select
+                      id="onboard-native-lang"
                       options={prioritizedOptions}
                       value={nativeLanguage}
                       onChange={(v) => setNativeLanguage(v as LangCode)}
@@ -169,8 +194,14 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                   </div>
 
                   <div className="flex flex-col gap-1">
-                    <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground ml-1">I'm learning</label>
+                    <label
+                      htmlFor="onboard-learning-lang"
+                      className="text-xs font-medium uppercase tracking-wider text-muted-foreground ml-1"
+                    >
+                      I'm learning
+                    </label>
                     <Select
+                      id="onboard-learning-lang"
                       options={prioritizedOptions}
                       value={learningLanguage}
                       onChange={(v) => setLearningLanguage(v as LangCode)}
@@ -195,13 +226,21 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                     <Key className="w-6 h-6 text-accent" />
                   </div>
                   <h1 className="text-2xl font-semibold text-foreground">API Configuration</h1>
-                  <p className="text-muted-foreground">Recommended: Google AI for its generous free quota.</p>
+                  <p className="text-muted-foreground">
+                    Recommended: Google AI for its generous free quota.
+                  </p>
                 </div>
 
                 <div className="space-y-4">
                   <div className="flex flex-col gap-1">
-                    <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground ml-1">Provider</label>
+                    <label
+                      htmlFor="onboard-provider"
+                      className="text-xs font-medium uppercase tracking-wider text-muted-foreground ml-1"
+                    >
+                      Provider
+                    </label>
                     <Select
+                      id="onboard-provider"
                       options={providerOptions}
                       value={provider}
                       onChange={(v) => setProvider(v as ProviderId)}
@@ -211,7 +250,9 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
 
                   <div className="flex flex-col gap-1">
                     <div className="flex items-center justify-between ml-1">
-                      <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground">API Key</label>
+                      <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                        API Key
+                      </span>
                       {providerDisplayInfo.keyUrl && (
                         <a
                           href={providerDisplayInfo.keyUrl}
@@ -242,9 +283,15 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                   </div>
 
                   <div className="flex flex-col gap-1">
-                    <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground ml-1">Model</label>
+                    <label
+                      htmlFor="onboard-model"
+                      className="text-xs font-medium uppercase tracking-wider text-muted-foreground ml-1"
+                    >
+                      Model
+                    </label>
                     {useTextInput ? (
                       <Input
+                        id="onboard-model"
                         type="text"
                         value={customModel}
                         onChange={(e) => setCustomModel(e.target.value)}
@@ -253,6 +300,7 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                       />
                     ) : (
                       <Select
+                        id="onboard-model"
                         options={models.map((m) => ({ value: m.id, label: m.name }))}
                         value={model}
                         onChange={setModel}
@@ -265,8 +313,14 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
 
                   {thinkingConfig && (
                     <div className="flex flex-col gap-1">
-                      <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground ml-1">Thinking Level</label>
+                      <label
+                        htmlFor="onboard-thinking"
+                        className="text-xs font-medium uppercase tracking-wider text-muted-foreground ml-1"
+                      >
+                        Thinking Level
+                      </label>
                       <Select
+                        id="onboard-thinking"
                         options={thinkingOptions}
                         value={thinkingLevel}
                         onChange={(v) => setThinkingLevel(v as ThinkingLevel)}
@@ -285,6 +339,7 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                     Complete Setup
                   </Button>
                   <button
+                    type="button"
                     onClick={() => setSetupStep(1)}
                     className="w-full text-sm text-muted-foreground hover:text-foreground py-2 transition-colors"
                   >
@@ -301,14 +356,14 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
         <div className="flex flex-col h-full bg-background">
           {/* Progress */}
           <div className="flex items-center gap-2 px-6 md:px-14 pt-8 md:pt-12 pb-4">
-            {tutorialSteps.map((_, index) => (
+            {tutorialSteps.map((step, index) => (
               <button
-                key={index}
+                key={step.title}
                 type="button"
                 onClick={() => setTutorialStep(index + 1)}
                 className={cn(
                   'h-1 flex-1 rounded-full transition-all',
-                  tutorialStep >= index + 1 ? 'bg-accent' : 'bg-muted hover:bg-muted/80'
+                  tutorialStep >= index + 1 ? 'bg-accent' : 'bg-muted hover:bg-muted/80',
                 )}
               />
             ))}

@@ -29,7 +29,7 @@ export default defineBackground(() => {
         text: info.selectionText,
       });
     }
-    
+
     if (info.menuItemId === 'summarize-page' && tab?.id) {
       browser.tabs.sendMessage(tab.id, {
         type: 'summarize-page',

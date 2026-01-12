@@ -5,8 +5,8 @@ import {
   isSameLangFamily,
   isSingleWord,
 } from '../lib/lang/detect';
-import { detectZhLangCode, detectZhVariant } from '../lib/lang/zh-variant';
 import { getLanguageOptions, getPromptLanguage } from '../lib/lang/languages';
+import { detectZhLangCode, detectZhVariant } from '../lib/lang/zh-variant';
 
 describe('detectLanguage', () => {
   it('detects English text', () => {

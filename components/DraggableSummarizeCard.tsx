@@ -1,7 +1,7 @@
+import { useDraggable } from '@/hooks';
+import { X } from 'lucide-react';
 import { SummarizeCard } from './SummarizeCard';
 import { Button } from './ui';
-import { X } from 'lucide-react';
-import { useDraggable } from '@/hooks';
 
 const iconUrl = browser.runtime.getURL('/icon/32.png');
 
@@ -61,7 +61,7 @@ export function DraggableSummarizeCard({
           )}
         </div>
       </div>
-      
+
       {/* Content area */}
       <SummarizeCard onClose={onClose} />
     </div>

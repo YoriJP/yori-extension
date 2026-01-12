@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
 import { diffWords } from 'diff';
+import { useMemo } from 'react';
 
 interface DiffViewProps {
   original: string;
@@ -12,21 +12,22 @@ export function DiffView({ original, modified }: DiffViewProps) {
   return (
     <span>
       {changes.map((change, index) => {
+        const key = `${index}-${change.added ? 'add' : change.removed ? 'rm' : 'eq'}`;
         if (change.added) {
           return (
-            <span key={index} className="bg-green-500/15 rounded-sm px-0.5">
+            <span key={key} className="bg-green-500/15 rounded-sm px-0.5">
               {change.value}
             </span>
           );
         }
         if (change.removed) {
           return (
-            <span key={index} className="bg-red-500/15 rounded-sm px-0.5">
+            <span key={key} className="bg-red-500/15 rounded-sm px-0.5">
               {change.value}
             </span>
           );
         }
-        return <span key={index}>{change.value}</span>;
+        return <span key={key}>{change.value}</span>;
       })}
     </span>
   );

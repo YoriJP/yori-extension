@@ -1,7 +1,7 @@
-import { forwardRef, type SelectHTMLAttributes } from 'react';
-import { cn } from '@/lib/utils';
 import { getLanguageOptions } from '@/lib/lang';
 import type { LangCode } from '@/lib/types';
+import { cn } from '@/lib/utils';
+import { type SelectHTMLAttributes, forwardRef } from 'react';
 
 interface LanguageSelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'onChange'> {
   value: LangCode;
@@ -23,7 +23,7 @@ export const LanguageSelect = forwardRef<HTMLSelectElement, LanguageSelectProps>
             'w-full appearance-none text-xs font-medium py-2.5 pl-3 pr-8 rounded-lg transition-colors focus:outline-none focus:ring-1 focus:ring-ring',
             disabled
               ? 'bg-muted/50 text-muted-foreground cursor-not-allowed'
-              : 'bg-muted hover:bg-muted/80 text-foreground cursor-pointer'
+              : 'bg-muted hover:bg-muted/80 text-foreground cursor-pointer',
           )}
           {...props}
         >
@@ -36,10 +36,10 @@ export const LanguageSelect = forwardRef<HTMLSelectElement, LanguageSelectProps>
         <div
           className={cn(
             'pointer-events-none absolute inset-y-0 right-2.5 flex items-center',
-            disabled ? 'text-muted-foreground/50' : 'text-muted-foreground'
+            disabled ? 'text-muted-foreground/50' : 'text-muted-foreground',
           )}
         >
-          <svg width="10" height="6" viewBox="0 0 10 6" fill="none">
+          <svg width="10" height="6" viewBox="0 0 10 6" fill="none" aria-hidden="true">
             <path
               d="M2.5 2L5 4.5L7.5 2"
               stroke="currentColor"
@@ -51,7 +51,7 @@ export const LanguageSelect = forwardRef<HTMLSelectElement, LanguageSelectProps>
         </div>
       </div>
     );
-  }
+  },
 );
 
 LanguageSelect.displayName = 'LanguageSelect';

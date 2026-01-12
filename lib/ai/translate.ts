@@ -1,15 +1,16 @@
 import { streamObject } from 'ai';
-import { getModel, buildThinkingOptions } from './providers';
-import { getSystemPrompt, getSchema, wrapUserInput, wrapContextWordInput, truncateContext } from './prompts';
-import { detectLanguage, isSingleWord, calculateTargetLang } from '../lang';
+import { calculateTargetLang, detectLanguage, isSingleWord } from '../lang';
 import { getSettings } from '../storage';
+import type { LangCode, ResponseStyle, TranslateMode, TranslationFormality } from '../types';
+import {
+  getSchema,
+  getSystemPrompt,
+  truncateContext,
+  wrapContextWordInput,
+  wrapUserInput,
+} from './prompts';
+import { buildThinkingOptions, getModel } from './providers';
 import type { TranslateResult } from './schemas';
-import type {
-  LangCode,
-  TranslateMode,
-  ResponseStyle,
-  TranslationFormality,
-} from '../types';
 
 export interface TranslateOptions {
   text: string;
@@ -36,15 +37,7 @@ export interface TranslateOutput {
 }
 
 export async function translate(options: TranslateOptions): Promise<TranslateOutput> {
-  const {
-    text,
-    mode,
-    context,
-    onPartialResult,
-    onComplete,
-    onError,
-    signal,
-  } = options;
+  const { text, mode, context, onPartialResult, onComplete, onError, signal } = options;
 
   const settings = await getSettings();
   const {
@@ -86,8 +79,9 @@ export async function translate(options: TranslateOptions): Promise<TranslateOut
     targetLang = sourceLang;
   }
 
-  const isContextMode = mode === 'translate' && 
-    !!context && 
+  const isContextMode =
+    mode === 'translate' &&
+    !!context &&
     context.trim() !== text.trim() &&
     context.length > text.length;
 
@@ -96,20 +90,20 @@ export async function translate(options: TranslateOptions): Promise<TranslateOut
   const explainInLang = options.explainInLang || nativeLanguage;
 
   const systemPrompt = getSystemPrompt(
-    mode, 
-    sourceLang, 
-    targetLang, 
-    isWordMode, 
-    responseStyle, 
+    mode,
+    sourceLang,
+    targetLang,
+    isWordMode,
+    responseStyle,
     formality,
     explainInLang,
     isContextMode,
-    contextLang
+    contextLang,
   );
-  
+
   const schema = getSchema(mode, isWordMode, responseStyle, isContextMode);
   const modelInstance = getModel(provider, apiKey, model, baseUrl);
-  
+
   let wrappedInput: string;
   if (isContextMode && context) {
     const truncatedContext = truncateContext(context, text);

@@ -1,6 +1,6 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
-import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface FloatingSummarizeButtonProps {
   onClick: () => void;
@@ -25,12 +25,12 @@ export function FloatingSummarizeButton({ onClick, onClose }: FloatingSummarizeB
   const [isExpanded, setIsExpanded] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(() => !!document.fullscreenElement);
-  
+
   const buttonRef = useRef<HTMLButtonElement>(null);
-  
+
   // Position stored as offsets from bottom-right corner
   const positionRef = useRef({ right: DEFAULT_RIGHT, bottom: DEFAULT_BOTTOM });
-  
+
   const dragStartRef = useRef<{
     x: number;
     y: number;
@@ -64,16 +64,19 @@ export function FloatingSummarizeButton({ onClick, onClose }: FloatingSummarizeB
     };
   }, []);
 
-  const handleClose = useCallback((e: React.PointerEvent | React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    onClose?.();
-  }, [onClose]);
+  const handleClose = useCallback(
+    (e: React.PointerEvent | React.MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      onClose?.();
+    },
+    [onClose],
+  );
 
   const handlePointerDown = useCallback((e: React.PointerEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    
+
     dragStartRef.current = {
       x: e.clientX,
       y: e.clientY,
@@ -81,62 +84,69 @@ export function FloatingSummarizeButton({ onClick, onClose }: FloatingSummarizeB
       bottom: positionRef.current.bottom,
       time: Date.now(),
     };
-    
+
     setIsDragging(true);
     buttonRef.current?.setPointerCapture(e.pointerId);
-    
+
     // Add will-change for performance during drag
     if (buttonRef.current) {
       buttonRef.current.style.willChange = 'transform';
     }
   }, []);
 
-  const handlePointerMove = useCallback((e: React.PointerEvent) => {
-    if (!dragStartRef.current || !isDragging) return;
-    
-    const deltaX = e.clientX - dragStartRef.current.x;
-    const deltaY = e.clientY - dragStartRef.current.y;
-    
-    // Calculate new right/bottom (inverted from left/top movement)
-    const newRight = clamp(
-      dragStartRef.current.right - deltaX,
-      EDGE_PADDING,
-      window.innerWidth - BUTTON_SIZE - EDGE_PADDING
-    );
-    const newBottom = clamp(
-      dragStartRef.current.bottom - deltaY,
-      EDGE_PADDING,
-      window.innerHeight - BUTTON_SIZE - EDGE_PADDING
-    );
-    
-    // Update position ref and apply directly to DOM (no React state update)
-    positionRef.current = { right: newRight, bottom: newBottom };
-    applyPosition(newRight, newBottom);
-  }, [isDragging, applyPosition]);
+  const handlePointerMove = useCallback(
+    (e: React.PointerEvent) => {
+      if (!dragStartRef.current || !isDragging) return;
 
-  const handlePointerUp = useCallback((e: React.PointerEvent) => {
-    if (!dragStartRef.current) return;
-    
-    buttonRef.current?.releasePointerCapture(e.pointerId);
-    
-    // Remove will-change after drag
-    if (buttonRef.current) {
-      buttonRef.current.style.willChange = 'auto';
-    }
-    
-    const deltaX = Math.abs(e.clientX - dragStartRef.current.x);
-    const deltaY = Math.abs(e.clientY - dragStartRef.current.y);
-    const elapsed = Date.now() - dragStartRef.current.time;
-    
-    const isClick = deltaX < DRAG_THRESHOLD_PX && deltaY < DRAG_THRESHOLD_PX && elapsed < CLICK_THRESHOLD_MS;
-    
-    setIsDragging(false);
-    dragStartRef.current = null;
-    
-    if (isClick) {
-      onClick();
-    }
-  }, [onClick]);
+      const deltaX = e.clientX - dragStartRef.current.x;
+      const deltaY = e.clientY - dragStartRef.current.y;
+
+      // Calculate new right/bottom (inverted from left/top movement)
+      const newRight = clamp(
+        dragStartRef.current.right - deltaX,
+        EDGE_PADDING,
+        window.innerWidth - BUTTON_SIZE - EDGE_PADDING,
+      );
+      const newBottom = clamp(
+        dragStartRef.current.bottom - deltaY,
+        EDGE_PADDING,
+        window.innerHeight - BUTTON_SIZE - EDGE_PADDING,
+      );
+
+      // Update position ref and apply directly to DOM (no React state update)
+      positionRef.current = { right: newRight, bottom: newBottom };
+      applyPosition(newRight, newBottom);
+    },
+    [isDragging, applyPosition],
+  );
+
+  const handlePointerUp = useCallback(
+    (e: React.PointerEvent) => {
+      if (!dragStartRef.current) return;
+
+      buttonRef.current?.releasePointerCapture(e.pointerId);
+
+      // Remove will-change after drag
+      if (buttonRef.current) {
+        buttonRef.current.style.willChange = 'auto';
+      }
+
+      const deltaX = Math.abs(e.clientX - dragStartRef.current.x);
+      const deltaY = Math.abs(e.clientY - dragStartRef.current.y);
+      const elapsed = Date.now() - dragStartRef.current.time;
+
+      const isClick =
+        deltaX < DRAG_THRESHOLD_PX && deltaY < DRAG_THRESHOLD_PX && elapsed < CLICK_THRESHOLD_MS;
+
+      setIsDragging(false);
+      dragStartRef.current = null;
+
+      if (isClick) {
+        onClick();
+      }
+    },
+    [onClick],
+  );
 
   const handlePointerCancel = useCallback((e: React.PointerEvent) => {
     buttonRef.current?.releasePointerCapture(e.pointerId);
@@ -151,6 +161,7 @@ export function FloatingSummarizeButton({ onClick, onClose }: FloatingSummarizeB
 
   return (
     <button
+      type="button"
       ref={buttonRef}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
@@ -168,29 +179,27 @@ export function FloatingSummarizeButton({ onClick, onClose }: FloatingSummarizeB
       }}
       title="Summarize this page"
     >
-      <div className={cn(
-        "flex items-center justify-center overflow-hidden h-full",
-        isExpanded && "pr-3"
-      )}>
+      <div
+        className={cn(
+          'flex items-center justify-center overflow-hidden h-full',
+          isExpanded && 'pr-3',
+        )}
+      >
         <div
           onPointerDown={handleClose}
           className={cn(
-            "flex items-center justify-center shrink-0 h-5 rounded-full text-white/70 hover:text-white hover:bg-white/15 transition-all cursor-pointer overflow-hidden",
-            isExpanded ? "w-5 opacity-100 ml-1.5" : "w-0 opacity-0 ml-0 pointer-events-none"
+            'flex items-center justify-center shrink-0 h-5 rounded-full text-white/70 hover:text-white hover:bg-white/15 transition-all cursor-pointer overflow-hidden',
+            isExpanded ? 'w-5 opacity-100 ml-1.5' : 'w-0 opacity-0 ml-0 pointer-events-none',
           )}
           title="Close"
         >
           <X className="w-3 h-3 shrink-0" />
         </div>
-        <img 
-          src={iconUrl} 
-          alt="" 
-          className="w-8 h-8 shrink-0 object-contain"
-        />
-        <span 
+        <img src={iconUrl} alt="" className="w-8 h-8 shrink-0 object-contain" />
+        <span
           className={cn(
-            "text-sm font-medium whitespace-nowrap transition-all duration-200 overflow-hidden",
-            isExpanded ? "opacity-100 w-auto ml-1" : "opacity-0 w-0"
+            'text-sm font-medium whitespace-nowrap transition-all duration-200 overflow-hidden',
+            isExpanded ? 'opacity-100 w-auto ml-1' : 'opacity-0 w-0',
           )}
         >
           Summarize

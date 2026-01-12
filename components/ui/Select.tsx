@@ -1,6 +1,6 @@
-import { forwardRef, type SelectHTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
 import { ChevronDown } from 'lucide-react';
+import { type SelectHTMLAttributes, forwardRef } from 'react';
 
 export interface SelectOption {
   value: string;
@@ -25,7 +25,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             'h-9 w-full appearance-none rounded-lg border-0 bg-input pl-3 pr-9 text-sm text-foreground transition-colors',
             'focus:outline-none focus:ring-1 focus:ring-ring',
             'disabled:cursor-not-allowed disabled:opacity-50',
-            className
+            className,
           )}
           {...props}
         >
@@ -45,7 +45,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
         </div>
       </div>
     );
-  }
+  },
 );
 
 Select.displayName = 'Select';

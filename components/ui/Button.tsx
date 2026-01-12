@@ -1,6 +1,6 @@
-import { forwardRef, type ButtonHTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
 import { Loader2 } from 'lucide-react';
+import { type ButtonHTMLAttributes, forwardRef } from 'react';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'ghost' | 'outline' | 'destructive';
@@ -9,7 +9,10 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant = 'primary', size = 'md', isLoading, children, disabled, ...props }, ref) => {
+  (
+    { className, variant = 'primary', size = 'md', isLoading, children, disabled, ...props },
+    ref,
+  ) => {
     return (
       <button
         ref={ref}
@@ -19,12 +22,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
           'disabled:pointer-events-none disabled:opacity-50',
 
-          variant === 'primary' &&
-            'bg-primary text-primary-foreground shadow hover:bg-primary/90',
-          variant === 'secondary' &&
-            'bg-muted text-muted-foreground hover:bg-muted/80',
-          variant === 'ghost' &&
-            'hover:bg-muted hover:text-muted-foreground',
+          variant === 'primary' && 'bg-primary text-primary-foreground shadow hover:bg-primary/90',
+          variant === 'secondary' && 'bg-muted text-muted-foreground hover:bg-muted/80',
+          variant === 'ghost' && 'hover:bg-muted hover:text-muted-foreground',
           variant === 'outline' &&
             'border border-input bg-transparent shadow-sm hover:bg-muted hover:text-muted-foreground',
           variant === 'destructive' &&
@@ -35,7 +35,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           size === 'lg' && 'h-10 px-5 text-base',
           size === 'icon' && 'h-9 w-9',
 
-          className
+          className,
         )}
         {...props}
       >
@@ -43,7 +43,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         {children}
       </button>
     );
-  }
+  },
 );
 
 Button.displayName = 'Button';

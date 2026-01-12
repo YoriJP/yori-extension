@@ -1,6 +1,6 @@
-import React, { Component, ErrorInfo, ReactNode } from 'react';
-import { Button } from './ui/Button';
 import { AlertTriangle } from 'lucide-react';
+import React, { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Button } from './ui/Button';
 
 interface Props {
   children: ReactNode;
@@ -39,8 +39,8 @@ export class ErrorBoundary extends Component<Props, State> {
                 An error occurred while rendering the translator.
               </p>
             </div>
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               onClick={() => this.setState({ hasError: false, error: null })}
             >
               Try Again

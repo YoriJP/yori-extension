@@ -2,8 +2,8 @@ import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
 import { createXai } from '@ai-sdk/xai';
 import type { ModelConfig, ProviderConfig, ProviderId, ThinkingLevel } from '../types';
-import bundledProviders from './providers.json';
 import bundledModels from './models.json';
+import bundledProviders from './providers.json';
 
 const PROVIDERS = bundledProviders as Record<string, ProviderConfig>;
 const MODELS = bundledModels as Record<string, ModelConfig>;
@@ -44,7 +44,7 @@ export function getThinkingConfig(modelId: string): ModelConfig['thinking'] | nu
 export function buildThinkingOptions(
   providerId: string,
   modelId: string,
-  level: ThinkingLevel
+  level: ThinkingLevel,
 ): Record<string, unknown> | undefined {
   if (level === 'default') return undefined;
 
@@ -69,7 +69,12 @@ export function buildThinkingOptions(
   }
 }
 
-export function getModel(providerId: ProviderId, apiKey: string, modelName: string, baseUrl?: string) {
+export function getModel(
+  providerId: ProviderId,
+  apiKey: string,
+  modelName: string,
+  baseUrl?: string,
+) {
   switch (providerId) {
     case 'google':
       return createGoogleGenerativeAI({ apiKey })(modelName);

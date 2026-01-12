@@ -30,7 +30,11 @@ export interface ExtractedContent {
 export class ContentExtractionError extends Error {
   constructor(
     message: string,
-    public readonly code: 'NO_CONTENT' | 'NO_TRANSCRIPT' | 'VIDEO_UNAVAILABLE' | 'EXTRACTION_FAILED'
+    public readonly code:
+      | 'NO_CONTENT'
+      | 'NO_TRANSCRIPT'
+      | 'VIDEO_UNAVAILABLE'
+      | 'EXTRACTION_FAILED',
   ) {
     super(message);
     this.name = 'ContentExtractionError';

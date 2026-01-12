@@ -1,5 +1,5 @@
 import { storage } from '@wxt-dev/storage';
-import { Settings, defaultSettings } from './types';
+import { type Settings, defaultSettings } from './types';
 
 const SETTINGS_KEY = 'local:settings';
 
@@ -22,7 +22,7 @@ export async function getSetting<K extends keyof Settings>(key: K): Promise<Sett
 
 export async function setSetting<K extends keyof Settings>(
   key: K,
-  value: Settings[K]
+  value: Settings[K],
 ): Promise<void> {
   const settings = await getSettings();
   settings[key] = value;
@@ -38,4 +38,3 @@ export function watchSettings(callback: (settings: Settings) => void): () => voi
 export async function resetSettings(): Promise<void> {
   await storage.setItem(SETTINGS_KEY, defaultSettings);
 }
-

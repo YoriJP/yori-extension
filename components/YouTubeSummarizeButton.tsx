@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import { colors } from '@/lib/design';
+import { useState } from 'react';
 
 interface YouTubeSummarizeButtonProps {
   onClick: () => void;
@@ -12,6 +12,7 @@ export function YouTubeSummarizeButton({ onClick }: YouTubeSummarizeButtonProps)
 
   return (
     <button
+      type="button"
       onClick={onClick}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
@@ -31,13 +32,19 @@ export function YouTubeSummarizeButton({ onClick }: YouTubeSummarizeButtonProps)
         transition: 'all 0.2s ease',
         outline: 'none',
         filter: isHovered ? 'brightness(0.9)' : 'none',
-        boxShadow: isHovered 
-          ? '0 4px 12px rgba(59, 130, 246, 0.4)' 
+        boxShadow: isHovered
+          ? '0 4px 12px rgba(59, 130, 246, 0.4)'
           : '0 2px 8px rgba(96, 165, 250, 0.3)',
       }}
       title="Summarize video transcript with Yori"
     >
-      <img src={iconUrl} alt="" width="24" height="24" style={{ marginLeft: '-2px', marginRight: '2px' }} />
+      <img
+        src={iconUrl}
+        alt=""
+        width="24"
+        height="24"
+        style={{ marginLeft: '-2px', marginRight: '2px' }}
+      />
       <span>Summarize</span>
     </button>
   );

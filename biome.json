@@ -1,12 +1,7 @@
 {
   "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
   "files": {
-    "ignore": [
-      "**/node_modules/**",
-      "**/dist/**",
-      "**/.wxt/**",
-      "remotion/**"
-    ]
+    "ignore": ["**/node_modules/**", "**/dist/**", "**/.wxt/**", "remotion/**"]
   },
   "formatter": {
     "enabled": true,
@@ -26,7 +21,7 @@
   "javascript": {
     "formatter": {
       "quoteStyle": "single",
-      "trailingComma": "all",
+      "trailingCommas": "all",
       "semicolons": "always"
     }
   }
