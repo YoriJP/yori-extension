@@ -1,25 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { Copy, Check, RotateCcw, Sparkles, AlertCircle } from 'lucide-react';
 import { SkeletonLines } from './ui';
+import { ToggleGroup } from './ui/ToggleGroup';
 import { SummaryContent } from './SummaryContent';
 import { useSummarize } from '@/hooks';
 import type { SummaryLength } from '@/lib/ai/summarize';
-import { cn, copyRichText } from '@/lib/utils';
+import { copyRichText } from '@/lib/utils';
 
 interface SummarizeCardProps {
   onClose?: () => void;
 }
 
 export function SummarizeCard({ onClose }: SummarizeCardProps) {
-  const {
-    result,
-    partialResult,
-    isLoading,
-    error,
-    contentType,
-    doSummarize,
-    abort,
-  } = useSummarize();
+  const { result, partialResult, isLoading, error, contentType, doSummarize, abort } =
+    useSummarize();
 
   const [copied, setCopied] = useState(false);
   const [length, setLength] = useState<SummaryLength>('medium');
@@ -45,11 +39,11 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
 
   const handleCopy = async () => {
     if (!displayResult?.content) return;
-    
+
     // Get rendered HTML for rich text copy
     const html = contentRef.current?.innerHTML || '';
     const plainText = displayResult.content;
-    
+
     const success = await copyRichText(html, plainText);
     if (success) {
       setCopied(true);
@@ -65,9 +59,7 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
             <div className="w-12 h-12 rounded-full bg-red-500/10 flex items-center justify-center mb-2">
               <AlertCircle className="w-6 h-6 text-red-400" />
             </div>
-            <div className="text-sm text-red-300 text-center leading-relaxed">
-              {error.message}
-            </div>
+            <div className="text-sm text-red-300 text-center leading-relaxed">{error.message}</div>
             <button
               onClick={() => doSummarize(length)}
               className="flex items-center gap-2 px-3 py-1.5 text-sm bg-surface hover:bg-muted rounded-lg transition-colors"
@@ -85,7 +77,7 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
               </div>
             </div>
             <SkeletonLines lines={[100, 95, 90, 70, 85, 80, 75]} />
-            
+
             <div className="absolute bottom-6 left-0 right-0 flex justify-center z-20">
               <button
                 onClick={() => {
@@ -100,36 +92,34 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
           </div>
         ) : hasContent ? (
           <>
-            <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
-              <div className="p-6">
-                <SummaryContent
-                  ref={contentRef}
-                  content={displayResult.content || ''}
-                  enableTimestampLinks={contentType === 'youtube'}
-                />
+            {/* Content area - flex column to pass height constraints down */}
+            <div className="flex-1 min-h-0 flex flex-col px-4 pt-4">
+              {/* Card - participates in flex, clips overflow */}
+              <div className="bg-surface rounded-xl shadow-sm flex-1 min-h-0 flex flex-col overflow-hidden">
+                {/* Scroll area - inside card, with padding */}
+                <div className="overflow-y-auto custom-scrollbar flex-1 min-h-0 px-4 py-4">
+                  <SummaryContent
+                    ref={contentRef}
+                    content={displayResult.content || ''}
+                    enableTimestampLinks={contentType === 'youtube'}
+                  />
+                </div>
               </div>
             </div>
 
-            {/* Footer Actions */}
-            <div className="p-3 border-t border-border bg-background/80 backdrop-blur-md shrink-0 flex items-center justify-between gap-2">
-              <div className="flex bg-surface/50 p-0.5 rounded-lg border border-border">
-                {(['short', 'medium', 'long'] as const).map((l) => (
-                  <button
-                    key={l}
-                    onClick={() => handleLengthChange(l)}
-                    disabled={isLoading}
-                    className={cn(
-                      "px-2.5 py-1 text-[10px] font-medium rounded-md transition-all duration-200 capitalize",
-                      length === l
-                        ? "bg-muted text-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground hover:bg-muted",
-                      isLoading && "opacity-50 cursor-not-allowed"
-                    )}
-                  >
-                    {l}
-                  </button>
-                ))}
-              </div>
+            {/* Footer - shrink-0 so it never shrinks */}
+            <div className="px-4 py-3 shrink-0 flex items-center justify-between gap-2">
+              <ToggleGroup
+                options={[
+                  { value: 'short', label: 'Short' },
+                  { value: 'medium', label: 'Medium' },
+                  { value: 'long', label: 'Long' },
+                ]}
+                value={length}
+                onValueChange={handleLengthChange}
+                disabled={isLoading}
+                size="sm"
+              />
               <div className="flex items-center gap-1">
                 {!isLoading && (
                   <button
@@ -145,7 +135,11 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
                   className="p-2 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
                   title={copied ? 'Copied' : 'Copy'}
                 >
-                  {copied ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
+                  {copied ? (
+                    <Check className="w-4 h-4 text-emerald-500" />
+                  ) : (
+                    <Copy className="w-4 h-4" />
+                  )}
                 </button>
               </div>
             </div>
