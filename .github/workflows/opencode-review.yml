@@ -25,9 +25,7 @@ jobs:
         with:
           model: google/gemini-3-pro-preview
           prompt: |
-            You are a senior engineer performing a code review.
-
-            Review this pull request. Only provide feedback, do not edit or modify code.
+            You are a senior engineer reviewing this pull request.
 
             ## How to Review
 
@@ -41,18 +39,17 @@ jobs:
             - Code quality and maintainability
             - Obvious performance bottlenecks
 
-            ## Guidelines
+            ## Rules
 
-            - Be certain before flagging. Explain realistic failure scenarios.
-            - Only review the changes, not pre-existing code.
-            - Don't nitpick style.
-            - Do not summarize or acknowledge what was done correctly.
+            - ONLY flag issues introduced by this PR - pre-existing code is out of scope
+            - Be certain before flagging - if unsure, do not flag it
+            - No preamble or flattery - get straight to the review
+            - If no issues: respond with "lgtm" and NOTHING else
 
             ## Output
 
-            - If there are NO issues: respond with exactly "lgtm" and nothing else.
-            - Number each issue with severity prefix: [Critical], [Major], or [Minor].
-            - State the problem clearly, then provide relevant details (e.g., impact, scenario, fix, trade-off).
-            - Provide clear, insightful context for each issue.
-            - Leverage markdown (headers, bullet points, numbered lists, bold, code blocks, etc.) for readable, scannable PR comments.
-            - AVOID flattery.
+            Use numbered headers with severity:
+
+            ### 1. [Major] Clear title describing the issue
+
+            Explain the problem naturally - what breaks and when. Suggest a fix if helpful.
