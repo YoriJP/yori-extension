@@ -22,6 +22,8 @@ jobs:
           mkdir -p ~/.config/opencode
           echo '{"plugin":["opencode-gemini-auth@latest"]}' > ~/.config/opencode/opencode.json
       - uses: sst/opencode/github@latest
+        env:
+          OPENCODE_ENABLE_EXA: "1"
         with:
           model: google/gemini-3-pro-preview
           prompt: |
@@ -51,6 +53,15 @@ jobs:
 
             - Verify the code is actually in violation before flagging
             - Some "violations" are acceptable when they're the simplest option
+
+            ## Tools
+
+            Use these to inform your review:
+
+            - **Exa Code Context** - Verify correct usage of libraries/APIs before flagging something as wrong.
+            - **Exa Web Search** - Research best practices if you're unsure about a pattern.
+
+            If you're uncertain about something and can't verify it with these tools, say "I'm not sure about X" rather than flagging it as a definite issue.
 
             ## Output
 
