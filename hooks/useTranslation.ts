@@ -87,8 +87,10 @@ export function useTranslation({
   // Request tracking
   const requestIdRef = useRef(0);
   const abortControllerRef = useRef<AbortController | null>(null);
-  // Track if initial auto-translate has fired
+  // Track if initial auto-translate has fired (from page selection)
   const hasAutoTranslatedRef = useRef(false);
+  // Track previous mode for tab change detection
+  const prevModeRef = useRef<TranslateMode>(initialMode);
 
   // This always uses the CURRENT settings, avoiding stale initialization
   const targetLang = useMemo(() => {
@@ -239,24 +241,33 @@ export function useTranslation({
     hasAutoTranslatedRef.current = false;
   }, [nativeLang]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-translate when text, mode, or languages change
-  useEffect(() => {
-    if (!text.trim() || !autoTranslate) return;
-
-    // Debounce translation to prevent API calls on every keystroke
-    const timer = setTimeout(() => {
-      doTranslate();
-    }, 500); // 500ms delay
-
-    return () => clearTimeout(timer);
-  }, [text, mode, sourceLang, targetLang, autoTranslate, doTranslate]);
-
+  // Auto-translate on initial mount when text comes from page selection
   useEffect(() => {
     if (initialText && autoTranslate && !hasAutoTranslatedRef.current) {
       hasAutoTranslatedRef.current = true;
       doTranslate();
     }
-  }, [initialText, autoTranslate, doTranslate]);
+    // Only run on mount - empty deps array intentional
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Auto-translate when mode (tab) changes AND input text already exists
+  useEffect(() => {
+    if (!autoTranslate) return;
+
+    const prevMode = prevModeRef.current;
+    const currentMode = mode;
+
+    // Only auto-translate if:
+    // 1. Mode actually changed (tab switch)
+    // 2. Text exists in input
+    if (prevMode !== currentMode && text.trim()) {
+      doTranslate();
+    }
+
+    // Update ref for next comparison
+    prevModeRef.current = currentMode;
+  }, [mode, text, autoTranslate, doTranslate]);
 
   useEffect(() => {
     return () => {
