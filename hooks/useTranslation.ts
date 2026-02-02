@@ -87,8 +87,10 @@ export function useTranslation({
   // Request tracking
   const requestIdRef = useRef(0);
   const abortControllerRef = useRef<AbortController | null>(null);
-  // Track if initial auto-translate has fired
+  // Track if initial auto-translate has fired (from page selection)
   const hasAutoTranslatedRef = useRef(false);
+  // Track previous mode for tab change detection
+  const prevModeRef = useRef<TranslateMode>(initialMode);
 
   // This always uses the CURRENT settings, avoiding stale initialization
   const targetLang = useMemo(() => {
@@ -167,14 +169,17 @@ export function useTranslation({
     const prev = prevDetectedRef.current;
     prevDetectedRef.current = detected;
 
-    // Always update source to detected
-    setSourceLangState(detected);
+    // Only update sourceLang if the detected language actually changed
+    // This prevents unnecessary re-renders and translation triggers on every keystroke
+    if (detected !== sourceLang) {
+      setSourceLangState(detected);
+    }
 
     // Reset to auto-target if language family changed
     if (prev && !isSameLangFamily(detected, prev)) {
       setTargetLangOverride(null); // Back to auto-calculate
     }
-  }, []);
+  }, [sourceLang]);
 
   const setSourceLang = useCallback((lang: LangCode) => {
     setSourceLangState(lang);
@@ -236,18 +241,33 @@ export function useTranslation({
     hasAutoTranslatedRef.current = false;
   }, [nativeLang]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: intentionally re-translate when mode or languages change
-  useEffect(() => {
-    if (!text.trim() || !autoTranslate) return;
-    doTranslate();
-  }, [mode, sourceLang, targetLang]);
-
+  // Auto-translate on initial mount when text comes from page selection
   useEffect(() => {
     if (initialText && autoTranslate && !hasAutoTranslatedRef.current) {
       hasAutoTranslatedRef.current = true;
       doTranslate();
     }
-  }, [initialText, autoTranslate, doTranslate]);
+    // Only run on mount - empty deps array intentional
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Auto-translate when mode (tab) changes AND input text already exists
+  useEffect(() => {
+    if (!autoTranslate) return;
+
+    const prevMode = prevModeRef.current;
+    const currentMode = mode;
+
+    // Only auto-translate if:
+    // 1. Mode actually changed (tab switch)
+    // 2. Text exists in input
+    if (prevMode !== currentMode && text.trim()) {
+      doTranslate();
+    }
+
+    // Update ref for next comparison
+    prevModeRef.current = currentMode;
+  }, [mode, text, autoTranslate, doTranslate]);
 
   useEffect(() => {
     return () => {
