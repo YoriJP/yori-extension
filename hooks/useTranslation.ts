@@ -167,14 +167,17 @@ export function useTranslation({
     const prev = prevDetectedRef.current;
     prevDetectedRef.current = detected;
 
-    // Always update source to detected
-    setSourceLangState(detected);
+    // Only update sourceLang if the detected language actually changed
+    // This prevents unnecessary re-renders and translation triggers on every keystroke
+    if (detected !== sourceLang) {
+      setSourceLangState(detected);
+    }
 
     // Reset to auto-target if language family changed
     if (prev && !isSameLangFamily(detected, prev)) {
       setTargetLangOverride(null); // Back to auto-calculate
     }
-  }, []);
+  }, [sourceLang]);
 
   const setSourceLang = useCallback((lang: LangCode) => {
     setSourceLangState(lang);
