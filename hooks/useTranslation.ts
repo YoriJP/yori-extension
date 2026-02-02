@@ -239,11 +239,17 @@ export function useTranslation({
     hasAutoTranslatedRef.current = false;
   }, [nativeLang]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: intentionally re-translate when mode or languages change
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-translate when text, mode, or languages change
   useEffect(() => {
     if (!text.trim() || !autoTranslate) return;
-    doTranslate();
-  }, [mode, sourceLang, targetLang]);
+
+    // Debounce translation to prevent API calls on every keystroke
+    const timer = setTimeout(() => {
+      doTranslate();
+    }, 500); // 500ms delay
+
+    return () => clearTimeout(timer);
+  }, [text, mode, sourceLang, targetLang, autoTranslate, doTranslate]);
 
   useEffect(() => {
     if (initialText && autoTranslate && !hasAutoTranslatedRef.current) {
