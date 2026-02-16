@@ -9,6 +9,7 @@ export interface UseTranslationOptions {
   nativeLang: LangCode;
   learningLang: LangCode;
   autoTranslate?: boolean;
+  isReady?: boolean;
 }
 
 export interface Translation {
@@ -60,6 +61,7 @@ export function useTranslation({
   nativeLang,
   learningLang,
   autoTranslate = true,
+  isReady = true,
 }: UseTranslationOptions): Translation {
   const [text, setTextState] = useState(initialText);
   const [mode, setModeState] = useState<TranslateMode>(initialMode);
@@ -91,6 +93,8 @@ export function useTranslation({
   const hasAutoTranslatedRef = useRef(false);
   // Track previous mode for tab change detection
   const prevModeRef = useRef<TranslateMode>(initialMode);
+  // Track user-initiated language changes from dropdowns
+  const [manualLangChangeVersion, setManualLangChangeVersion] = useState(0);
 
   // This always uses the CURRENT settings, avoiding stale initialization
   const targetLang = useMemo(() => {
@@ -106,6 +110,8 @@ export function useTranslation({
   const hasResult = result !== null && outputText !== '';
 
   const doTranslate = useCallback(async () => {
+    if (!isReady) return;
+
     const trimmedText = text.trim();
     if (!trimmedText) {
       setResult(null);
@@ -123,15 +129,17 @@ export function useTranslation({
     setPartialResult(null);
     setResult(null);
 
-    // Calculate actual target (in polish mode, target = source)
-    const actualTarget = mode === 'polish' ? sourceLang : targetLang;
+    // In translate mode, only pass target when user explicitly overrides it.
+    // Otherwise, allow backend translate() to derive target from persisted settings.
+    const requestTarget =
+      mode === 'polish' ? sourceLang : (targetLangOverride ?? undefined);
 
     try {
       const output = await translate({
         text: trimmedText,
         mode,
         sourceLang,
-        targetLang: actualTarget,
+        targetLang: requestTarget,
         signal: abortControllerRef.current.signal,
         onPartialResult: (partial) => {
           if (requestId !== requestIdRef.current) return;
@@ -154,7 +162,7 @@ export function useTranslation({
         setIsLoading(false);
       }
     }
-  }, [text, mode, sourceLang, targetLang]);
+  }, [isReady, text, mode, sourceLang, targetLangOverride]);
 
   const setText = useCallback((newText: string) => {
     setTextState(newText);
@@ -182,13 +190,31 @@ export function useTranslation({
   }, [sourceLang]);
 
   const setSourceLang = useCallback((lang: LangCode) => {
+    if (lang === sourceLang) return;
     setSourceLangState(lang);
+    setManualLangChangeVersion((v) => v + 1);
+
+    // Avoid showing stale output with mismatched language labels.
+    if (!autoTranslate) {
+      setResult(null);
+      setPartialResult(null);
+      setError(null);
+    }
     // Note: targetLang will auto-recalculate via useMemo if in auto mode
-  }, []);
+  }, [sourceLang, autoTranslate]);
 
   const setTargetLang = useCallback((lang: LangCode) => {
+    if (targetLangOverride === lang) return;
     setTargetLangOverride(lang); // User took control
-  }, []);
+    setManualLangChangeVersion((v) => v + 1);
+
+    // Avoid showing stale output with mismatched language labels.
+    if (!autoTranslate) {
+      setResult(null);
+      setPartialResult(null);
+      setError(null);
+    }
+  }, [targetLangOverride, autoTranslate]);
 
   const setMode = useCallback((newMode: TranslateMode) => {
     setModeState(newMode);
@@ -243,13 +269,12 @@ export function useTranslation({
 
   // Auto-translate on initial mount when text comes from page selection
   useEffect(() => {
+    if (!isReady) return;
     if (initialText && autoTranslate && !hasAutoTranslatedRef.current) {
       hasAutoTranslatedRef.current = true;
       doTranslate();
     }
-    // Only run on mount - empty deps array intentional
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [initialText, autoTranslate, doTranslate, isReady]);
 
   // Auto-translate when mode (tab) changes AND input text already exists
   useEffect(() => {
@@ -268,6 +293,14 @@ export function useTranslation({
     // Update ref for next comparison
     prevModeRef.current = currentMode;
   }, [mode, text, autoTranslate, doTranslate]);
+
+  // Auto-translate on manual language dropdown changes when text exists.
+  useEffect(() => {
+    if (!autoTranslate) return;
+    if (!manualLangChangeVersion) return;
+    if (!text.trim()) return;
+    doTranslate();
+  }, [autoTranslate, manualLangChangeVersion, text, doTranslate]);
 
   useEffect(() => {
     return () => {

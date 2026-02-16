@@ -9,6 +9,7 @@ interface UseSummarizeOptions {
 }
 
 type ContentType = 'youtube' | 'page' | 'text' | null;
+type SummarizePhase = 'idle' | 'extracting' | 'summarizing';
 
 interface UseSummarizeReturn {
   /** Final summary result */
@@ -17,6 +18,8 @@ interface UseSummarizeReturn {
   partialResult: Partial<SummaryResult> | null;
   /** Is any processing happening */
   isLoading: boolean;
+  /** Current loading phase */
+  phase: SummarizePhase;
   /** Error if any */
   error: Error | null;
   /** Type of content being summarized (for YouTube timestamp support) */
@@ -35,6 +38,7 @@ export function useSummarize(options: UseSummarizeOptions = {}): UseSummarizeRet
   const [result, setResult] = useState<SummaryResult | null>(null);
   const [partialResult, setPartialResult] = useState<Partial<SummaryResult> | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [phase, setPhase] = useState<SummarizePhase>('idle');
   const [error, setError] = useState<Error | null>(null);
   const [contentType, setContentType] = useState<ContentType>(null);
 
@@ -45,7 +49,6 @@ export function useSummarize(options: UseSummarizeOptions = {}): UseSummarizeRet
   const abort = useCallback(() => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
-      abortControllerRef.current = null;
     }
   }, []);
 
@@ -53,6 +56,7 @@ export function useSummarize(options: UseSummarizeOptions = {}): UseSummarizeRet
     setResult(null);
     setPartialResult(null);
     setIsLoading(false);
+    setPhase('idle');
     setError(null);
     setContentType(null);
   }, []);
@@ -75,6 +79,7 @@ export function useSummarize(options: UseSummarizeOptions = {}): UseSummarizeRet
       setPartialResult(null);
       setError(null);
       setIsLoading(true);
+      setPhase('extracting');
 
       const controller = new AbortController();
       abortControllerRef.current = controller;
@@ -91,6 +96,8 @@ export function useSummarize(options: UseSummarizeOptions = {}): UseSummarizeRet
           return;
         }
 
+        setPhase('summarizing');
+
         const summaryResult = await summarizeContent({
           content,
           length,
@@ -102,9 +109,10 @@ export function useSummarize(options: UseSummarizeOptions = {}): UseSummarizeRet
       } catch (err) {
         handleError(err);
       } finally {
-        setIsLoading(false);
         // Only clear if we are still the active controller
         if (abortControllerRef.current === controller) {
+          setIsLoading(false);
+          setPhase('idle');
           abortControllerRef.current = null;
         }
       }
@@ -121,6 +129,7 @@ export function useSummarize(options: UseSummarizeOptions = {}): UseSummarizeRet
       setPartialResult(null);
       setError(null);
       setIsLoading(true);
+      setPhase('summarizing');
       setContentType('text');
 
       const controller = new AbortController();
@@ -138,9 +147,10 @@ export function useSummarize(options: UseSummarizeOptions = {}): UseSummarizeRet
       } catch (err) {
         handleError(err);
       } finally {
-        setIsLoading(false);
         // Only clear if we are still the active controller
         if (abortControllerRef.current === controller) {
+          setIsLoading(false);
+          setPhase('idle');
           abortControllerRef.current = null;
         }
       }
@@ -152,6 +162,7 @@ export function useSummarize(options: UseSummarizeOptions = {}): UseSummarizeRet
     result,
     partialResult,
     isLoading,
+    phase,
     error,
     contentType,
     doSummarize,

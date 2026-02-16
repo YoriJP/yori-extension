@@ -259,6 +259,8 @@ export function YoriCard({
 
   const hasApiKey = !!settings.apiKeys[settings.provider];
   const needsOnboarding = !settings.nativeLanguage || !settings.learningLanguage || !hasApiKey;
+  const isTranslationReady =
+    !settingsLoading && !!settings.nativeLanguage && !!settings.learningLanguage;
 
   // Redirect to settings if onboarding needed
   useEffect(() => {
@@ -276,6 +278,7 @@ export function YoriCard({
     nativeLang: settings.nativeLanguage ?? 'en',
     learningLang: settings.learningLanguage ?? 'en',
     autoTranslate: settings.autoTranslate,
+    isReady: isTranslationReady,
   });
 
   const {
@@ -283,6 +286,7 @@ export function YoriCard({
     partialResult: summaryPartialResult,
     isLoading: isSummarizing,
     error: summarizeError,
+    phase: summarizePhase,
     contentType: summaryContentType,
     doSummarize,
     doSummarizeText,
@@ -727,7 +731,11 @@ export function YoriCard({
                       <div className="flex flex-col items-center justify-center py-12 gap-4">
                         <div className="flex items-center gap-2 text-sm text-muted-foreground animate-pulse">
                           <Sparkles className="w-4 h-4" />
-                          <span>Summarizing...</span>
+                          <span>
+                            {summarizePhase === 'extracting'
+                              ? 'Reading content...'
+                              : 'Summarizing...'}
+                          </span>
                         </div>
                         <SkeletonLines />
                       </div>

@@ -4,7 +4,6 @@ import { copyRichText } from '@/lib/utils';
 import { AlertCircle, Check, Copy, RotateCcw, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { SummaryContent } from './SummaryContent';
-import { SkeletonLines } from './ui';
 import { ToggleGroup } from './ui/ToggleGroup';
 
 interface SummarizeCardProps {
@@ -12,7 +11,7 @@ interface SummarizeCardProps {
 }
 
 export function SummarizeCard({ onClose }: SummarizeCardProps) {
-  const { result, partialResult, isLoading, error, contentType, doSummarize, abort } =
+  const { result, partialResult, isLoading, phase, error, contentType, doSummarize, abort } =
     useSummarize();
 
   const [copied, setCopied] = useState(false);
@@ -71,15 +70,35 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
           </div>
         ) : !hasContent && isLoading ? (
           <div className="flex-1 p-6 relative">
-            <div className="absolute inset-0 flex flex-col items-center justify-center z-10 bg-background/50 backdrop-blur-[1px]">
-              <div className="flex items-center gap-2.5 text-sm font-medium text-accent bg-accent/10 px-4 py-2 rounded-full border border-accent/20 animate-pulse">
-                <Sparkles className="w-4 h-4" />
-                <span>Reading content...</span>
+            <div className="h-full rounded-xl border border-border/40 bg-surface/70 p-5">
+              <div className="space-y-4 opacity-80">
+                <div className="space-y-2">
+                  <div className="h-3 w-[38%] rounded bg-muted animate-pulse" />
+                  <div className="h-3 w-full rounded bg-muted animate-pulse" />
+                  <div className="h-3 w-[93%] rounded bg-muted animate-pulse" />
+                  <div className="h-3 w-[81%] rounded bg-muted animate-pulse" />
+                </div>
+
+                <div className="space-y-2 pt-1">
+                  <div className="h-3 w-[34%] rounded bg-muted animate-pulse" />
+                  <div className="h-3 w-[89%] rounded bg-muted animate-pulse" />
+                  <div className="h-3 w-[96%] rounded bg-muted animate-pulse" />
+                  <div className="h-3 w-[76%] rounded bg-muted animate-pulse" />
+                </div>
+
+                <div className="space-y-2 pt-1">
+                  <div className="h-3 w-[31%] rounded bg-muted animate-pulse" />
+                  <div className="h-3 w-[84%] rounded bg-muted animate-pulse" />
+                  <div className="h-3 w-[68%] rounded bg-muted animate-pulse" />
+                </div>
               </div>
             </div>
-            <SkeletonLines lines={[100, 95, 90, 70, 85, 80, 75]} />
 
-            <div className="absolute bottom-6 left-0 right-0 flex justify-center z-20">
+            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-background/35 backdrop-blur-[1.5px]">
+              <div className="flex items-center gap-2.5 text-sm font-medium text-accent bg-accent/10 px-4 py-2 rounded-full border border-accent/20 shadow-sm">
+                <Sparkles className="w-4 h-4" />
+                <span>{phase === 'extracting' ? 'Reading content...' : 'Summarizing...'}</span>
+              </div>
               <button
                 type="button"
                 onClick={() => {
