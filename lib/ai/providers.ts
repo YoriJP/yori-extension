@@ -1,6 +1,5 @@
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
-import { createXai } from '@ai-sdk/xai';
 import type { ModelConfig, ProviderConfig, ProviderId, ThinkingLevel } from '../types';
 import bundledModels from './models.json';
 import bundledProviders from './providers.json';
@@ -60,9 +59,6 @@ export function buildThinkingOptions(
     case 'thinkingLevel':
       return { google: { thinkingConfig: { thinkingLevel: value } } };
     case 'reasoningEffort':
-      if (providerId === 'xai') {
-        return { xai: { reasoningEffort: value } };
-      }
       return { openai: { reasoningEffort: value } };
     default:
       return undefined;
@@ -80,8 +76,6 @@ export function getModel(
       return createGoogleGenerativeAI({ apiKey })(modelName);
     case 'openai':
       return createOpenAI({ apiKey })(modelName);
-    case 'xai':
-      return createXai({ apiKey })(modelName);
     case 'openrouter':
       return createOpenAI({ apiKey, baseURL: 'https://openrouter.ai/api/v1' })(modelName);
     default:

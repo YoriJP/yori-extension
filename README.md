@@ -49,6 +49,12 @@ Type checking:
 bun run compile
 ```
 
+Refresh and validate the curated model lists:
+```bash
+GEMINI_API_KEY=... bun run refresh:models
+GEMINI_API_KEY=... OPENAI_API_KEY=... bun run validate:models
+```
+
 ## Documentation
 
 - [AGENTS.md](./AGENTS.md): Detailed architectural patterns and coding guidelines for AI agents and developers.

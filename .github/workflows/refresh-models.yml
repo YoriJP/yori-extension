@@ -1,0 +1,56 @@
+name: refresh-models
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      OPENROUTER_TEST_MODEL: ${{ vars.OPENROUTER_TEST_MODEL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Check configured validation keys
+        run: |
+          [ -n "$GEMINI_API_KEY" ] && echo "Google validation enabled" || echo "Google validation skipped"
+          [ -n "$OPENAI_API_KEY" ] && echo "OpenAI validation enabled" || echo "OpenAI validation skipped"
+          if [ -n "$OPENROUTER_API_KEY" ] && [ -n "$OPENROUTER_TEST_MODEL" ]; then
+            echo "OpenRouter smoke validation enabled"
+          else
+            echo "OpenRouter smoke validation skipped"
+          fi
+
+      - name: Install dependencies
+        if: env.GEMINI_API_KEY != '' || env.OPENAI_API_KEY != '' || env.OPENROUTER_API_KEY != ''
+        run: bun install --no-save
+
+      - name: Refresh Google model catalog
+        if: env.GEMINI_API_KEY != ''
+        run: bun run refresh:models
+
+      - name: Validate provider model catalog
+        if: env.GEMINI_API_KEY != '' || env.OPENAI_API_KEY != '' || env.OPENROUTER_API_KEY != ''
+        env:
+          MODEL_SMOKE_TESTS: '1'
+        run: |
+          bun run validate:models
+          bun test
+
+      - uses: peter-evans/create-pull-request@v7
+        if: env.GEMINI_API_KEY != ''
+        with:
+          commit-message: 'chore: refresh Gemini model catalog'
+          title: 'Refresh Gemini model catalog'
+          body: 'Updates the curated Gemini model catalog from Google models.list and validates shipped model IDs.'
+          branch: chore/refresh-gemini-model-catalog
+          delete-branch: true

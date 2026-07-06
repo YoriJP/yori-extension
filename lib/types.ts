@@ -36,7 +36,7 @@ export type LangCode =
   | 'lv'
   | 'et';
 
-export type ProviderId = 'google' | 'openai' | 'xai' | 'openrouter' | string;
+export type ProviderId = 'google' | 'openai' | 'openrouter' | string;
 export type Provider = ProviderId;
 
 export type TranslateMode = 'translate' | 'polish';
@@ -120,7 +120,7 @@ export interface Settings {
 
 export const defaultSettings: Settings = {
   provider: 'google',
-  model: 'gemini-3-flash-preview',
+  model: 'gemini-3.1-flash-lite',
   apiKeys: {},
   ttsEnabled: true,
   ttsRate: 1,
