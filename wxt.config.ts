@@ -41,7 +41,7 @@ export default defineConfig({
   manifest: {
     name: 'Yori Translator',
     description: 'AI-powered translation at your fingertips',
-    permissions: ['storage', 'activeTab', 'contextMenus'],
+    permissions: ['storage', 'activeTab', 'contextMenus', 'tts'],
     commands: {
       'translate-selection': {
         suggested_key: {
