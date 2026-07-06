@@ -1,1 +1,1 @@
-export * from './web-speech';
+export * from './auto';

@@ -1,3 +1,63 @@
+import {
+  CHROME_TTS_SPEAK_MESSAGE,
+  CHROME_TTS_STOP_MESSAGE,
+  type ChromeTtsSpeakMessage,
+} from '@/lib/tts/chrome-tts';
+import { getLocale } from '@/lib/tts/locales';
+
+type ChromeTtsEventType =
+  | 'start'
+  | 'end'
+  | 'word'
+  | 'sentence'
+  | 'marker'
+  | 'interrupted'
+  | 'cancelled'
+  | 'error'
+  | 'pause'
+  | 'resume';
+
+interface ChromeTtsEvent {
+  type: ChromeTtsEventType;
+  errorMessage?: string;
+}
+
+interface ChromeTtsVoice {
+  voiceName?: string;
+  lang?: string;
+  remote?: boolean;
+  eventTypes?: ChromeTtsEventType[];
+}
+
+interface ChromeTtsOptions {
+  enqueue?: boolean;
+  lang?: string;
+  pitch?: number;
+  rate?: number;
+  requiredEventTypes?: ChromeTtsEventType[];
+  desiredEventTypes?: ChromeTtsEventType[];
+  voiceName?: string;
+  volume?: number;
+  onEvent?: (event: ChromeTtsEvent) => void;
+}
+
+interface ChromeTtsApi {
+  getVoices(callback: (voices: ChromeTtsVoice[]) => void): void;
+  speak(text: string, options: ChromeTtsOptions, callback?: () => void): void;
+  stop(): void;
+}
+
+interface ChromeGlobal {
+  chrome?: {
+    runtime?: {
+      lastError?: {
+        message?: string;
+      };
+    };
+    tts?: ChromeTtsApi;
+  };
+}
+
 export default defineBackground(() => {
   browser.runtime.onInstalled.addListener((details) => {
     const createMenus = () => {
@@ -51,5 +111,115 @@ export default defineBackground(() => {
     if (message.type === 'open-options-page') {
       browser.runtime.openOptionsPage();
     }
+
+    if (message.type === CHROME_TTS_SPEAK_MESSAGE) {
+      return speakWithChromeTts(message);
+    }
+
+    if (message.type === CHROME_TTS_STOP_MESSAGE) {
+      getChromeTtsApi()?.stop();
+      return Promise.resolve({ ok: true });
+    }
   });
 });
+
+async function speakWithChromeTts(message: ChromeTtsSpeakMessage): Promise<
+  | {
+      ok: true;
+    }
+  | {
+      ok: false;
+      error: string;
+    }
+> {
+  const tts = getChromeTtsApi();
+  if (!tts) {
+    return { ok: false, error: 'Chrome TTS API is unavailable' };
+  }
+
+  const locale = getLocale(message.lang);
+  const voice = await selectChromeVoice(tts, locale);
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (response: { ok: true } | { ok: false; error: string }) => {
+      if (settled) return;
+      settled = true;
+      resolve(response);
+    };
+
+    tts.speak(
+      message.text,
+      {
+        enqueue: false,
+        lang: locale,
+        pitch: 1,
+        rate: message.rate,
+        volume: message.volume / 100,
+        voiceName: voice?.voiceName,
+        requiredEventTypes: ['end'],
+        desiredEventTypes: ['start', 'end', 'interrupted', 'cancelled', 'error'],
+        onEvent: (event) => {
+          if (event.type === 'end' || event.type === 'interrupted' || event.type === 'cancelled') {
+            finish({ ok: true });
+          }
+
+          if (event.type === 'error') {
+            finish({ ok: false, error: event.errorMessage || 'Chrome TTS playback failed' });
+          }
+        },
+      },
+      () => {
+        const lastError = getChromeRuntimeLastError();
+        if (lastError) {
+          finish({ ok: false, error: lastError });
+        }
+      },
+    );
+  });
+}
+
+async function selectChromeVoice(
+  tts: ChromeTtsApi,
+  locale: string,
+): Promise<ChromeTtsVoice | undefined> {
+  const voices = await getChromeVoices(tts);
+  const language = locale.split('-')[0];
+  const candidates = voices.filter((voice) => {
+    if (!voice.lang) return false;
+    const voiceLanguage = voice.lang.split('-')[0];
+    return voice.lang === locale || voiceLanguage === language;
+  });
+
+  return candidates.sort((a, b) => scoreChromeVoice(b, locale) - scoreChromeVoice(a, locale))[0];
+}
+
+function getChromeVoices(tts: ChromeTtsApi): Promise<ChromeTtsVoice[]> {
+  return new Promise((resolve) => {
+    tts.getVoices((voices) => resolve(voices));
+  });
+}
+
+function scoreChromeVoice(voice: ChromeTtsVoice, locale: string): number {
+  const language = locale.split('-')[0];
+  const voiceLanguage = voice.lang?.split('-')[0];
+  const name = voice.voiceName?.toLowerCase() || '';
+
+  let score = 0;
+  if (voice.lang === locale) score += 100;
+  if (voiceLanguage === language) score += 50;
+  if (voice.remote) score += 20;
+  if (voice.eventTypes?.includes('end')) score += 15;
+  if (name.includes('google')) score += 8;
+  if (name.includes('natural') || name.includes('enhanced') || name.includes('premium')) score += 8;
+  if (name.includes('siri') || name.includes('microsoft')) score += 4;
+  return score;
+}
+
+function getChromeTtsApi(): ChromeTtsApi | undefined {
+  return (globalThis as ChromeGlobal).chrome?.tts;
+}
+
+function getChromeRuntimeLastError(): string | undefined {
+  return (globalThis as ChromeGlobal).chrome?.runtime?.lastError?.message;
+}
