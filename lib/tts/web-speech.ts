@@ -16,6 +16,12 @@ let currentUtterance: SpeechSynthesisUtterance | null = null;
 export async function speak(options: SpeakOptions): Promise<void> {
   const { text, lang, rate = 1, volume = 100, onStart, onEnd, signal } = options;
 
+  if (!isSpeechSynthesisAvailable()) {
+    throw new Error('Web Speech API is not supported in this environment');
+  }
+  if (signal?.aborted) {
+    throw new Error('Aborted');
+  }
   speechSynthesis.cancel();
 
   const locale = getLocale(lang);
@@ -67,6 +73,7 @@ export async function speak(options: SpeakOptions): Promise<void> {
 }
 
 export function stopSpeaking(): void {
+  if (!isSpeechSynthesisAvailable()) return;
   speechSynthesis.cancel();
   currentUtterance = null;
 }
@@ -103,6 +110,7 @@ function selectVoice(
 ): SpeechSynthesisVoice | undefined {
   const language = locale.split('-')[0];
   const candidates = voices.filter((voice) => {
+    if (!voice.lang) return false;
     const voiceLanguage = voice.lang.split('-')[0];
     return voice.lang === locale || voiceLanguage === language;
   });
@@ -112,7 +120,7 @@ function selectVoice(
 
 function scoreVoice(voice: SpeechSynthesisVoice, locale: string): number {
   const language = locale.split('-')[0];
-  const voiceLanguage = voice.lang.split('-')[0];
+  const voiceLanguage = voice.lang?.split('-')[0];
   const name = voice.name.toLowerCase();
 
   let score = 0;
@@ -124,4 +132,8 @@ function scoreVoice(voice: SpeechSynthesisVoice, locale: string): number {
   if (name.includes('natural') || name.includes('enhanced') || name.includes('premium')) score += 8;
   if (name.includes('siri') || name.includes('microsoft')) score += 4;
   return score;
+}
+
+function isSpeechSynthesisAvailable(): boolean {
+  return typeof speechSynthesis !== 'undefined';
 }

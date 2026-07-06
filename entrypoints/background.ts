@@ -148,34 +148,45 @@ async function speakWithChromeTts(message: ChromeTtsSpeakMessage): Promise<
       resolve(response);
     };
 
-    tts.speak(
-      message.text,
-      {
-        enqueue: false,
-        lang: locale,
-        pitch: 1,
-        rate: message.rate,
-        volume: message.volume / 100,
-        voiceName: voice?.voiceName,
-        requiredEventTypes: ['end'],
-        desiredEventTypes: ['start', 'end', 'interrupted', 'cancelled', 'error'],
-        onEvent: (event) => {
-          if (event.type === 'end' || event.type === 'interrupted' || event.type === 'cancelled') {
-            finish({ ok: true });
-          }
+    try {
+      tts.speak(
+        message.text,
+        {
+          enqueue: false,
+          lang: locale,
+          pitch: 1,
+          rate: message.rate,
+          volume: message.volume / 100,
+          voiceName: voice?.voiceName,
+          requiredEventTypes: ['end'],
+          desiredEventTypes: ['start', 'end', 'interrupted', 'cancelled', 'error'],
+          onEvent: (event) => {
+            if (
+              event.type === 'end' ||
+              event.type === 'interrupted' ||
+              event.type === 'cancelled'
+            ) {
+              finish({ ok: true });
+            }
 
-          if (event.type === 'error') {
-            finish({ ok: false, error: event.errorMessage || 'Chrome TTS playback failed' });
+            if (event.type === 'error') {
+              finish({ ok: false, error: event.errorMessage || 'Chrome TTS playback failed' });
+            }
+          },
+        },
+        () => {
+          const lastError = getChromeRuntimeLastError();
+          if (lastError) {
+            finish({ ok: false, error: lastError });
           }
         },
-      },
-      () => {
-        const lastError = getChromeRuntimeLastError();
-        if (lastError) {
-          finish({ ok: false, error: lastError });
-        }
-      },
-    );
+      );
+    } catch (err) {
+      finish({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed to start Chrome TTS',
+      });
+    }
   });
 }
 
