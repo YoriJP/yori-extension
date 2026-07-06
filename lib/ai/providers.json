@@ -7,10 +7,6 @@
     "name": "OpenAI",
     "keyUrl": "https://platform.openai.com/api-keys"
   },
-  "xai": {
-    "name": "xAI",
-    "keyUrl": "https://console.x.ai/"
-  },
   "openrouter": {
     "name": "OpenRouter",
     "keyUrl": "https://openrouter.ai/keys"

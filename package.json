@@ -16,12 +16,13 @@
     "format": "biome format .",
     "check": "biome check .",
     "test": "bun test",
+    "refresh:models": "bun scripts/refresh-google-models.ts",
+    "validate:models": "bun scripts/validate-provider-models.ts",
     "postinstall": "wxt prepare"
   },
   "dependencies": {
     "@ai-sdk/google": "^2.0.49",
     "@ai-sdk/openai": "^2.0.88",
-    "@ai-sdk/xai": "^2.0.41",
     "ai": "^5.0.115",
     "clsx": "^2.1.1",
     "defuddle": "^0.6.6",
