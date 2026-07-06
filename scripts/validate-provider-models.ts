@@ -16,11 +16,14 @@ const smokeSchema = z.object({ ok: z.boolean() });
 validateCatalogShape();
 
 const runSmokeTests = process.env.MODEL_SMOKE_TESTS === '1';
+const googleApiKey = process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY;
 
-if (process.env.GEMINI_API_KEY) {
-  await validateGoogleModels(process.env.GEMINI_API_KEY, runSmokeTests);
+if (googleApiKey) {
+  await validateGoogleModels(googleApiKey, runSmokeTests);
 } else {
-  console.log('Skipping Google live validation; GEMINI_API_KEY is not configured');
+  console.log(
+    'Skipping Google live validation; GEMINI_API_KEY or GOOGLE_API_KEY is not configured',
+  );
 }
 
 if (process.env.OPENAI_API_KEY) {

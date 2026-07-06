@@ -24,8 +24,10 @@ jobs:
       - uses: sst/opencode/github@latest
         env:
           OPENCODE_ENABLE_EXA: "1"
+          OPENCODE_GEMINI_PROJECT_ID: ${{ secrets.OPENCODE_GEMINI_PROJECT_ID || vars.OPENCODE_GEMINI_PROJECT_ID }}
+          GOOGLE_CLOUD_PROJECT: ${{ secrets.GOOGLE_CLOUD_PROJECT || vars.GOOGLE_CLOUD_PROJECT || secrets.OPENCODE_GEMINI_PROJECT_ID || vars.OPENCODE_GEMINI_PROJECT_ID }}
         with:
-          model: google/gemini-3-pro-preview
+          model: google/gemini-3.1-pro-preview
           prompt: |
             You are a senior engineer reviewing this pull request.
 

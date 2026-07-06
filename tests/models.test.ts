@@ -78,6 +78,19 @@ describe('model catalog', () => {
     ).toBe(REQUIRED_OPENAI_MODEL_IDS[0]);
   });
 
+  it('preserves custom providers with a custom baseUrl', () => {
+    const normalized = normalizeSettings({
+      ...defaultSettings,
+      provider: 'custom-ollama',
+      model: 'llama3',
+      baseUrl: 'http://localhost:11434/v1',
+    });
+
+    expect(normalized.provider).toBe('custom-ollama');
+    expect(normalized.model).toBe('llama3');
+    expect(normalized.baseUrl).toBe('http://localhost:11434/v1');
+  });
+
   it('parses Google deprecation rows used by the refresh script', () => {
     const deprecatedModels = parseDeprecatedGoogleModels(`
       <tr class="row-gray">

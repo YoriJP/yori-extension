@@ -45,7 +45,7 @@ export async function resetSettings(): Promise<void> {
 }
 
 export function normalizeSettings(settings: Settings): Settings {
-  if (!PROVIDERS[settings.provider]) {
+  if (!PROVIDERS[settings.provider] && !settings.baseUrl) {
     return {
       ...settings,
       provider: defaultSettings.provider,
