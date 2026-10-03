@@ -1,10 +1,15 @@
 import type { ExtractPageContentResponse } from '@/lib/types';
 import { extractFromDocument } from './page-extractor';
 import type { ExtractedContent } from './types';
-import { extractVideoId, extractYouTubeContent, isYouTubePage } from './youtube-extractor';
+import {
+  extractVideoId,
+  extractYouTubeContent,
+  isYouTubePage,
+  seekYouTubeVideo,
+} from './youtube-extractor';
 
 export { extractFromDocument };
-export { extractYouTubeContent, extractVideoId, isYouTubePage };
+export { extractYouTubeContent, extractVideoId, isYouTubePage, seekYouTubeVideo };
 export { ContentExtractionError } from './types';
 export type { ExtractedContent } from './types';
 

@@ -1,29 +1,14 @@
 /**
- * Design tokens for consistent styling across the extension.
- * Uses inline styles for shadow DOM reliability.
+ * Values for UI injected into the host page DOM, where the CSS variables from
+ * entrypoints/styles.css aren't available. Keep in sync with those tokens.
  */
 
 export const colors = {
-  surface: {
-    light: 'oklch(1 0 none)',
-  },
   accent: {
-    DEFAULT: '#60a5fa', // Blue-400
-    hover: '#3b82f6', // Blue-500
-    foreground: '#ffffff',
+    DEFAULT: 'oklch(0.6824 0.1479 248.89)',
+    foreground: 'oklch(0.9848 0 none)',
+    glow: 'oklch(0.6824 0.1479 248.89 / 0.35)',
   },
-  background: {
-    DEFAULT: '#18181b', // zinc-900
-    surface: '#27272a', // zinc-800
-  },
-} as const;
-
-export const radius = {
-  sm: '6px',
-} as const;
-
-export const shadows = {
-  float: '0 4px 12px oklch(0 0 none / 0.15)',
 } as const;
 
 export const zIndex = {

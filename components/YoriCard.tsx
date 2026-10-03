@@ -1,11 +1,9 @@
 import { useSettings, useSummarize, useTTS, useTranslate, useTranslation } from '@/hooks';
 import { isRTL } from '@/lib/lang';
 import type { ContextWordResult, LangCode, TranslateMode, TranslateResult } from '@/lib/types';
-import { cn, copyRichText } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import {
   ArrowRightLeft,
-  Check,
-  Copy,
   FileDiff,
   FileText,
   Languages,
@@ -22,16 +20,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DiffView } from './DiffView';
 import { InlineSettings } from './InlineSettings';
 import { SummaryContent } from './SummaryContent';
-import { Button, LanguageSelect, Markdown, SkeletonLines, Textarea } from './ui';
+import { Button, CopyButton, LanguageSelect, SkeletonLines, Textarea } from './ui';
 import { ToggleGroup } from './ui/ToggleGroup';
 
 type CardMode = TranslateMode | 'summarize';
 
+// Enter while an IME is composing (Japanese, Chinese, Korean input) confirms the conversion.
+function isComposing(e: React.KeyboardEvent): boolean {
+  return e.nativeEvent.isComposing || e.keyCode === 229;
+}
+
 interface YoriCardProps {
   initialText?: string;
-  initialMode?: CardMode;
-  autoStartSummarize?: boolean;
-  isFixedMode?: boolean;
   onClose?: () => void;
   showCloseButton?: boolean;
   showSettingsIcon?: boolean;
@@ -95,6 +95,9 @@ function getContextExamples(
   return undefined;
 }
 
+// Matches the popover's max-h-80 content area plus padding.
+const POPOVER_MAX_HEIGHT = 344;
+
 function SelectionPopover({
   text,
   rect,
@@ -133,8 +136,20 @@ function SelectionPopover({
         onClose();
       }
     }
+    // Capture at the root so Escape dismisses the popover before the card's own Escape closes the card.
+    function handleKeyDown(event: Event) {
+      if ((event as KeyboardEvent).key === 'Escape') {
+        event.stopPropagation();
+        onClose();
+      }
+    }
+    const root = containerRef.current?.getRootNode() ?? document;
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    root.addEventListener('keydown', handleKeyDown, true);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      root.removeEventListener('keydown', handleKeyDown, true);
+    };
   }, [onClose]);
 
   const meaning = getContextMeaning(result);
@@ -147,16 +162,22 @@ function SelectionPopover({
   const mainText = meaning || getMainText(result);
 
   const isValidRect = rect.width > 0 || rect.height > 0 || rect.left > 0 || rect.top > 0;
-  const safeTop = isValidRect ? Math.max(80, rect.top - 8) : window.innerHeight / 3;
+  // Open below the selection when there isn't room for the full popover above it.
+  const placeAbove = !isValidRect || rect.top >= POPOVER_MAX_HEIGHT + 16;
+  const safeTop = !isValidRect
+    ? window.innerHeight / 3
+    : placeAbove
+      ? rect.top - 8
+      : Math.min(rect.bottom + 8, window.innerHeight - POPOVER_MAX_HEIGHT - 8);
   const safeLeft = isValidRect
     ? Math.min(Math.max(140, rect.left + rect.width / 2), window.innerWidth - 140)
     : window.innerWidth / 2;
 
   const style: React.CSSProperties = {
     position: 'fixed',
-    top: `${safeTop}px`,
+    top: `${Math.max(8, safeTop)}px`,
     left: `${safeLeft}px`,
-    transform: 'translate(-50%, -100%)',
+    transform: placeAbove ? 'translate(-50%, -100%)' : 'translate(-50%, 0)',
     zIndex: 50,
   };
 
@@ -173,7 +194,7 @@ function SelectionPopover({
             <span className="text-xs text-muted-foreground">Looking up...</span>
           </div>
         ) : error ? (
-          <div className="text-xs text-red-400">Error: {error.message}</div>
+          <div className="text-xs text-destructive">Error: {error.message}</div>
         ) : (
           <div className="space-y-3">
             <div className="space-y-1">
@@ -191,9 +212,9 @@ function SelectionPopover({
             </div>
 
             {idiom && (
-              <div className="bg-amber-500/10 border border-amber-500/20 rounded-md p-2 space-y-1">
-                <div className="text-xs text-amber-300 font-medium">{idiom.phrase}</div>
-                <div className="text-xs text-amber-200/80">{idiom.meaning}</div>
+              <div className="bg-warning/10 border border-warning/20 rounded-md p-2 space-y-1">
+                <div className="text-xs text-warning font-medium">{idiom.phrase}</div>
+                <div className="text-xs text-warning/80">{idiom.meaning}</div>
               </div>
             )}
 
@@ -245,11 +266,48 @@ function SelectionPopover({
   );
 }
 
+function SelectionTrigger({ rect, onTrigger }: { rect: DOMRect; onTrigger: () => void }) {
+  const isValidRect = rect.width > 0 || rect.height > 0 || rect.left > 0 || rect.top > 0;
+  const safeTop = isValidRect ? Math.max(50, rect.top - 35) : window.innerHeight / 3;
+  const safeLeft = isValidRect
+    ? Math.min(Math.max(60, rect.left + rect.width / 2), window.innerWidth - 60)
+    : window.innerWidth / 2;
+
+  return (
+    <div
+      style={{
+        position: 'fixed',
+        top: `${safeTop}px`,
+        left: `${safeLeft}px`,
+        transform: 'translate(-50%, 0)',
+        zIndex: 40,
+      }}
+      className="animate-in fade-in zoom-in-95 duration-150"
+    >
+      <button
+        type="button"
+        onMouseDown={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          onTrigger();
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onTrigger();
+          }
+        }}
+        className="bg-surface hover:bg-surface/80 text-foreground text-xs font-medium px-2 py-1 rounded-md shadow-lg border border-border flex items-center gap-1.5 transition-colors"
+      >
+        <Search className="w-3 h-3" />
+        Lookup
+      </button>
+    </div>
+  );
+}
+
 export function YoriCard({
   initialText = '',
-  initialMode = 'translate',
-  autoStartSummarize = false,
-  isFixedMode = false,
   onClose,
   showCloseButton = true,
   showSettingsIcon = true,
@@ -270,11 +328,10 @@ export function YoriCard({
     }
   }, [settingsLoading, needsOnboarding, onClose]);
 
-  const [mode, setModeState] = useState<CardMode>(initialMode);
+  const [mode, setModeState] = useState<CardMode>('translate');
 
   const translation = useTranslation({
-    initialText: initialMode !== 'summarize' ? initialText : '',
-    initialMode: initialMode !== 'summarize' ? initialMode : 'translate',
+    initialText,
     nativeLang: settings.nativeLanguage ?? 'en',
     learningLang: settings.learningLanguage ?? 'en',
     autoTranslate: settings.autoTranslate,
@@ -294,7 +351,6 @@ export function YoriCard({
     clear: clearSummarize,
   } = useSummarize();
 
-  const [copied, setCopied] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [speakingTarget, setSpeakingTarget] = useState<'input' | 'output' | null>(null);
   const [showSelectionResult, setShowSelectionResult] = useState(false);
@@ -307,9 +363,7 @@ export function YoriCard({
     contextLang: LangCode;
   } | null>(null);
 
-  const [summarizeText, setSummarizeText] = useState(
-    initialMode === 'summarize' ? initialText : '',
-  );
+  const [summarizeText, setSummarizeText] = useState('');
 
   const hasCheckedInitialSettings = useRef(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -340,6 +394,7 @@ export function YoriCard({
         setShowDiff(false);
       } else if (prevMode === 'summarize') {
         translation.setText(summarizeText);
+        translation.setMode(newMode);
         clearSummarize();
       } else {
         translation.setMode(newMode);
@@ -359,34 +414,6 @@ export function YoriCard({
     }
     hasCheckedInitialSettings.current = true;
   }, [settingsLoading, settings.provider, settings.apiKeys]);
-
-  const hasAutoStarted = useRef(false);
-  useEffect(() => {
-    if (
-      autoStartSummarize &&
-      initialMode === 'summarize' &&
-      !hasAutoStarted.current &&
-      !isSummarizing &&
-      !summaryResult &&
-      !settingsLoading
-    ) {
-      const hasKey = !!settings.apiKeys[settings.provider];
-
-      if (hasKey) {
-        hasAutoStarted.current = true;
-        doSummarize();
-      }
-    }
-  }, [
-    autoStartSummarize,
-    initialMode,
-    isSummarizing,
-    summaryResult,
-    settingsLoading,
-    settings.provider,
-    settings.apiKeys,
-    doSummarize,
-  ]);
 
   const handleSpeak = useCallback(
     (text: string, lang: LangCode, target: 'input' | 'output') => {
@@ -408,7 +435,7 @@ export function YoriCard({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
+      if (e.key === 'Enter' && !e.shiftKey && !isComposing(e)) {
         e.preventDefault();
         if (!translation.isLoading) {
           translation.translate();
@@ -420,13 +447,6 @@ export function YoriCard({
     },
     [translation, onClose],
   );
-
-  const handleCopy = useCallback(async () => {
-    if (!mainText) return;
-    await navigator.clipboard.writeText(mainText);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  }, [mainText]);
 
   const handleSwapLanguages = useCallback(() => {
     translation.swapLangs();
@@ -510,45 +530,7 @@ export function YoriCard({
   }, [selection]);
 
   const handleOpenSettings = onOpenSettings || (() => setShowSettings(true));
-  const isSummarizeOnly = isFixedMode && mode === 'summarize';
   const displayTargetLang = mode === 'polish' ? translation.sourceLang : translation.targetLang;
-
-  const SelectionTrigger = () => {
-    if (!selection) return null;
-
-    const rect = selection.rect;
-    const isValidRect = rect.width > 0 || rect.height > 0 || rect.left > 0 || rect.top > 0;
-    const safeTop = isValidRect ? Math.max(50, rect.top - 35) : window.innerHeight / 3;
-    const safeLeft = isValidRect
-      ? Math.min(Math.max(60, rect.left + rect.width / 2), window.innerWidth - 60)
-      : window.innerWidth / 2;
-
-    return (
-      <div
-        style={{
-          position: 'fixed',
-          top: `${safeTop}px`,
-          left: `${safeLeft}px`,
-          transform: 'translate(-50%, 0)',
-          zIndex: 40,
-        }}
-        className="animate-in fade-in zoom-in-95 duration-150"
-      >
-        <button
-          type="button"
-          onMouseDown={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setShowSelectionResult(true);
-          }}
-          className="bg-surface hover:bg-surface/80 text-foreground text-xs font-medium px-2 py-1 rounded-md shadow-lg border border-border flex items-center gap-1.5 transition-colors"
-        >
-          <Search className="w-3 h-3" />
-          Lookup
-        </button>
-      </div>
-    );
-  };
 
   return (
     <div
@@ -574,7 +556,12 @@ export function YoriCard({
         />
       ) : (
         <div className="flex flex-col flex-1 min-h-0 p-4 gap-4 overflow-hidden">
-          {selection && !showSelectionResult && <SelectionTrigger />}
+          {selection && !showSelectionResult && (
+            <SelectionTrigger
+              rect={selection.rect}
+              onTrigger={() => setShowSelectionResult(true)}
+            />
+          )}
           {selection && showSelectionResult && (
             <SelectionPopover
               text={selection.text}
@@ -587,30 +574,23 @@ export function YoriCard({
           )}
 
           <div className="flex items-center justify-between shrink-0">
-            {!isSummarizeOnly ? (
-              <ToggleGroup
-                options={[
-                  { value: 'translate', label: 'Translate', icon: Languages },
-                  { value: 'polish', label: 'Polish', icon: Sparkles },
-                  { value: 'summarize', label: 'Summarize', icon: FileText },
-                ]}
-                value={mode}
-                onValueChange={(v) => setMode(v as CardMode)}
-              />
-            ) : (
-              <div className="flex items-center gap-2 px-1">
-                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <Sparkles className="w-4 h-4 text-primary" />
-                </div>
-                <span className="font-medium text-sm">Summary</span>
-              </div>
-            )}
+            <ToggleGroup
+              options={[
+                { value: 'translate', label: 'Translate', icon: Languages },
+                { value: 'polish', label: 'Polish', icon: Sparkles },
+                { value: 'summarize', label: 'Summarize', icon: FileText },
+              ]}
+              value={mode}
+              onValueChange={(v) => setMode(v as CardMode)}
+            />
 
             <div className="flex items-center gap-1">
               {showSettingsIcon && (
                 <button
                   type="button"
                   onClick={handleOpenSettings}
+                  aria-label="Settings"
+                  title="Settings"
                   className="p-2 text-muted-foreground hover:text-foreground rounded-lg hover:bg-surface transition-colors"
                 >
                   <Settings className="w-4 h-4" />
@@ -620,7 +600,9 @@ export function YoriCard({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="p-2 text-muted-foreground hover:text-red-400 rounded-lg hover:bg-surface transition-colors"
+                  aria-label="Close"
+                  title="Close"
+                  className="p-2 text-muted-foreground hover:text-destructive rounded-lg hover:bg-surface transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -665,7 +647,12 @@ export function YoriCard({
                       value={summarizeText}
                       onChange={(e) => setSummarizeText(e.target.value)}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.shiftKey && summarizeText.trim()) {
+                        if (
+                          e.key === 'Enter' &&
+                          !e.shiftKey &&
+                          !isComposing(e) &&
+                          summarizeText.trim()
+                        ) {
                           e.preventDefault();
                           doSummarizeText(summarizeText);
                         }
@@ -719,7 +706,7 @@ export function YoriCard({
                   <div className="overflow-y-auto custom-scrollbar flex-1 min-h-0">
                     {summarizeError ? (
                       <div className="flex flex-col items-center justify-center py-10 gap-2 text-center">
-                        <span className="text-sm text-red-400">{summarizeError.message}</span>
+                        <span className="text-sm text-destructive">{summarizeError.message}</span>
                       </div>
                     ) : (summaryResult || summaryPartialResult)?.content ? (
                       <SummaryContent
@@ -742,28 +729,14 @@ export function YoriCard({
                     )}
                   </div>
 
-                  {(summaryResult || summaryPartialResult)?.content && (
+                  {((summaryResult || summaryPartialResult)?.content || summarizeError) && (
                     <div className="flex items-center justify-end gap-1 pt-2.5 border-t border-border/40">
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const text = (summaryResult || summaryPartialResult)?.content || '';
-                          const html = summaryMarkdownRef.current?.innerHTML || '';
-                          const success = await copyRichText(html, text);
-                          if (success) {
-                            setCopied(true);
-                            setTimeout(() => setCopied(false), 2000);
-                          }
-                        }}
-                        className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-                        title={copied ? 'Copied' : 'Copy'}
-                      >
-                        {copied ? (
-                          <Check className="w-4 h-4 text-emerald-500" />
-                        ) : (
-                          <Copy className="w-4 h-4" />
-                        )}
-                      </button>
+                      {(summaryResult || summaryPartialResult)?.content && (
+                        <CopyButton
+                          getText={() => (summaryResult || summaryPartialResult)?.content || ''}
+                          getHtml={() => summaryMarkdownRef.current?.innerHTML || ''}
+                        />
+                      )}
                       {!isSummarizing && (
                         <button
                           type="button"
@@ -782,7 +755,7 @@ export function YoriCard({
                       <button
                         type="button"
                         onClick={abortSummarize}
-                        className="p-1.5 rounded-md bg-surface border border-border/50 text-muted-foreground hover:text-red-400 hover:border-red-400/30 transition-all shadow-sm"
+                        className="p-1.5 rounded-md bg-surface border border-border/50 text-muted-foreground hover:text-destructive hover:border-destructive/30 transition-all shadow-sm"
                         title="Cancel"
                       >
                         <Square className="w-3 h-3 fill-current" />
@@ -817,6 +790,7 @@ export function YoriCard({
                         onClick={() =>
                           handleSpeak(translation.text, translation.sourceLang, 'input')
                         }
+                        title={speakingTarget === 'input' ? 'Stop' : 'Listen'}
                         className={cn(
                           'p-1.5 rounded-md hover:bg-muted transition-colors',
                           speakingTarget === 'input'
@@ -852,7 +826,7 @@ export function YoriCard({
                     className={cn(
                       'p-1.5 rounded-md flex items-center justify-center transition-all',
                       translation.isLoading
-                        ? 'bg-red-500/20 text-red-400 hover:bg-red-500/30'
+                        ? 'bg-destructive/20 text-destructive hover:bg-destructive/30'
                         : translation.text.trim()
                           ? 'bg-primary text-primary-foreground hover:bg-primary/90'
                           : 'bg-muted text-muted-foreground cursor-not-allowed',
@@ -875,7 +849,7 @@ export function YoriCard({
                   <div data-output-area className="overflow-y-auto custom-scrollbar flex-1 min-h-0">
                     {translation.error ? (
                       <div className="flex items-center justify-center py-8">
-                        <span className="text-sm text-red-400 text-center">
+                        <span className="text-sm text-destructive text-center">
                           {translation.error.message}
                         </span>
                       </div>
@@ -931,7 +905,7 @@ export function YoriCard({
                               ? 'text-accent'
                               : 'text-muted-foreground hover:text-foreground',
                           )}
-                          title="Listen"
+                          title={speakingTarget === 'output' ? 'Stop' : 'Listen'}
                         >
                           {speakingTarget === 'output' ? (
                             <Square className="w-3.5 h-3.5 fill-current" />
@@ -955,18 +929,7 @@ export function YoriCard({
                           <FileDiff className="w-3.5 h-3.5" />
                         </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={handleCopy}
-                        className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-                        title={copied ? 'Copied' : 'Copy'}
-                      >
-                        {copied ? (
-                          <Check className="w-3.5 h-3.5 text-emerald-500" />
-                        ) : (
-                          <Copy className="w-3.5 h-3.5" />
-                        )}
-                      </button>
+                      <CopyButton getText={() => mainText} />
                       {!translation.isLoading && (
                         <button
                           type="button"

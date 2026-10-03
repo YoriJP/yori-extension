@@ -1,9 +1,15 @@
-import { DraggableSummarizeCard } from '@/components/DraggableSummarizeCard';
-import { DraggableYoriCard } from '@/components/DraggableYoriCard';
+import { DraggableCard } from '@/components/DraggableCard';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { SummarizeCard } from '@/components/SummarizeCard';
+import { YoriCard } from '@/components/YoriCard';
 import ReactDOM from 'react-dom/client';
 import { CARD_WRAPPER_ID, SUMMARIZE_CARD_WRAPPER_ID } from './constants';
 import { getInnerContainer } from './container';
+
+const TRANSLATE_CARD_WIDTH = 480;
+const TRANSLATE_CARD_MAX_HEIGHT = 600;
+const SUMMARIZE_CARD_WIDTH = 420;
+const SUMMARIZE_CARD_MAX_HEIGHT = 500;
 
 export interface CardControllerOptions {
   onOpenOptions: () => void;
@@ -12,13 +18,7 @@ export interface CardControllerOptions {
 }
 
 export interface CardController {
-  showCard: (
-    text: string,
-    x: number,
-    y: number,
-    initialMode?: 'translate' | 'polish' | 'summarize',
-    autoStartSummarize?: boolean,
-  ) => void;
+  showCard: (text: string, x: number, y: number) => void;
   hideCard: () => void;
   showSummarizeCard: () => void;
   hideSummarizeCard: () => void;
@@ -50,13 +50,12 @@ export function createCardController({
     }
   };
 
-  const showCard = (
-    text: string,
-    x: number,
-    y: number,
-    initialMode?: 'translate' | 'polish' | 'summarize',
-    autoStartSummarize?: boolean,
-  ) => {
+  const openSettings = () => {
+    hideCard();
+    onOpenOptions();
+  };
+
+  const showCard = (text: string, x: number, y: number) => {
     const inner = getInnerContainer();
 
     hideCard();
@@ -67,19 +66,23 @@ export function createCardController({
 
     cardRoot = ReactDOM.createRoot(wrapper);
     cardRoot.render(
-      <ErrorBoundary>
-        <DraggableYoriCard
-          initialText={text}
+      <ErrorBoundary onClose={hideCard}>
+        <DraggableCard
           initialX={x}
           initialY={y}
-          initialMode={initialMode}
-          autoStartSummarize={autoStartSummarize}
+          width={TRANSLATE_CARD_WIDTH}
+          maxHeight={TRANSLATE_CARD_MAX_HEIGHT}
           onClose={hideCard}
-          onOpenSettings={() => {
-            hideCard();
-            onOpenOptions();
-          }}
-        />
+          onOpenSettings={openSettings}
+        >
+          <YoriCard
+            initialText={text}
+            onClose={hideCard}
+            onOpenSettings={openSettings}
+            showCloseButton={false}
+            showSettingsIcon={false}
+          />
+        </DraggableCard>
       </ErrorBoundary>,
     );
   };
@@ -112,13 +115,21 @@ export function createCardController({
     wrapper.id = SUMMARIZE_CARD_WRAPPER_ID;
     inner.appendChild(wrapper);
 
-    const x = window.innerWidth / 2 - 210;
+    const x = window.innerWidth / 2 - SUMMARIZE_CARD_WIDTH / 2;
     const y = window.innerHeight / 4;
 
     summarizeRoot = ReactDOM.createRoot(wrapper);
     summarizeRoot.render(
-      <ErrorBoundary>
-        <DraggableSummarizeCard initialX={x} initialY={y} onClose={hideSummarizeCard} />
+      <ErrorBoundary onClose={hideSummarizeCard}>
+        <DraggableCard
+          initialX={x}
+          initialY={y}
+          width={SUMMARIZE_CARD_WIDTH}
+          maxHeight={SUMMARIZE_CARD_MAX_HEIGHT}
+          onClose={hideSummarizeCard}
+        >
+          <SummarizeCard onClose={hideSummarizeCard} />
+        </DraggableCard>
       </ErrorBoundary>,
     );
   };

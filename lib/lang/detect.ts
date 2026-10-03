@@ -64,14 +64,15 @@ export function detectLanguage(text: string): LangCode {
 }
 
 export function isSingleWord(text: string): boolean {
-  const cleanText = text.trim();
+  const cleanText = text.trim().replace(/^\p{P}+|\p{P}+$/gu, '');
 
-  if (/\s/.test(cleanText)) return false;
+  if (!cleanText || /\s/.test(cleanText)) return false;
   if (cleanText.length > 30) return false;
 
+  // CJK has no spaces, so only short runs made up entirely of CJK characters count as words.
   const cjkMatch = cleanText.match(/[\u4e00-\u9fff\u3040-\u309f\u30a0-\u30ff\uac00-\ud7af]/g);
-  if (cjkMatch && cjkMatch.length === cleanText.length) {
-    return cleanText.length <= 4;
+  if (cjkMatch) {
+    return cjkMatch.length === cleanText.length && cleanText.length <= 4;
   }
 
   return true;

@@ -1,4 +1,3 @@
-import { zIndex } from '@/lib/design';
 import { CONTAINER_ID, INNER_ID } from './constants';
 
 function applyShadowStyles(shadow: ShadowRoot) {
@@ -16,7 +15,6 @@ function applyShadowStyles(shadow: ShadowRoot) {
     const baseStyle = document.createElement('style');
     baseStyle.dataset.yoriStyle = 'base';
     baseStyle.textContent = `
-      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
       :host {
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       }
@@ -36,7 +34,6 @@ export function getContainer(): HTMLDivElement {
 
   const container = document.createElement('div');
   container.id = CONTAINER_ID;
-  container.style.zIndex = String(zIndex.overlay);
 
   const shadow = container.attachShadow({ mode: 'open' });
   applyShadowStyles(shadow);
@@ -47,7 +44,11 @@ export function getContainer(): HTMLDivElement {
 
   document.body.appendChild(container);
 
+  // Keep page handlers (e.g. YouTube's "k"/"f" shortcuts) from reacting to input inside the overlay.
   const stopEvents = [
+    'keydown',
+    'keyup',
+    'keypress',
     'mousedown',
     'mouseup',
     'pointerdown',

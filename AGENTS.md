@@ -28,3 +28,7 @@
 - `components/`: Feature components (YoriCard, SummarizeCard, DiffView, etc.)
 - `hooks/`: Custom hooks (`useTranslate`, `useSummarize`, `useDraggable`, `useSettings`, `useTTS`)
 - `lib/`: Core logic—`ai/` for AI SDK integration, `lang/` for language utils, `tts/` for speech, `content/` for page/video extraction
+
+## Security Boundary
+- API keys and the AI SDK stay out of page contexts (content scripts). AI requests run in the background over a port (`lib/ai/client.ts` → `lib/ai/server.ts`); UI code imports AI functions only from `@/lib/ai`.
+- `storage.local` is restricted to extension pages and the background. Content scripts get a read-only copy of settings with API keys redacted; settings can only change from the popup or options page.

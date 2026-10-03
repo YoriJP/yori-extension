@@ -21,11 +21,16 @@ export async function copyRichText(html: string, plainText: string): Promise<boo
     return true;
   } catch {
     // Fallback to plain text if rich text copy fails
-    try {
-      await navigator.clipboard.writeText(plainText);
-      return true;
-    } catch {
-      return false;
-    }
+    return copyText(plainText);
+  }
+}
+
+/** Returns false where the Clipboard API is unavailable, such as on insecure (http://) pages. */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
   }
 }

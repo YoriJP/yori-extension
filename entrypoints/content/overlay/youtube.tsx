@@ -85,7 +85,7 @@ export function createYouTubeController({
       if (container) {
         ytButtonRoot = ReactDOM.createRoot(container);
         ytButtonRoot.render(
-          <ErrorBoundary>
+          <ErrorBoundary silent>
             <YouTubeSummarizeButton onClick={onSummarize} />
           </ErrorBoundary>,
         );

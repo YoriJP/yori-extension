@@ -1,9 +1,9 @@
 import { useSummarize } from '@/hooks';
-import type { SummaryLength } from '@/lib/ai/summarize';
-import { copyRichText } from '@/lib/utils';
-import { AlertCircle, Check, Copy, RotateCcw, Sparkles } from 'lucide-react';
+import type { SummaryLength } from '@/lib/ai';
+import { AlertCircle, RotateCcw, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { SummaryContent } from './SummaryContent';
+import { CopyButton } from './ui';
 import { ToggleGroup } from './ui/ToggleGroup';
 
 interface SummarizeCardProps {
@@ -14,7 +14,6 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
   const { result, partialResult, isLoading, phase, error, contentType, doSummarize, abort } =
     useSummarize();
 
-  const [copied, setCopied] = useState(false);
   const [length, setLength] = useState<SummaryLength>('medium');
   const hasAutoStarted = useRef(false);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -36,29 +35,17 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
   const displayResult = result || partialResult;
   const hasContent = !!displayResult?.content;
 
-  const handleCopy = async () => {
-    if (!displayResult?.content) return;
-
-    // Get rendered HTML for rich text copy
-    const html = contentRef.current?.innerHTML || '';
-    const plainText = displayResult.content;
-
-    const success = await copyRichText(html, plainText);
-    if (success) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
-
   return (
     <div className="font-sans w-full flex-1 min-h-0 overflow-hidden flex flex-col bg-background/95 backdrop-blur-sm text-foreground">
       <div className="flex-1 min-h-0 flex flex-col relative">
         {error ? (
           <div className="flex-1 flex flex-col items-center justify-center py-8 gap-4 px-6">
-            <div className="w-12 h-12 rounded-full bg-red-500/10 flex items-center justify-center mb-2">
-              <AlertCircle className="w-6 h-6 text-red-400" />
+            <div className="w-12 h-12 rounded-full bg-destructive/10 flex items-center justify-center mb-2">
+              <AlertCircle className="w-6 h-6 text-destructive" />
             </div>
-            <div className="text-sm text-red-300 text-center leading-relaxed">{error.message}</div>
+            <div className="text-sm text-destructive text-center leading-relaxed">
+              {error.message}
+            </div>
             <button
               type="button"
               onClick={() => doSummarize(length)}
@@ -152,18 +139,11 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
                     <RotateCcw className="w-4 h-4" />
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={handleCopy}
-                  className="p-2 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-                  title={copied ? 'Copied' : 'Copy'}
-                >
-                  {copied ? (
-                    <Check className="w-4 h-4 text-emerald-500" />
-                  ) : (
-                    <Copy className="w-4 h-4" />
-                  )}
-                </button>
+                <CopyButton
+                  size="md"
+                  getText={() => displayResult.content || ''}
+                  getHtml={() => contentRef.current?.innerHTML || ''}
+                />
               </div>
             </div>
           </>

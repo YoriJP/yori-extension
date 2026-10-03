@@ -1,4 +1,3 @@
-import { streamObject } from 'ai';
 import { calculateTargetLang, detectLanguage, isSingleWord } from '../lang';
 import { getSettings } from '../storage';
 import type { LangCode, ResponseStyle, TranslateMode, TranslationFormality } from '../types';
@@ -9,8 +8,8 @@ import {
   wrapContextWordInput,
   wrapUserInput,
 } from './prompts';
-import { buildThinkingOptions, getModel } from './providers';
 import type { TranslateResult } from './schemas';
+import { streamStructured } from './stream';
 
 export interface TranslateOptions {
   text: string;
@@ -23,8 +22,6 @@ export interface TranslateOptions {
   contextLang?: LangCode;
   explainInLang?: LangCode;
   onPartialResult?: (partial: Partial<TranslateResult>) => void;
-  onComplete?: (result: TranslateResult) => void;
-  onError?: (error: Error) => void;
   signal?: AbortSignal;
 }
 
@@ -37,17 +34,12 @@ export interface TranslateOutput {
 }
 
 export async function translate(options: TranslateOptions): Promise<TranslateOutput> {
-  const { text, mode, context, onPartialResult, onComplete, onError, signal } = options;
+  const { text, mode, context, onPartialResult, signal } = options;
 
   const settings = await getSettings();
   const {
-    provider,
-    model,
-    apiKeys,
-    baseUrl,
     nativeLanguage,
     learningLanguage,
-    thinkingLevel,
     responseStyle: settingsResponseStyle,
     translationFormality: settingsFormality,
   } = settings;
@@ -55,17 +47,8 @@ export async function translate(options: TranslateOptions): Promise<TranslateOut
   const responseStyle = options.responseStyle ?? settingsResponseStyle;
   const formality = options.formality ?? settingsFormality;
 
-  const apiKey = apiKeys[provider];
-  if (!apiKey) {
-    const error = new Error(`No API key configured for ${provider}`);
-    onError?.(error);
-    throw error;
-  }
-
   if (!nativeLanguage || !learningLanguage) {
-    const error = new Error('Please complete setup in extension settings');
-    onError?.(error);
-    throw error;
+    throw new Error('Please complete setup in extension settings');
   }
 
   const sourceLang = options.sourceLang || detectLanguage(text);
@@ -102,55 +85,19 @@ export async function translate(options: TranslateOptions): Promise<TranslateOut
   );
 
   const schema = getSchema(mode, isWordMode, responseStyle, isContextMode);
-  const modelInstance = getModel(provider, apiKey, model, baseUrl);
+  const prompt =
+    isContextMode && context
+      ? wrapContextWordInput(truncateContext(context, text), text)
+      : wrapUserInput(text);
 
-  let wrappedInput: string;
-  if (isContextMode && context) {
-    const truncatedContext = truncateContext(context, text);
-    wrappedInput = wrapContextWordInput(truncatedContext, text);
-  } else {
-    wrappedInput = wrapUserInput(text);
-  }
+  const result = await streamStructured<TranslateResult>({
+    settings,
+    schema,
+    system: systemPrompt,
+    prompt,
+    signal,
+    onPartialResult,
+  });
 
-  try {
-    const thinkingOptions = buildThinkingOptions(provider, model, thinkingLevel);
-
-    let capturedError: Error | null = null;
-
-    const { partialObjectStream } = streamObject({
-      model: modelInstance,
-      schema,
-      system: systemPrompt,
-      prompt: wrappedInput,
-      abortSignal: signal,
-      ...(thinkingOptions && { providerOptions: thinkingOptions }),
-      onError: ({ error }) => {
-        capturedError = error instanceof Error ? error : new Error(String(error));
-      },
-    } as Parameters<typeof streamObject>[0]);
-
-    let finalResult: TranslateResult | undefined;
-    for await (const partial of partialObjectStream) {
-      onPartialResult?.(partial as Partial<TranslateResult>);
-      finalResult = partial as TranslateResult;
-    }
-
-    if (!finalResult) {
-      throw capturedError ?? new Error('Translation failed - no response received');
-    }
-
-    onComplete?.(finalResult);
-
-    return {
-      result: finalResult,
-      sourceLang,
-      targetLang,
-      isWordMode,
-      isContextMode,
-    };
-  } catch (error) {
-    const err = error instanceof Error ? error : new Error(String(error));
-    onError?.(err);
-    throw err;
-  }
+  return { result, sourceLang, targetLang, isWordMode, isContextMode };
 }

@@ -57,6 +57,15 @@ export function extractVideoId(url: string): string | null {
   return null;
 }
 
+export function seekYouTubeVideo(seconds: number): void {
+  const video = document.querySelector('#movie_player video') as HTMLVideoElement | null;
+  if (!video) return;
+  video.currentTime = seconds;
+  if (video.paused) {
+    video.play().catch(() => {});
+  }
+}
+
 export function isYouTubePage(): boolean {
   return (
     window.location.hostname.includes('youtube.com') &&
@@ -64,10 +73,20 @@ export function isYouTubePage(): boolean {
   );
 }
 
+function isCaptionUrlForVideo(url: string, videoId: string): boolean {
+  try {
+    return new URL(url).searchParams.get('v') === videoId;
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Extract caption base URL from DOM script tags (matches reference exactly)
+ * Extract caption base URL from DOM script tags.
+ * Inline player data is only rendered on full page loads, so after in-app navigation
+ * it belongs to an earlier video and must be ignored.
  */
-function getCaptionBaseUrl(): string | null {
+function getCaptionBaseUrl(videoId: string): string | null {
   try {
     const scripts = document.querySelectorAll('script');
     for (const script of scripts) {
@@ -80,7 +99,8 @@ function getCaptionBaseUrl(): string | null {
         if (match) {
           const data = JSON.parse(match[1]);
           const tracks = data?.captions?.playerCaptionsTracklistRenderer?.captionTracks;
-          if (tracks?.[0]?.baseUrl) return tracks[0].baseUrl;
+          const baseUrl = tracks?.[0]?.baseUrl;
+          if (baseUrl && isCaptionUrlForVideo(baseUrl, videoId)) return baseUrl;
         }
       }
     }
@@ -92,9 +112,8 @@ function getCaptionBaseUrl(): string | null {
         const match = text.match(
           /"baseUrl"\s*:\s*"(https:\/\/www\.youtube\.com\/api\/timedtext[^"]+)"/,
         );
-        if (match) {
-          return match[1].replace(/\\u0026/g, '&');
-        }
+        const baseUrl = match?.[1].replace(/\\u0026/g, '&');
+        if (baseUrl && isCaptionUrlForVideo(baseUrl, videoId)) return baseUrl;
       }
     }
   } catch (e) {
@@ -230,14 +249,18 @@ function waitForElement(selector: string, timeout = 3000): Promise<boolean> {
  * @param intervalMs - Polling interval (default 500ms)
  * @returns true if page is ready, false if timeout
  */
-async function waitForVideoReady(maxWaitMs = 10000, intervalMs = 500): Promise<boolean> {
+async function waitForVideoReady(
+  videoId: string,
+  maxWaitMs = 10000,
+  intervalMs = 500,
+): Promise<boolean> {
   const startTime = Date.now();
 
   while (Date.now() - startTime < maxWaitMs) {
     // Check for key readiness signals
     const hasPlayer = !!document.querySelector('#movie_player');
     const hasMetadata = !!document.querySelector('ytd-watch-metadata, #watch7-content');
-    const hasCaptionData = !!getCaptionBaseUrl();
+    const hasCaptionData = !!getCaptionBaseUrl(videoId);
 
     // Ready if we have player + either caption data OR metadata (for DOM scraping fallback)
     if (hasPlayer && (hasCaptionData || hasMetadata)) {
@@ -355,7 +378,7 @@ async function getTranscriptItems(videoId: string): Promise<TranscriptSegment[]>
 
   // METHOD 1 (Primary): Caption URL with POT token
   try {
-    let baseUrl = getCaptionBaseUrl();
+    let baseUrl = getCaptionBaseUrl(videoId);
 
     // Fallback: fetch page HTML if DOM parsing failed
     if (!baseUrl) {
@@ -403,7 +426,7 @@ async function getTranscriptItems(videoId: string): Promise<TranscriptSegment[]>
 
 export async function extractYouTubeContent(videoId: string): Promise<ExtractedContent> {
   // Wait for video page to be ready before attempting extraction
-  const isReady = await waitForVideoReady(10000, 500);
+  const isReady = await waitForVideoReady(videoId, 10000, 500);
   if (!isReady) {
     throw new ContentExtractionError(
       'Video is still loading. Please try again in a moment.',

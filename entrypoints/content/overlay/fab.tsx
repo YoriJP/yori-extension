@@ -13,7 +13,11 @@ function isFabAllowedUrl(url: string): boolean {
     return false;
   }
 
-  return !BLOCKED_URL_HOSTS.some((host) => url.includes(host));
+  try {
+    return !BLOCKED_URL_HOSTS.includes(new URL(url).hostname);
+  } catch {
+    return false;
+  }
 }
 
 export interface FabControllerOptions {
@@ -64,7 +68,7 @@ export function createFabController({
 
     fabRoot = ReactDOM.createRoot(wrapper);
     fabRoot.render(
-      <ErrorBoundary>
+      <ErrorBoundary silent>
         <FloatingSummarizeButton onClick={onSummarize} onClose={remove} />
       </ErrorBoundary>,
     );

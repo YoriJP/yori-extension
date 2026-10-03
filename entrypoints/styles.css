@@ -15,6 +15,9 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
 
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
@@ -38,6 +41,9 @@
     --border: oklch(0.2741 0.0055 286);
     --input: oklch(0.2741 0.0055 286);
     --ring: oklch(0.6824 0.1479 248.89); /* Match accent */
+    --destructive: oklch(0.704 0.191 22.216);
+    --success: oklch(0.765 0.177 163.223);
+    --warning: oklch(0.879 0.169 91.605);
     --radius: 0.75rem;
   }
 
@@ -49,10 +55,6 @@
 @layer utilities {
   .animate-in {
     animation: animate-in 0.15s ease-out forwards;
-  }
-
-  .glass {
-    @apply bg-background/80 backdrop-blur-md border-b border-white/5;
   }
 
   @keyframes animate-in {
