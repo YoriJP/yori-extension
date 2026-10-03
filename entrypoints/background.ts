@@ -1,3 +1,5 @@
+import { handleAiPort } from '@/lib/ai/server';
+import { GET_SETTINGS_MESSAGE, getRedactedSettings, restrictSettingsAccess } from '@/lib/storage';
 import {
   CHROME_TTS_SPEAK_MESSAGE,
   CHROME_TTS_STOP_MESSAGE,
@@ -59,6 +61,12 @@ interface ChromeGlobal {
 }
 
 export default defineBackground(() => {
+  restrictSettingsAccess().catch((err) => {
+    console.warn('[Yori] Failed to restrict storage access:', err);
+  });
+
+  browser.runtime.onConnect.addListener(handleAiPort);
+
   browser.runtime.onInstalled.addListener((details) => {
     const createMenus = () => {
       browser.contextMenus.create({
@@ -110,6 +118,10 @@ export default defineBackground(() => {
   browser.runtime.onMessage.addListener((message) => {
     if (message.type === 'open-options-page') {
       browser.runtime.openOptionsPage();
+    }
+
+    if (message.type === GET_SETTINGS_MESSAGE) {
+      return getRedactedSettings();
     }
 
     if (message.type === CHROME_TTS_SPEAK_MESSAGE) {

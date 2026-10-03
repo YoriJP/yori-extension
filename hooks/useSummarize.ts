@@ -1,6 +1,5 @@
+import { type SummaryLength, summarizeContent, summarizeText } from '@/lib/ai';
 import type { SummaryResult } from '@/lib/ai/schemas';
-import { summarizeContent, summarizeText } from '@/lib/ai/summarize';
-import type { SummaryLength } from '@/lib/ai/summarize';
 import { extractCurrentPageContent, extractFromActiveTab, isExtensionContext } from '@/lib/content';
 import { useCallback, useEffect, useRef, useState } from 'react';
 

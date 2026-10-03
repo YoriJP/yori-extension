@@ -1,5 +1,5 @@
 import { useSummarize } from '@/hooks';
-import type { SummaryLength } from '@/lib/ai/summarize';
+import type { SummaryLength } from '@/lib/ai';
 import { copyRichText } from '@/lib/utils';
 import { AlertCircle, Check, Copy, RotateCcw, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';

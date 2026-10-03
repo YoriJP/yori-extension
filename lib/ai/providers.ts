@@ -1,6 +1,4 @@
-import { createGoogleGenerativeAI } from '@ai-sdk/google';
-import { createOpenAI } from '@ai-sdk/openai';
-import type { ModelConfig, ProviderConfig, ProviderId, ThinkingLevel } from '../types';
+import type { ModelConfig, ProviderConfig, ThinkingLevel } from '../types';
 import bundledModels from './models.json';
 import bundledProviders from './providers.json';
 
@@ -57,27 +55,6 @@ export function buildThinkingOptions(
       return { openai: { reasoningEffort: value } };
     default:
       return undefined;
-  }
-}
-
-export function getModel(
-  providerId: ProviderId,
-  apiKey: string,
-  modelName: string,
-  baseUrl?: string,
-) {
-  switch (providerId) {
-    case 'google':
-      return createGoogleGenerativeAI({ apiKey })(modelName);
-    case 'openai':
-      return createOpenAI({ apiKey })(modelName);
-    case 'openrouter':
-      return createOpenAI({ apiKey, baseURL: 'https://openrouter.ai/api/v1' })(modelName);
-    default:
-      if (!baseUrl) {
-        throw new Error(`No base URL configured for provider: ${providerId}`);
-      }
-      return createOpenAI({ apiKey, baseURL: baseUrl })(modelName);
   }
 }
 

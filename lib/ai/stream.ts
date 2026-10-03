@@ -1,7 +1,30 @@
+import { createGoogleGenerativeAI } from '@ai-sdk/google';
+import { createOpenAI } from '@ai-sdk/openai';
 import { streamObject } from 'ai';
 import type { z } from 'zod';
-import type { Settings } from '../types';
-import { buildThinkingOptions, getModel } from './providers';
+import type { ProviderId, Settings } from '../types';
+import { buildThinkingOptions } from './providers';
+
+export function getModel(
+  providerId: ProviderId,
+  apiKey: string,
+  modelName: string,
+  baseUrl?: string,
+) {
+  switch (providerId) {
+    case 'google':
+      return createGoogleGenerativeAI({ apiKey })(modelName);
+    case 'openai':
+      return createOpenAI({ apiKey })(modelName);
+    case 'openrouter':
+      return createOpenAI({ apiKey, baseURL: 'https://openrouter.ai/api/v1' })(modelName);
+    default:
+      if (!baseUrl) {
+        throw new Error(`No base URL configured for provider: ${providerId}`);
+      }
+      return createOpenAI({ apiKey, baseURL: baseUrl })(modelName);
+  }
+}
 
 export interface StreamStructuredOptions<T> {
   settings: Settings;
