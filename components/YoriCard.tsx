@@ -196,7 +196,7 @@ function SelectionPopover({
             <span className="text-xs text-muted-foreground">Looking up...</span>
           </div>
         ) : error ? (
-          <div className="text-xs text-red-400">Error: {error.message}</div>
+          <div className="text-xs text-destructive">Error: {error.message}</div>
         ) : (
           <div className="space-y-3">
             <div className="space-y-1">
@@ -214,9 +214,9 @@ function SelectionPopover({
             </div>
 
             {idiom && (
-              <div className="bg-amber-500/10 border border-amber-500/20 rounded-md p-2 space-y-1">
-                <div className="text-xs text-amber-300 font-medium">{idiom.phrase}</div>
-                <div className="text-xs text-amber-200/80">{idiom.meaning}</div>
+              <div className="bg-warning/10 border border-warning/20 rounded-md p-2 space-y-1">
+                <div className="text-xs text-warning font-medium">{idiom.phrase}</div>
+                <div className="text-xs text-warning/80">{idiom.meaning}</div>
               </div>
             )}
 
@@ -617,7 +617,7 @@ export function YoriCard({
                   onClick={onClose}
                   aria-label="Close"
                   title="Close"
-                  className="p-2 text-muted-foreground hover:text-red-400 rounded-lg hover:bg-surface transition-colors"
+                  className="p-2 text-muted-foreground hover:text-destructive rounded-lg hover:bg-surface transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -721,7 +721,7 @@ export function YoriCard({
                   <div className="overflow-y-auto custom-scrollbar flex-1 min-h-0">
                     {summarizeError ? (
                       <div className="flex flex-col items-center justify-center py-10 gap-2 text-center">
-                        <span className="text-sm text-red-400">{summarizeError.message}</span>
+                        <span className="text-sm text-destructive">{summarizeError.message}</span>
                       </div>
                     ) : (summaryResult || summaryPartialResult)?.content ? (
                       <SummaryContent
@@ -762,7 +762,7 @@ export function YoriCard({
                           title={copied ? 'Copied' : 'Copy'}
                         >
                           {copied ? (
-                            <Check className="w-4 h-4 text-emerald-500" />
+                            <Check className="w-4 h-4 text-success" />
                           ) : (
                             <Copy className="w-4 h-4" />
                           )}
@@ -786,7 +786,7 @@ export function YoriCard({
                       <button
                         type="button"
                         onClick={abortSummarize}
-                        className="p-1.5 rounded-md bg-surface border border-border/50 text-muted-foreground hover:text-red-400 hover:border-red-400/30 transition-all shadow-sm"
+                        className="p-1.5 rounded-md bg-surface border border-border/50 text-muted-foreground hover:text-destructive hover:border-destructive/30 transition-all shadow-sm"
                         title="Cancel"
                       >
                         <Square className="w-3 h-3 fill-current" />
@@ -857,7 +857,7 @@ export function YoriCard({
                     className={cn(
                       'p-1.5 rounded-md flex items-center justify-center transition-all',
                       translation.isLoading
-                        ? 'bg-red-500/20 text-red-400 hover:bg-red-500/30'
+                        ? 'bg-destructive/20 text-destructive hover:bg-destructive/30'
                         : translation.text.trim()
                           ? 'bg-primary text-primary-foreground hover:bg-primary/90'
                           : 'bg-muted text-muted-foreground cursor-not-allowed',
@@ -880,7 +880,7 @@ export function YoriCard({
                   <div data-output-area className="overflow-y-auto custom-scrollbar flex-1 min-h-0">
                     {translation.error ? (
                       <div className="flex items-center justify-center py-8">
-                        <span className="text-sm text-red-400 text-center">
+                        <span className="text-sm text-destructive text-center">
                           {translation.error.message}
                         </span>
                       </div>
@@ -967,7 +967,7 @@ export function YoriCard({
                         title={copied ? 'Copied' : 'Copy'}
                       >
                         {copied ? (
-                          <Check className="w-3.5 h-3.5 text-emerald-500" />
+                          <Check className="w-3.5 h-3.5 text-success" />
                         ) : (
                           <Copy className="w-3.5 h-3.5" />
                         )}

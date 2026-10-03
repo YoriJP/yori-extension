@@ -25,7 +25,7 @@ export function YouTubeSummarizeButton({ onClick }: YouTubeSummarizeButtonProps)
         fontWeight: 500,
         fontFamily: '"Roboto", "Arial", sans-serif',
         color: colors.accent.foreground,
-        backgroundColor: 'oklch(0.6993 0.1511 253.16)',
+        backgroundColor: colors.accent.DEFAULT,
         border: 'none',
         borderRadius: '20px',
         cursor: 'pointer',
@@ -33,8 +33,8 @@ export function YouTubeSummarizeButton({ onClick }: YouTubeSummarizeButtonProps)
         outline: 'none',
         filter: isHovered ? 'brightness(0.9)' : 'none',
         boxShadow: isHovered
-          ? '0 4px 12px rgba(59, 130, 246, 0.4)'
-          : '0 2px 8px rgba(96, 165, 250, 0.3)',
+          ? `0 4px 12px ${colors.accent.glow}`
+          : `0 2px 8px ${colors.accent.glow}`,
       }}
       title="Summarize video transcript with Yori"
     >

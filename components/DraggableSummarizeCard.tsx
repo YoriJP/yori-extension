@@ -53,7 +53,7 @@ export function DraggableSummarizeCard({
               variant="ghost"
               size="icon"
               onClick={onClose}
-              className="h-7 w-7 rounded-lg text-muted-foreground hover:text-red-400 hover:bg-red-500/10 transition-all"
+              className="h-7 w-7 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all"
               aria-label="Close"
             >
               <X className="h-3.5 w-3.5" />

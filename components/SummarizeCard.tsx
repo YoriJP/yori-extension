@@ -55,10 +55,12 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
       <div className="flex-1 min-h-0 flex flex-col relative">
         {error ? (
           <div className="flex-1 flex flex-col items-center justify-center py-8 gap-4 px-6">
-            <div className="w-12 h-12 rounded-full bg-red-500/10 flex items-center justify-center mb-2">
-              <AlertCircle className="w-6 h-6 text-red-400" />
+            <div className="w-12 h-12 rounded-full bg-destructive/10 flex items-center justify-center mb-2">
+              <AlertCircle className="w-6 h-6 text-destructive" />
             </div>
-            <div className="text-sm text-red-300 text-center leading-relaxed">{error.message}</div>
+            <div className="text-sm text-destructive text-center leading-relaxed">
+              {error.message}
+            </div>
             <button
               type="button"
               onClick={() => doSummarize(length)}
@@ -159,7 +161,7 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
                   title={copied ? 'Copied' : 'Copy'}
                 >
                   {copied ? (
-                    <Check className="w-4 h-4 text-emerald-500" />
+                    <Check className="w-4 h-4 text-success" />
                   ) : (
                     <Copy className="w-4 h-4" />
                   )}

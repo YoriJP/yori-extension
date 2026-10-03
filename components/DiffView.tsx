@@ -15,14 +15,14 @@ export function DiffView({ original, modified }: DiffViewProps) {
         const key = `${index}-${change.added ? 'add' : change.removed ? 'rm' : 'eq'}`;
         if (change.added) {
           return (
-            <ins key={key} className="bg-green-500/15 rounded-sm px-0.5 no-underline">
+            <ins key={key} className="bg-success/15 rounded-sm px-0.5 no-underline">
               {change.value}
             </ins>
           );
         }
         if (change.removed) {
           return (
-            <del key={key} className="bg-red-500/15 rounded-sm px-0.5 line-through">
+            <del key={key} className="bg-destructive/15 rounded-sm px-0.5 line-through">
               {change.value}
             </del>
           );

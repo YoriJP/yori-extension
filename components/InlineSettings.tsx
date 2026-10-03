@@ -150,8 +150,8 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
               </div>
               <div className="flex items-center gap-1.5 text-xs">
                 {hasKey ? (
-                  <span className="text-emerald-400 flex items-center gap-1.5">
-                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_oklch(0.7729_0.1535_163/0.4)]" />
+                  <span className="text-success flex items-center gap-1.5">
+                    <div className="w-1.5 h-1.5 rounded-full bg-success shadow-[0_0_6px_var(--success)]" />
                     Active
                   </span>
                 ) : (
@@ -218,7 +218,7 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
                     size="sm"
                     className={cn(
                       'min-w-[60px]',
-                      saved && 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20',
+                      saved && 'bg-success/10 text-success border border-success/20',
                     )}
                   >
                     {saved ? <Check className="w-4 h-4" /> : 'Save'}
@@ -252,7 +252,7 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
                     className="bg-background/50"
                   />
                 ) : modelOptions.length === 0 ? (
-                  <div className="text-xs text-red-400 flex items-center gap-2 bg-red-500/10 p-3 rounded-lg border border-red-500/20">
+                  <div className="text-xs text-destructive flex items-center gap-2 bg-destructive/10 p-3 rounded-lg border border-destructive/20">
                     <AlertCircle className="w-4 h-4" />
                     No models available for this provider
                   </div>
@@ -398,7 +398,7 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
                         onChange={(e) => updateSetting(item.key, e.target.checked)}
                         className="peer sr-only"
                       />
-                      <div className="w-9 h-5 bg-muted peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary peer-checked:after:bg-primary-foreground peer-checked:after:border-primary-foreground" />
+                      <div className="w-9 h-5 bg-surface-highlight rounded-full peer peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-foreground after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary peer-checked:after:bg-primary-foreground" />
                     </div>
                   </label>
                 ))}
