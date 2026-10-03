@@ -1,11 +1,9 @@
 import { useSettings, useSummarize, useTTS, useTranslate, useTranslation } from '@/hooks';
 import { isRTL } from '@/lib/lang';
 import type { ContextWordResult, LangCode, TranslateMode, TranslateResult } from '@/lib/types';
-import { cn, copyRichText } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import {
   ArrowRightLeft,
-  Check,
-  Copy,
   FileDiff,
   FileText,
   Languages,
@@ -22,7 +20,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DiffView } from './DiffView';
 import { InlineSettings } from './InlineSettings';
 import { SummaryContent } from './SummaryContent';
-import { Button, LanguageSelect, SkeletonLines, Textarea } from './ui';
+import { Button, CopyButton, LanguageSelect, SkeletonLines, Textarea } from './ui';
 import { ToggleGroup } from './ui/ToggleGroup';
 
 type CardMode = TranslateMode | 'summarize';
@@ -353,7 +351,6 @@ export function YoriCard({
     clear: clearSummarize,
   } = useSummarize();
 
-  const [copied, setCopied] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [speakingTarget, setSpeakingTarget] = useState<'input' | 'output' | null>(null);
   const [showSelectionResult, setShowSelectionResult] = useState(false);
@@ -450,18 +447,6 @@ export function YoriCard({
     },
     [translation, onClose],
   );
-
-  const handleCopy = useCallback(async () => {
-    if (!mainText) return;
-    try {
-      await navigator.clipboard.writeText(mainText);
-    } catch {
-      // Clipboard API is unavailable on insecure (http://) pages.
-      return;
-    }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  }, [mainText]);
 
   const handleSwapLanguages = useCallback(() => {
     translation.swapLangs();
@@ -747,26 +732,10 @@ export function YoriCard({
                   {((summaryResult || summaryPartialResult)?.content || summarizeError) && (
                     <div className="flex items-center justify-end gap-1 pt-2.5 border-t border-border/40">
                       {(summaryResult || summaryPartialResult)?.content && (
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            const text = (summaryResult || summaryPartialResult)?.content || '';
-                            const html = summaryMarkdownRef.current?.innerHTML || '';
-                            const success = await copyRichText(html, text);
-                            if (success) {
-                              setCopied(true);
-                              setTimeout(() => setCopied(false), 2000);
-                            }
-                          }}
-                          className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-                          title={copied ? 'Copied' : 'Copy'}
-                        >
-                          {copied ? (
-                            <Check className="w-4 h-4 text-success" />
-                          ) : (
-                            <Copy className="w-4 h-4" />
-                          )}
-                        </button>
+                        <CopyButton
+                          getText={() => (summaryResult || summaryPartialResult)?.content || ''}
+                          getHtml={() => summaryMarkdownRef.current?.innerHTML || ''}
+                        />
                       )}
                       {!isSummarizing && (
                         <button
@@ -960,18 +929,7 @@ export function YoriCard({
                           <FileDiff className="w-3.5 h-3.5" />
                         </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={handleCopy}
-                        className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-                        title={copied ? 'Copied' : 'Copy'}
-                      >
-                        {copied ? (
-                          <Check className="w-3.5 h-3.5 text-success" />
-                        ) : (
-                          <Copy className="w-3.5 h-3.5" />
-                        )}
-                      </button>
+                      <CopyButton getText={() => mainText} />
                       {!translation.isLoading && (
                         <button
                           type="button"
