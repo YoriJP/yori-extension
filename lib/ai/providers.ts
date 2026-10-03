@@ -11,10 +11,6 @@ export function getAllProviders(): Record<string, ProviderConfig> {
   return PROVIDERS;
 }
 
-export function getAllModels(): Record<string, ModelConfig> {
-  return MODELS;
-}
-
 export function getProviderConfig(providerId: string): ProviderConfig | null {
   return PROVIDERS[providerId] || null;
 }
@@ -41,7 +37,6 @@ export function getThinkingConfig(modelId: string): ModelConfig['thinking'] | nu
 }
 
 export function buildThinkingOptions(
-  providerId: string,
   modelId: string,
   level: ThinkingLevel,
 ): Record<string, unknown> | undefined {

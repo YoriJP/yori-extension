@@ -6,11 +6,7 @@ import type {
   TranslateMode,
   TranslationFormality,
 } from '@/lib/types';
-import { useCallback, useRef, useState } from 'react';
-
-interface UseTranslateOptions {
-  onError?: (error: Error) => void;
-}
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface UseTranslateReturn {
   result: StructuredResult | null;
@@ -36,7 +32,7 @@ interface UseTranslateReturn {
   clear: () => void;
 }
 
-export function useTranslate(options: UseTranslateOptions = {}): UseTranslateReturn {
+export function useTranslate(): UseTranslateReturn {
   const [result, setResult] = useState<StructuredResult | null>(null);
   const [partialResult, setPartialResult] = useState<Partial<StructuredResult> | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -47,16 +43,16 @@ export function useTranslate(options: UseTranslateOptions = {}): UseTranslateRet
   const [isContextMode, setIsContextMode] = useState(false);
 
   const abortControllerRef = useRef<AbortController | null>(null);
-  // Store options in a ref to prevent doTranslate from changing identity
-  const optionsRef = useRef(options);
-  optionsRef.current = options;
 
   const abort = useCallback(() => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
+      setIsLoading(false);
     }
   }, []);
+
+  useEffect(() => () => abortControllerRef.current?.abort(), []);
 
   const clear = useCallback(() => {
     setResult(null);
@@ -80,7 +76,7 @@ export function useTranslate(options: UseTranslateOptions = {}): UseTranslateRet
       contextLang?: LangCode,
       explainInLang?: LangCode,
     ) => {
-      abort();
+      abortControllerRef.current?.abort();
       setResult(null);
       setPartialResult(null);
       setError(null);
@@ -117,7 +113,6 @@ export function useTranslate(options: UseTranslateOptions = {}): UseTranslateRet
 
         if (!isAbortError) {
           setError(error);
-          optionsRef.current.onError?.(error);
         }
       } finally {
         const thisRequestIsStillActive = abortControllerRef.current === thisRequestController;
@@ -127,7 +122,7 @@ export function useTranslate(options: UseTranslateOptions = {}): UseTranslateRet
         }
       }
     },
-    [abort],
+    [],
   );
 
   return {

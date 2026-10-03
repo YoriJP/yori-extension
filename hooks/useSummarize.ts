@@ -2,7 +2,7 @@ import type { SummaryResult } from '@/lib/ai/schemas';
 import { summarizeContent, summarizeText } from '@/lib/ai/summarize';
 import type { SummaryLength } from '@/lib/ai/summarize';
 import { extractCurrentPageContent, extractFromActiveTab, isExtensionContext } from '@/lib/content';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface UseSummarizeOptions {
   onError?: (error: Error) => void;
@@ -52,7 +52,11 @@ export function useSummarize(options: UseSummarizeOptions = {}): UseSummarizeRet
     }
   }, []);
 
+  useEffect(() => () => abortControllerRef.current?.abort(), []);
+
   const clear = useCallback(() => {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
     setResult(null);
     setPartialResult(null);
     setIsLoading(false);
@@ -90,11 +94,11 @@ export function useSummarize(options: UseSummarizeOptions = {}): UseSummarizeRet
           ? await extractFromActiveTab()
           : await extractCurrentPageContent();
 
-        setContentType(content.type);
-
         if (controller.signal.aborted) {
           return;
         }
+
+        setContentType(content.type);
 
         setPhase('summarizing');
 
@@ -102,10 +106,12 @@ export function useSummarize(options: UseSummarizeOptions = {}): UseSummarizeRet
           content,
           length,
           signal: controller.signal,
-          onPartialResult: (partial) => setPartialResult(partial),
+          onPartialResult: (partial) => {
+            if (!controller.signal.aborted) setPartialResult(partial);
+          },
         });
 
-        setResult(summaryResult);
+        if (!controller.signal.aborted) setResult(summaryResult);
       } catch (err) {
         handleError(err);
       } finally {
@@ -140,10 +146,12 @@ export function useSummarize(options: UseSummarizeOptions = {}): UseSummarizeRet
           text,
           length,
           signal: controller.signal,
-          onPartialResult: (partial) => setPartialResult(partial),
+          onPartialResult: (partial) => {
+            if (!controller.signal.aborted) setPartialResult(partial);
+          },
         });
 
-        setResult(summaryResult);
+        if (!controller.signal.aborted) setResult(summaryResult);
       } catch (err) {
         handleError(err);
       } finally {

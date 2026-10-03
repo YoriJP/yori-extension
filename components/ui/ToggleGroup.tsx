@@ -34,6 +34,7 @@ export function ToggleGroup<T extends string>({
           <button
             key={option.value}
             type="button"
+            aria-pressed={isSelected}
             onClick={() => onValueChange(option.value)}
             disabled={disabled}
             className={cn(

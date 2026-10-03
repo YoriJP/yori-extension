@@ -95,6 +95,7 @@ export function useTranslation({
   const prevModeRef = useRef<TranslateMode>(initialMode);
   // Track user-initiated language changes from dropdowns
   const [manualLangChangeVersion, setManualLangChangeVersion] = useState(0);
+  const handledLangChangeVersionRef = useRef(0);
 
   // This always uses the CURRENT settings, avoiding stale initialization
   const targetLang = useMemo(() => {
@@ -109,11 +110,20 @@ export function useTranslation({
   const outputText = useMemo(() => getOutputText(result), [result]);
   const hasResult = result !== null && outputText !== '';
 
+  // Invalidate the in-flight request so its late partials and result are dropped.
+  const cancelInFlight = useCallback(() => {
+    requestIdRef.current++;
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    setIsLoading(false);
+  }, []);
+
   const doTranslate = useCallback(async () => {
     if (!isReady) return;
 
     const trimmedText = text.trim();
     if (!trimmedText) {
+      cancelInFlight();
       setResult(null);
       setPartialResult(null);
       return;
@@ -131,8 +141,7 @@ export function useTranslation({
 
     // In translate mode, only pass target when user explicitly overrides it.
     // Otherwise, allow backend translate() to derive target from persisted settings.
-    const requestTarget =
-      mode === 'polish' ? sourceLang : (targetLangOverride ?? undefined);
+    const requestTarget = mode === 'polish' ? sourceLang : (targetLangOverride ?? undefined);
 
     try {
       const output = await translate({
@@ -162,59 +171,69 @@ export function useTranslation({
         setIsLoading(false);
       }
     }
-  }, [isReady, text, mode, sourceLang, targetLangOverride]);
+  }, [isReady, text, mode, sourceLang, targetLangOverride, cancelInFlight]);
 
-  const setText = useCallback((newText: string) => {
-    setTextState(newText);
+  const setText = useCallback(
+    (newText: string) => {
+      setTextState(newText);
 
-    if (!newText.trim()) {
-      setResult(null);
-      setPartialResult(null);
-      return;
-    }
+      if (!newText.trim()) {
+        cancelInFlight();
+        setResult(null);
+        setPartialResult(null);
+        return;
+      }
 
-    const detected = detectLanguage(newText);
-    const prev = prevDetectedRef.current;
-    prevDetectedRef.current = detected;
+      const detected = detectLanguage(newText);
+      const prev = prevDetectedRef.current;
+      prevDetectedRef.current = detected;
 
-    // Only update sourceLang if the detected language actually changed
-    // This prevents unnecessary re-renders and translation triggers on every keystroke
-    if (detected !== sourceLang) {
-      setSourceLangState(detected);
-    }
+      // Only update sourceLang if the detected language actually changed
+      // This prevents unnecessary re-renders and translation triggers on every keystroke
+      if (detected !== sourceLang) {
+        setSourceLangState(detected);
+      }
 
-    // Reset to auto-target if language family changed
-    if (prev && !isSameLangFamily(detected, prev)) {
-      setTargetLangOverride(null); // Back to auto-calculate
-    }
-  }, [sourceLang]);
+      // Reset to auto-target if language family changed
+      if (prev && !isSameLangFamily(detected, prev)) {
+        setTargetLangOverride(null); // Back to auto-calculate
+      }
+    },
+    [sourceLang, cancelInFlight],
+  );
 
-  const setSourceLang = useCallback((lang: LangCode) => {
-    if (lang === sourceLang) return;
-    setSourceLangState(lang);
-    setManualLangChangeVersion((v) => v + 1);
+  const setSourceLang = useCallback(
+    (lang: LangCode) => {
+      if (lang === sourceLang) return;
+      setSourceLangState(lang);
+      setManualLangChangeVersion((v) => v + 1);
 
-    // Avoid showing stale output with mismatched language labels.
-    if (!autoTranslate) {
-      setResult(null);
-      setPartialResult(null);
-      setError(null);
-    }
-    // Note: targetLang will auto-recalculate via useMemo if in auto mode
-  }, [sourceLang, autoTranslate]);
+      // Avoid showing stale output with mismatched language labels.
+      if (!autoTranslate) {
+        setResult(null);
+        setPartialResult(null);
+        setError(null);
+      }
+      // Note: targetLang will auto-recalculate via useMemo if in auto mode
+    },
+    [sourceLang, autoTranslate],
+  );
 
-  const setTargetLang = useCallback((lang: LangCode) => {
-    if (targetLangOverride === lang) return;
-    setTargetLangOverride(lang); // User took control
-    setManualLangChangeVersion((v) => v + 1);
+  const setTargetLang = useCallback(
+    (lang: LangCode) => {
+      if (targetLangOverride === lang) return;
+      setTargetLangOverride(lang); // User took control
+      setManualLangChangeVersion((v) => v + 1);
 
-    // Avoid showing stale output with mismatched language labels.
-    if (!autoTranslate) {
-      setResult(null);
-      setPartialResult(null);
-      setError(null);
-    }
-  }, [targetLangOverride, autoTranslate]);
+      // Avoid showing stale output with mismatched language labels.
+      if (!autoTranslate) {
+        setResult(null);
+        setPartialResult(null);
+        setError(null);
+      }
+    },
+    [targetLangOverride, autoTranslate],
+  );
 
   const setMode = useCallback((newMode: TranslateMode) => {
     setModeState(newMode);
@@ -241,31 +260,24 @@ export function useTranslation({
     setPartialResult(null);
   }, [mode, hasResult, sourceLang, targetLang, outputText]);
 
-  const abort = useCallback(() => {
-    abortControllerRef.current?.abort();
-    setIsLoading(false);
-  }, []);
-
   const clearResults = useCallback(() => {
-    abortControllerRef.current?.abort();
+    cancelInFlight();
     setResult(null);
     setPartialResult(null);
     setError(null);
-    setIsLoading(false);
-  }, []);
+  }, [cancelInFlight]);
 
   const reset = useCallback(() => {
-    abortControllerRef.current?.abort();
+    cancelInFlight();
     setTextState('');
     setResult(null);
     setPartialResult(null);
     setError(null);
-    setIsLoading(false);
     setSourceLangState(nativeLang);
     setTargetLangOverride(null); // Back to auto-calculate
     prevDetectedRef.current = null;
     hasAutoTranslatedRef.current = false;
-  }, [nativeLang]);
+  }, [nativeLang, cancelInFlight]);
 
   // Auto-translate on initial mount when text comes from page selection
   useEffect(() => {
@@ -294,10 +306,11 @@ export function useTranslation({
     prevModeRef.current = currentMode;
   }, [mode, text, autoTranslate, doTranslate]);
 
-  // Auto-translate on manual language dropdown changes when text exists.
+  // Auto-translate once per manual language dropdown change, not on later keystrokes.
   useEffect(() => {
     if (!autoTranslate) return;
-    if (!manualLangChangeVersion) return;
+    if (manualLangChangeVersion === handledLangChangeVersionRef.current) return;
+    handledLangChangeVersionRef.current = manualLangChangeVersion;
     if (!text.trim()) return;
     doTranslate();
   }, [autoTranslate, manualLangChangeVersion, text, doTranslate]);
@@ -323,7 +336,7 @@ export function useTranslation({
     swapLangs,
     // Actions
     translate: doTranslate,
-    abort,
+    abort: cancelInFlight,
     reset,
     clearResults,
     // Results

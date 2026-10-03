@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { type ButtonHTMLAttributes, forwardRef } from 'react';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'outline' | 'destructive';
+  variant?: 'primary' | 'secondary' | 'ghost' | 'outline';
   size?: 'sm' | 'md' | 'lg' | 'icon';
   isLoading?: boolean;
 }
@@ -27,8 +27,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           variant === 'ghost' && 'hover:bg-muted hover:text-muted-foreground',
           variant === 'outline' &&
             'border border-input bg-transparent shadow-sm hover:bg-muted hover:text-muted-foreground',
-          variant === 'destructive' &&
-            'bg-destructive text-destructive-foreground hover:bg-destructive/90',
 
           size === 'sm' && 'h-8 px-3 text-xs',
           size === 'md' && 'h-9 px-4 text-sm',

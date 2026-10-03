@@ -127,7 +127,13 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
     <div className="font-sans flex flex-col h-full bg-background text-foreground">
       <div className="flex items-center gap-3 px-5 py-3 sticky top-0 z-10 bg-background">
         {showBackButton && onBack && (
-          <Button variant="ghost" size="icon" onClick={onBack} className="-ml-2 h-8 w-8">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onBack}
+            aria-label="Back"
+            className="-ml-2 h-8 w-8"
+          >
             <ArrowLeft className="h-4 w-4" />
           </Button>
         )}
@@ -200,6 +206,7 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
                     <button
                       type="button"
                       onClick={() => setShowKey(!showKey)}
+                      aria-label={showKey ? 'Hide API key' : 'Show API key'}
                       className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                     >
                       {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}

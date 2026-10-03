@@ -13,35 +13,24 @@ export async function getSettings(): Promise<Settings> {
   return normalizeSettings({ ...defaultSettings, ...(stored ?? {}) });
 }
 
-export async function updateSettings(update: Partial<Settings>): Promise<Settings> {
-  const current = await getSettings();
-  const updated = normalizeSettings({ ...current, ...update });
-  await storage.setItem(SETTINGS_KEY, updated);
-  return updated;
-}
+// Updates are read-modify-write, so queue them to keep concurrent calls from dropping each other's keys.
+let pendingUpdate: Promise<unknown> = Promise.resolve();
 
-export async function getSetting<K extends keyof Settings>(key: K): Promise<Settings[K]> {
-  const settings = await getSettings();
-  return settings[key];
-}
-
-export async function setSetting<K extends keyof Settings>(
-  key: K,
-  value: Settings[K],
-): Promise<void> {
-  const settings = await getSettings();
-  settings[key] = value;
-  await storage.setItem(SETTINGS_KEY, normalizeSettings(settings));
+export function updateSettings(update: Partial<Settings>): Promise<Settings> {
+  const next = pendingUpdate.then(async () => {
+    const current = await getSettings();
+    const updated = normalizeSettings({ ...current, ...update });
+    await storage.setItem(SETTINGS_KEY, updated);
+    return updated;
+  });
+  pendingUpdate = next.catch(() => {});
+  return next;
 }
 
 export function watchSettings(callback: (settings: Settings) => void): () => void {
   return storage.watch<Partial<Settings>>(SETTINGS_KEY, (newValue) => {
     callback(normalizeSettings({ ...defaultSettings, ...newValue }));
   });
-}
-
-export async function resetSettings(): Promise<void> {
-  await storage.setItem(SETTINGS_KEY, defaultSettings);
 }
 
 export function normalizeSettings(settings: Settings): Settings {

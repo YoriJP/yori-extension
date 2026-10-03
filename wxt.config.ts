@@ -3,6 +3,29 @@ import type { NormalizedOutputOptions, OutputBundle } from 'rollup';
 import { defineConfig } from 'wxt';
 
 /**
+ * Chrome ignores @property rules inside shadow roots, so Tailwind's --tw-* variables
+ * (shadows, rings, transforms) would have no initial values in the content overlay.
+ * Tailwind already emits those defaults behind an @supports check for browsers without
+ * @property support; make that block unconditional for the content script stylesheet.
+ */
+function shadowDomPropertyFallback() {
+  return {
+    name: 'shadow-dom-property-fallback',
+    enforce: 'post' as const,
+    generateBundle(_options: NormalizedOutputOptions, bundle: OutputBundle) {
+      for (const [fileName, chunk] of Object.entries(bundle)) {
+        if (!fileName.startsWith('content-scripts/') || !fileName.endsWith('.css')) continue;
+        if (chunk.type !== 'asset' || typeof chunk.source !== 'string') continue;
+        chunk.source = chunk.source.replace(
+          /(@layer properties\s*\{\s*@supports\s*)[^{]+\{/,
+          '$1(display: block) {',
+        );
+      }
+    },
+  };
+}
+
+/**
  * Custom Vite plugin to convert rem units to px.
  * This ensures consistent sizing in Shadow DOM regardless of the host page's root font-size.
  * Uses generateBundle hook to transform final CSS output after Tailwind processing.
@@ -59,6 +82,6 @@ export default defineConfig({
     ],
   },
   vite: () => ({
-    plugins: [tailwindcss(), remToPx()],
+    plugins: [tailwindcss(), remToPx(), shadowDomPropertyFallback()],
   }),
 });

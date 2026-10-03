@@ -18,10 +18,4 @@ export function stopSpeaking(): void {
   stopBrowserSpeaking();
 }
 
-export function speakWithAbort(options: Omit<SpeakOptions, 'signal'>): AbortController {
-  const controller = new AbortController();
-  speak({ ...options, signal: controller.signal }).catch(() => {});
-  return controller;
-}
-
 export type { SpeakOptions };

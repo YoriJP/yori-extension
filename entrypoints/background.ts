@@ -117,11 +117,15 @@ export default defineBackground(() => {
     }
 
     if (message.type === CHROME_TTS_STOP_MESSAGE) {
+      speakGeneration++;
       getChromeTtsApi()?.stop();
       return Promise.resolve({ ok: true });
     }
   });
 });
+
+// Bumped by every stop so a speak still resolving its voice doesn't start after the user stopped it.
+let speakGeneration = 0;
 
 async function speakWithChromeTts(message: ChromeTtsSpeakMessage): Promise<
   | {
@@ -137,8 +141,12 @@ async function speakWithChromeTts(message: ChromeTtsSpeakMessage): Promise<
     return { ok: false, error: 'Chrome TTS API is unavailable' };
   }
 
+  const generation = ++speakGeneration;
   const locale = getLocale(message.lang);
   const voice = await selectChromeVoice(tts, locale);
+  if (generation !== speakGeneration) {
+    return { ok: true };
+  }
 
   return new Promise((resolve) => {
     let settled = false;
@@ -198,6 +206,8 @@ async function selectChromeVoice(
   const language = locale.split('-')[0];
   const candidates = voices.filter((voice) => {
     if (!voice.lang) return false;
+    // A named voice overrides requiredEventTypes, and without 'end' the speak promise never settles.
+    if (voice.eventTypes && !voice.eventTypes.includes('end')) return false;
     const voiceLanguage = voice.lang.split('-')[0];
     return voice.lang === locale || voiceLanguage === language;
   });
@@ -220,7 +230,6 @@ function scoreChromeVoice(voice: ChromeTtsVoice, locale: string): number {
   if (voice.lang === locale) score += 100;
   if (voiceLanguage === language) score += 50;
   if (voice.remote) score += 20;
-  if (voice.eventTypes?.includes('end')) score += 15;
   if (name.includes('google')) score += 8;
   if (name.includes('natural') || name.includes('enhanced') || name.includes('premium')) score += 8;
   if (name.includes('siri') || name.includes('microsoft')) score += 4;

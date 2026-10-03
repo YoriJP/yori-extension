@@ -1,9 +1,12 @@
 import { AlertTriangle } from 'lucide-react';
-import React, { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Button } from './ui/Button';
 
 interface Props {
   children: ReactNode;
+  /** Render nothing on error, for small page-embedded controls where a panel would be intrusive. */
+  silent?: boolean;
+  onClose?: () => void;
 }
 
 interface State {
@@ -27,8 +30,10 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public render() {
     if (this.state.hasError) {
+      if (this.props.silent) return null;
+
       return (
-        <div className="p-4 w-full max-w-lg bg-background border border-border rounded-lg shadow-lg">
+        <div className="fixed top-4 right-4 z-2147483647 p-4 w-80 bg-background text-foreground border border-border rounded-lg shadow-lg">
           <div className="flex flex-col items-center text-center space-y-4">
             <div className="p-3 bg-red-500/10 rounded-full">
               <AlertTriangle className="w-6 h-6 text-red-500" />
@@ -36,15 +41,22 @@ export class ErrorBoundary extends Component<Props, State> {
             <div>
               <h3 className="font-medium text-foreground">Something went wrong</h3>
               <p className="text-sm text-muted-foreground mt-1">
-                An error occurred while rendering the translator.
+                Yori ran into a problem. Try again or close this panel.
               </p>
             </div>
-            <Button
-              variant="outline"
-              onClick={() => this.setState({ hasError: false, error: null })}
-            >
-              Try Again
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                onClick={() => this.setState({ hasError: false, error: null })}
+              >
+                Try Again
+              </Button>
+              {this.props.onClose && (
+                <Button variant="ghost" onClick={this.props.onClose}>
+                  Close
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       );

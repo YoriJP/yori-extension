@@ -12,13 +12,7 @@ export interface CardControllerOptions {
 }
 
 export interface CardController {
-  showCard: (
-    text: string,
-    x: number,
-    y: number,
-    initialMode?: 'translate' | 'polish' | 'summarize',
-    autoStartSummarize?: boolean,
-  ) => void;
+  showCard: (text: string, x: number, y: number) => void;
   hideCard: () => void;
   showSummarizeCard: () => void;
   hideSummarizeCard: () => void;
@@ -50,13 +44,7 @@ export function createCardController({
     }
   };
 
-  const showCard = (
-    text: string,
-    x: number,
-    y: number,
-    initialMode?: 'translate' | 'polish' | 'summarize',
-    autoStartSummarize?: boolean,
-  ) => {
+  const showCard = (text: string, x: number, y: number) => {
     const inner = getInnerContainer();
 
     hideCard();
@@ -67,13 +55,11 @@ export function createCardController({
 
     cardRoot = ReactDOM.createRoot(wrapper);
     cardRoot.render(
-      <ErrorBoundary>
+      <ErrorBoundary onClose={hideCard}>
         <DraggableYoriCard
           initialText={text}
           initialX={x}
           initialY={y}
-          initialMode={initialMode}
-          autoStartSummarize={autoStartSummarize}
           onClose={hideCard}
           onOpenSettings={() => {
             hideCard();
@@ -117,7 +103,7 @@ export function createCardController({
 
     summarizeRoot = ReactDOM.createRoot(wrapper);
     summarizeRoot.render(
-      <ErrorBoundary>
+      <ErrorBoundary onClose={hideSummarizeCard}>
         <DraggableSummarizeCard initialX={x} initialY={y} onClose={hideSummarizeCard} />
       </ErrorBoundary>,
     );

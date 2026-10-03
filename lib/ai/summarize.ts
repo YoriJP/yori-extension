@@ -1,10 +1,9 @@
-import { streamObject } from 'ai';
 import type { ExtractedContent } from '../content/types';
 import { getPromptLanguage } from '../lang';
 import { getSettings } from '../storage';
 import type { LangCode } from '../types';
-import { buildThinkingOptions, getModel } from './providers';
 import { type SummaryResult, summarySchema } from './schemas';
+import { streamStructured } from './stream';
 
 export type SummaryLength = 'short' | 'medium' | 'long';
 
@@ -12,8 +11,6 @@ export interface SummarizeContentOptions {
   content: ExtractedContent;
   length?: SummaryLength;
   onPartialResult?: (partial: Partial<SummaryResult>) => void;
-  onComplete?: (result: SummaryResult) => void;
-  onError?: (error: Error) => void;
   signal?: AbortSignal;
 }
 
@@ -21,8 +18,6 @@ export interface SummarizeTextOptions {
   text: string;
   length?: SummaryLength;
   onPartialResult?: (partial: Partial<SummaryResult>) => void;
-  onComplete?: (result: SummaryResult) => void;
-  onError?: (error: Error) => void;
   signal?: AbortSignal;
 }
 
@@ -111,64 +106,6 @@ function wrapContent(content: string): string {
 }
 
 /**
- * Core summarization logic shared between content and text summarization
- */
-async function performSummarization(
-  systemPrompt: string,
-  textContent: string,
-  options: {
-    onPartialResult?: (partial: Partial<SummaryResult>) => void;
-    onComplete?: (result: SummaryResult) => void;
-    onError?: (error: Error) => void;
-    signal?: AbortSignal;
-  },
-): Promise<SummaryResult> {
-  const { onPartialResult, onComplete, onError, signal } = options;
-
-  const settings = await getSettings();
-  const { provider, model, apiKeys, baseUrl, thinkingLevel } = settings;
-
-  const apiKey = apiKeys[provider];
-  if (!apiKey) {
-    const error = new Error(`No API key configured for ${provider}`);
-    onError?.(error);
-    throw error;
-  }
-
-  const modelInstance = getModel(provider, apiKey, model, baseUrl);
-  const wrappedContent = wrapContent(textContent);
-
-  try {
-    const thinkingOptions = buildThinkingOptions(provider, model, thinkingLevel);
-
-    const { fullStream, object } = streamObject({
-      model: modelInstance,
-      schema: summarySchema,
-      system: systemPrompt,
-      prompt: wrappedContent,
-      abortSignal: signal,
-      ...(thinkingOptions && { providerOptions: thinkingOptions }),
-    } as Parameters<typeof streamObject>[0]);
-
-    for await (const part of fullStream) {
-      if (part.type === 'object') {
-        onPartialResult?.(part.object as Partial<SummaryResult>);
-      } else if (part.type === 'error') {
-        throw part.error;
-      }
-    }
-
-    const finalResult = (await object) as SummaryResult;
-    onComplete?.(finalResult);
-    return finalResult;
-  } catch (error) {
-    const err = error instanceof Error ? error : new Error(String(error));
-    onError?.(err);
-    throw err;
-  }
-}
-
-/**
  * Summarize extracted page/video content using AI
  */
 export async function summarizeContent(options: SummarizeContentOptions): Promise<SummaryResult> {
@@ -177,7 +114,13 @@ export async function summarizeContent(options: SummarizeContentOptions): Promis
   const outputLang = settings.nativeLanguage || 'en';
   const systemPrompt = getContentSummarizePrompt(content, outputLang, length);
 
-  return performSummarization(systemPrompt, content.content, rest);
+  return streamStructured({
+    settings,
+    schema: summarySchema,
+    system: systemPrompt,
+    prompt: wrapContent(content.content),
+    ...rest,
+  });
 }
 
 /**
@@ -189,10 +132,11 @@ export async function summarizeText(options: SummarizeTextOptions): Promise<Summ
   const outputLang = settings.nativeLanguage || 'en';
   const systemPrompt = getTextSummarizePrompt(outputLang, length);
 
-  return performSummarization(systemPrompt, text, rest);
+  return streamStructured({
+    settings,
+    schema: summarySchema,
+    system: systemPrompt,
+    prompt: wrapContent(text),
+    ...rest,
+  });
 }
-
-/**
- * @deprecated Use summarizeContent instead
- */
-export const summarize = summarizeContent;

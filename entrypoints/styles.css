@@ -51,10 +51,6 @@
     animation: animate-in 0.15s ease-out forwards;
   }
 
-  .glass {
-    @apply bg-background/80 backdrop-blur-md border-b border-white/5;
-  }
-
   @keyframes animate-in {
     from {
       opacity: 0;

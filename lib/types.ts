@@ -80,25 +80,6 @@ export type {
 // Alias for backward compatibility
 export type { TranslateResult as StructuredResult } from './ai/schemas';
 
-// Common types used across results
-export interface Idiom {
-  phrase: string;
-  meaning: string;
-}
-
-export interface BilingualExample {
-  sentence: string;
-  translation: string;
-}
-
-export interface OtherMeaning {
-  meaning: string;
-  context: string;
-}
-
-// Formality type (for display purposes, not part of schema anymore)
-export type Formality = 'casual' | 'neutral' | 'formal';
-
 export interface Settings {
   nativeLanguage?: LangCode;
   learningLanguage?: LangCode;

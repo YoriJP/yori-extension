@@ -167,6 +167,10 @@ export function FloatingSummarizeButton({ onClick, onClose }: FloatingSummarizeB
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerCancel}
+      // Pointer activation goes through handlePointerUp to tell clicks from drags; detail 0 means keyboard.
+      onClick={(e) => {
+        if (e.detail === 0) onClick();
+      }}
       onMouseEnter={() => !isDragging && setIsExpanded(true)}
       onMouseLeave={() => setIsExpanded(false)}
       className="fixed z-2147483646 flex items-center justify-center bg-accent text-accent-foreground rounded-full shadow-lg hover:shadow-xl hover:brightness-90 select-none touch-none transition-all duration-200 ease-out overflow-hidden"
@@ -178,6 +182,7 @@ export function FloatingSummarizeButton({ onClick, onClose }: FloatingSummarizeB
         cursor: isDragging ? 'grabbing' : 'grab',
       }}
       title="Summarize this page"
+      aria-label="Summarize this page"
     >
       <div
         className={cn(

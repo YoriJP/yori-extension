@@ -1,7 +1,7 @@
 import { getSettings } from '@/lib/storage';
-import { speakWithAbort, stopSpeaking } from '@/lib/tts';
+import { speak as speakText, stopSpeaking } from '@/lib/tts';
 import type { LangCode } from '@/lib/types';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface UseTTSReturn {
   isSpeaking: boolean;
@@ -11,34 +11,52 @@ interface UseTTSReturn {
 
 export function useTTS(): UseTTSReturn {
   const [isSpeaking, setIsSpeaking] = useState(false);
-  const abortRef = useRef<AbortController | null>(null);
+  const controllerRef = useRef<AbortController | null>(null);
 
   const speak = useCallback(async (text: string, lang: LangCode) => {
-    if (abortRef.current) {
-      abortRef.current.abort();
-    }
-
-    const settings = await getSettings();
+    controllerRef.current?.abort();
+    const controller = new AbortController();
+    controllerRef.current = controller;
     setIsSpeaking(true);
 
-    abortRef.current = speakWithAbort({
-      text,
-      lang,
-      rate: settings.ttsRate,
-      volume: settings.ttsVolume,
-      onStart: () => setIsSpeaking(true),
-      onEnd: () => {
+    try {
+      const settings = await getSettings();
+      if (controller.signal.aborted) return;
+      await speakText({
+        text,
+        lang,
+        rate: settings.ttsRate,
+        volume: settings.ttsVolume,
+        signal: controller.signal,
+      });
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        console.warn('[Yori] Speech failed:', err instanceof Error ? err.message : err);
+      }
+    } finally {
+      if (controllerRef.current === controller) {
+        controllerRef.current = null;
         setIsSpeaking(false);
-        abortRef.current = null;
-      },
-    });
+      }
+    }
   }, []);
 
   const stop = useCallback(() => {
+    controllerRef.current?.abort();
+    controllerRef.current = null;
     stopSpeaking();
     setIsSpeaking(false);
-    abortRef.current = null;
   }, []);
+
+  useEffect(
+    () => () => {
+      if (controllerRef.current) {
+        controllerRef.current.abort();
+        stopSpeaking();
+      }
+    },
+    [],
+  );
 
   return { isSpeaking, speak, stop };
 }

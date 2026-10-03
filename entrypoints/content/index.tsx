@@ -1,6 +1,6 @@
 import './style.css';
 
-import { extractCurrentPageContent } from '@/lib/content';
+import { extractCurrentPageContent, seekYouTubeVideo } from '@/lib/content';
 import { getSettings } from '@/lib/storage';
 import type { ExtensionMessage, ExtractPageContentResponse } from '@/lib/types';
 import { createCardController } from './overlay/cards';
@@ -61,7 +61,8 @@ function handleMessage(
 ): boolean | undefined {
   if (message.type === 'translate-selection') {
     const selection = window.getSelection();
-    const selectedText = selection?.toString().trim() || '';
+    // Selections inside inputs and iframes don't appear in getSelection(), but the context menu captured them.
+    const selectedText = selection?.toString().trim() || message.text?.trim() || '';
 
     if (selectedText) {
       let x = 100;
@@ -107,13 +108,7 @@ function handleMessage(
 
   // Handle YouTube seek request from popup
   if (message.type === 'seek-youtube') {
-    const video = document.querySelector('#movie_player video') as HTMLVideoElement | null;
-    if (video) {
-      video.currentTime = message.seconds;
-      if (video.paused) {
-        video.play().catch(() => {});
-      }
-    }
+    seekYouTubeVideo(message.seconds);
   }
 }
 
@@ -121,24 +116,24 @@ export default defineContentScript({
   matches: ['<all_urls>'],
   cssInjectionMode: 'ui',
 
-  main() {
-    document.addEventListener('mouseup', handleSelection);
-    document.addEventListener('mousedown', handleMouseDown);
+  main(ctx) {
+    ctx.addEventListener(document, 'mouseup', handleSelection);
+    ctx.addEventListener(document, 'mousedown', handleMouseDown);
     browser.runtime.onMessage.addListener(handleMessage);
 
     youtubeController.setup();
 
-    const fabTimeout = window.setTimeout(() => {
+    ctx.setTimeout(() => {
       fabController?.inject();
     }, 1500);
 
-    window.addEventListener('beforeunload', () => {
-      document.removeEventListener('mouseup', handleSelection);
-      document.removeEventListener('mousedown', handleMouseDown);
+    // After an extension reload or update, this script is orphaned and runtime calls throw.
+    ctx.onInvalidated(() => {
       browser.runtime.onMessage.removeListener(handleMessage);
-
-      window.clearTimeout(fabTimeout);
       youtubeController.cleanup();
+      cardController.hideCard();
+      cardController.hideSummarizeCard();
+      hideThumb();
       fabController?.remove();
     });
   },

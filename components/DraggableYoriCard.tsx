@@ -9,8 +9,6 @@ interface DraggableYoriCardProps {
   initialText?: string;
   initialX: number;
   initialY: number;
-  initialMode?: 'translate' | 'polish' | 'summarize';
-  autoStartSummarize?: boolean;
   onClose?: () => void;
   onOpenSettings?: () => void;
 }
@@ -23,8 +21,6 @@ export function DraggableYoriCard({
   initialText = '',
   initialX,
   initialY,
-  initialMode,
-  autoStartSummarize,
   onClose,
   onOpenSettings,
 }: DraggableYoriCardProps) {
@@ -82,8 +78,6 @@ export function DraggableYoriCard({
       </div>
       <YoriCard
         initialText={initialText}
-        initialMode={initialMode}
-        autoStartSummarize={autoStartSummarize}
         onClose={onClose}
         onOpenSettings={onOpenSettings}
         showCloseButton={false}

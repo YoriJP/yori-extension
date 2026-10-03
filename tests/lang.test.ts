@@ -41,6 +41,17 @@ describe('isSingleWord', () => {
     expect(isSingleWord('日本語')).toBe(true);
     expect(isSingleWord('你好世界啊')).toBe(false);
   });
+
+  it('ignores surrounding punctuation', () => {
+    expect(isSingleWord('hello!')).toBe(true);
+    expect(isSingleWord('「猫」')).toBe(true);
+  });
+
+  it('rejects CJK sentences containing punctuation or digits', () => {
+    expect(isSingleWord('今日は良い天気ですね。')).toBe(false);
+    expect(isSingleWord('你好，世界！')).toBe(false);
+    expect(isSingleWord('東京2025')).toBe(false);
+  });
 });
 
 describe('Chinese variant helpers', () => {

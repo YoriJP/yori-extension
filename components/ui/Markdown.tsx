@@ -1,4 +1,4 @@
-import { isExtensionContext } from '@/lib/content';
+import { isExtensionContext, seekYouTubeVideo } from '@/lib/content';
 import { cn } from '@/lib/utils';
 import { type ReactNode, forwardRef, useCallback, useMemo } from 'react';
 
@@ -36,14 +36,7 @@ function seekYouTube(seconds: number): void {
       }
     });
   } else {
-    // In content script context, directly manipulate the video element
-    const video = document.querySelector('#movie_player video') as HTMLVideoElement | null;
-    if (video) {
-      video.currentTime = seconds;
-      if (video.paused) {
-        video.play().catch(() => {});
-      }
-    }
+    seekYouTubeVideo(seconds);
   }
 }
 

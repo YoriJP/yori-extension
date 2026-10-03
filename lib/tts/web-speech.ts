@@ -11,8 +11,6 @@ export interface SpeakOptions {
   signal?: AbortSignal;
 }
 
-let currentUtterance: SpeechSynthesisUtterance | null = null;
-
 export async function speak(options: SpeakOptions): Promise<void> {
   const { text, lang, rate = 1, volume = 100, onStart, onEnd, signal } = options;
 
@@ -37,19 +35,15 @@ export async function speak(options: SpeakOptions): Promise<void> {
     utterance.voice = matchingVoice;
   }
 
-  currentUtterance = utterance;
-
   return new Promise((resolve, reject) => {
     utterance.onstart = () => onStart?.();
 
     utterance.onend = () => {
-      currentUtterance = null;
       onEnd?.();
       resolve();
     };
 
     utterance.onerror = (event) => {
-      currentUtterance = null;
       if (event.error === 'canceled') {
         resolve();
       } else {
@@ -75,13 +69,6 @@ export async function speak(options: SpeakOptions): Promise<void> {
 export function stopSpeaking(): void {
   if (!isSpeechSynthesisAvailable()) return;
   speechSynthesis.cancel();
-  currentUtterance = null;
-}
-
-export function speakWithAbort(options: Omit<SpeakOptions, 'signal'>): AbortController {
-  const controller = new AbortController();
-  speak({ ...options, signal: controller.signal }).catch(() => {});
-  return controller;
 }
 
 async function getVoices(): Promise<SpeechSynthesisVoice[]> {

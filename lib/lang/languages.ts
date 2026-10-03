@@ -50,10 +50,6 @@ export function getLanguageName(code: LangCode): string {
   return languages[code]?.name || code;
 }
 
-export function getNativeLanguageName(code: LangCode): string {
-  return languages[code]?.nativeName || code;
-}
-
 export function getPromptLanguage(code: LangCode): string {
   const lang = languages[code];
   if (!lang) return code;
