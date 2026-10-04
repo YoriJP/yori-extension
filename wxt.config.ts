@@ -65,12 +65,16 @@ export default defineConfig({
     name: 'Yori Translator',
     description: 'AI-powered translation at your fingertips',
     // Firefox has no tts API; Yori falls back to the browser's speech synthesis there.
+    // unlimitedStorage keeps the browser from evicting the IndexedDB that holds API keys.
     permissions: [
       'storage',
+      'unlimitedStorage',
       'activeTab',
       'contextMenus',
       ...(browser === 'firefox' ? [] : ['tts']),
     ],
+    // Background message handlers return promises, which Chrome supports from 148.
+    ...(browser !== 'firefox' && { minimum_chrome_version: '148' }),
     commands: {
       'translate-selection': {
         // Firefox on macOS opens Downloads with Cmd+Shift+Y and may take the shortcut first.
@@ -93,8 +97,8 @@ export default defineConfig({
           // Permanent once the add-on is signed on addons.mozilla.org.
           id: 'yori-translator@yorijp',
           strict_min_version: '140.0',
-          // Selected text and page content go to the AI provider the user configures.
-          data_collection_permissions: { required: ['websiteContent'] },
+          // Selected text, page content, and the user's API key go to the AI provider they configure.
+          data_collection_permissions: { required: ['websiteContent', 'authenticationInfo'] },
         },
         gecko_android: { strict_min_version: '142.0' },
       },
