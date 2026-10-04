@@ -1,114 +1,57 @@
-# Yori Translator & Summarizer
+# Yori
 
-Yori is a modern browser extension built with WXT and React that provides AI-powered translation, text polishing, and content summarization (including YouTube transcripts).
-
-## Features
-
-- **Translation & Polishing**: Select text on any page to translate or improve its writing.
-- **Page Summarization**: A floating button or shortcut to quickly summarize long articles.
-- **YouTube Integration**: Extract and summarize transcripts directly on the YouTube video page.
-- **Draggable UI**: Non-intrusive cards that can be moved around the workspace.
+AI translation and summaries in your browser. Select text on any page to translate it or polish your
+writing, or summarize an article or a YouTube video. Yori uses your own API key.
 
 ## Install the beta
 
-You need an API key from Google AI Studio (free tier available), OpenAI, or OpenRouter. Download
-builds from the [latest release](https://github.com/YoriJP/yori-extension/releases/latest).
+You need Chrome 148 or newer (Edge and Brave work too) and an API key from
+[Google AI Studio](https://aistudio.google.com/apikey) (free tier),
+[OpenAI](https://platform.openai.com/api-keys), or [OpenRouter](https://openrouter.ai/keys).
 
-**Chrome, Edge, Brave** (Chrome 148 or newer)
+1. Download the `-chrome.zip` from the
+   [latest release](https://github.com/YoriJP/yori-extension/releases/latest) and unzip it into a
+   folder you will keep.
+2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and pick the
+   folder.
+3. On the setup page, choose your languages and paste your API key.
 
-1. Download `yori-translator-<version>-chrome.zip` and unzip it into a folder you will keep.
-2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Click **Load unpacked** and pick the unzipped folder.
-4. Yori opens a setup page. Choose your languages and paste your API key.
+To update, unzip the new release over the same folder, then click reload on Yori in
+`chrome://extensions`. Your settings and key stay.
 
-Chrome does not update this kind of install. To update, unzip the new release over the same folder,
-then click the reload icon on Yori's card in `chrome://extensions`. Your settings and key stay.
-
-**Firefox** (140 or newer)
-
-1. Click `yori-translator-<version>-firefox.xpi` in the release and confirm the install.
-2. Yori opens a setup page. Choose your languages and paste your API key.
-
-Firefox updates Yori by itself when a new release comes out.
-
-Shortcut: select text, then press Cmd+Shift+Y (Mac) or Ctrl+Shift+Y on Chrome, or Alt+Shift+Y on
-Firefox. Right-click a selection for "Translate with Yori".
+To translate, select text and click the Yori icon, press Cmd+Shift+Y (Ctrl+Shift+Y on Windows and
+Linux), or right-click and pick "Translate with Yori".
 
 ## Privacy
 
-Yori has no server. Text you translate or summarize, and the page or video transcript when you
-summarize, goes straight from your browser to the AI provider you choose, using your own key. The
-provider's privacy policy applies to that data. Your key and settings stay in your browser.
+Yori has no server. Text you translate or summarize goes straight from your browser to the AI
+provider you pick, with your key. Your key and settings stay in your browser.
 
-## Tech Stack
+## Development
 
-- **Framework**: [WXT](https://wxt.dev/) (Web Extension Tools)
-- **UI**: React 19, Tailwind CSS v4, Lucide React
-- **Logic**: TypeScript, AI SDK integration
-- **Styling**: OKLCH-based design tokens
+Built with WXT, React 19, Tailwind CSS v4, and the AI SDK. Coding guidelines are in
+[AGENTS.md](./AGENTS.md).
 
-## Getting Started
-
-### Prerequisites
-
-- [Bun](https://bun.sh/) (recommended) or Node.js
-
-### Installation
-
-1. Clone the repository
-2. Install dependencies:
-   ```bash
-   bun install
-   ```
-
-### Development
-
-Run the development server with hot-reloading:
 ```bash
-bun run dev
+bun install
+bun run dev        # dev build with hot reload
+bun run compile    # type check
+bun run check      # lint and format check
+bun test
+bun run zip        # Chrome zip in dist/
 ```
 
-### Production Build
+`bun run refresh:models` and `bun run validate:models` update the model lists. They need
+`GEMINI_API_KEY` and `OPENAI_API_KEY`.
 
-Create a production-ready extension bundle:
-```bash
-bun run build
-```
+## Releasing
 
-Package locally (writes zips to `dist/`):
-```bash
-bun run zip           # Chrome
-bun run zip:firefox   # Firefox, plus the sources zip addons.mozilla.org asks for
-```
+1. Bump `version` in `package.json`, e.g. `0.9.1-beta`.
+2. Add a matching `## 0.9.1-beta` section to `CHANGELOG.md`. It becomes the release notes.
+3. Merge to `main`, then tag and push: `git tag v0.9.1-beta && git push origin v0.9.1-beta`.
 
-### Releasing
-
-1. Set `version` in `package.json`, e.g. `0.9.1-beta`. Every release needs a new number:
-   addons.mozilla.org never signs the same version twice.
-2. Merge to `main`, then tag and push: `git tag v0.9.1-beta && git push origin v0.9.1-beta`.
-3. The `release` workflow checks, builds, signs the Firefox build as an unlisted add-on, and
-   publishes a GitHub release with the Chrome zip, the signed `.xpi`, and the `updates.json`
-   Firefox uses to find updates.
-
-Firefox signing needs `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` repository secrets, from
-[addons.mozilla.org API keys](https://addons.mozilla.org/developers/addon/api/key/). Without them
-the release has only the Chrome zip.
-
-Type checking:
-```bash
-bun run compile
-```
-
-Refresh and validate the curated model lists:
-```bash
-GEMINI_API_KEY=... bun run refresh:models
-GEMINI_API_KEY=... OPENAI_API_KEY=... bun run validate:models
-```
+The `release` workflow builds the zip and publishes the GitHub release.
 
 ## License
 
 [MIT](./LICENSE)
-
-## Documentation
-
-- [AGENTS.md](./AGENTS.md): Detailed architectural patterns and coding guidelines for AI agents and developers.

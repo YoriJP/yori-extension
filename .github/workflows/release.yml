@@ -1,7 +1,8 @@
 name: release
 
-# Push a tag that matches package.json, e.g. `v0.9.0-beta`, to publish a GitHub release with the
-# Chrome zip and, when AMO credentials are set, a signed Firefox .xpi plus updates.json.
+# Push a tag that matches package.json, e.g. `v0.9.0-beta`, to publish a GitHub release. Its notes
+# come from that version's CHANGELOG.md section. It carries the Chrome zip and, when AMO credentials
+# are set, a signed Firefox .xpi plus updates.json.
 
 on:
   push:
@@ -32,6 +33,21 @@ jobs:
             echo "::error::Tag $TAG does not match package.json version $version"
             exit 1
           fi
+
+      - name: Read release notes from CHANGELOG.md
+        run: |
+          version=$(jq -r .version package.json)
+          awk -v heading="## $version" '
+            $0 == heading { found = 1; next }
+            found && /^## / { exit }
+            found && (started || NF) { started = 1; print }
+          ' CHANGELOG.md > release-notes.md
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "::error::CHANGELOG.md has no notes under '## $version'"
+            exit 1
+          fi
+          printf '\nInstall steps: https://github.com/%s#install-the-beta\n' "${{ github.repository }}" \
+            >> release-notes.md
 
       - name: Verify
         run: |
@@ -87,5 +103,4 @@ jobs:
           gh release create "$TAG" release/* \
             --title "Yori $TAG" \
             --latest \
-            --notes "Install steps: https://github.com/${{ github.repository }}#install-the-beta" \
-            --generate-notes
+            --notes-file release-notes.md
