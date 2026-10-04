@@ -62,7 +62,7 @@ export default defineConfig({
   outDir: 'dist',
   modules: ['@wxt-dev/module-react'],
   manifest: ({ browser }) => ({
-    name: 'Yori Translator',
+    name: 'Yori',
     description: 'AI-powered translation at your fingertips',
     // Firefox has no tts API; Yori falls back to the browser's speech synthesis there.
     // unlimitedStorage keeps the browser from evicting the IndexedDB that holds API keys.
@@ -95,7 +95,7 @@ export default defineConfig({
       browser_specific_settings: {
         gecko: {
           // Permanent once the add-on is signed on addons.mozilla.org.
-          id: 'yori-translator@yorijp',
+          id: 'yori-extension@yorijp',
           strict_min_version: '140.0',
           // Firefox checks this for new signed builds; the release workflow attaches it to each release.
           // Only self-hosted add-ons may set it: remove it if Yori is ever listed on addons.mozilla.org.

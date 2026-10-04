@@ -1,11 +1,18 @@
-# Yori
+# Yori Extension
 
-AI translation and summaries in your browser. Select text on any page to translate it or polish your
-writing, or summarize an article or a YouTube video. Yori uses your own API key.
+AI translation and summaries in your browser, with your own API key.
+
+## Features
+
+- **Translate**: select text on any page and get a translation with short learning notes.
+- **Polish**: improve your own writing from the toolbar popup.
+- **Summarize**: summarize an article, or a YouTube video from its transcript.
+- **Listen**: hear the original text or the translation.
+- **Your own key**: Google AI, OpenAI, or OpenRouter. There is no Yori server.
 
 ## Install the beta
 
-You need Chrome 148 or newer (Edge and Brave work too) and an API key from
+**You need:** Chrome 148 or newer (Edge and Brave work too), and an API key from
 [Google AI Studio](https://aistudio.google.com/apikey) (free tier),
 [OpenAI](https://platform.openai.com/api-keys), or [OpenRouter](https://openrouter.ai/keys).
 
@@ -16,33 +23,50 @@ You need Chrome 148 or newer (Edge and Brave work too) and an API key from
    folder.
 3. On the setup page, choose your languages and paste your API key.
 
-To update, unzip the new release over the same folder, then click reload on Yori in
+**To update:** unzip the new release over the same folder, then click reload on Yori in
 `chrome://extensions`. Your settings and key stay.
 
-To translate, select text and click the Yori icon, press Cmd+Shift+Y (Ctrl+Shift+Y on Windows and
-Linux), or right-click and pick "Translate with Yori".
+## Usage
+
+| To | Do this |
+| --- | --- |
+| Translate a selection | Click the Yori icon next to it, or press Cmd+Shift+Y (Ctrl+Shift+Y on Windows and Linux) |
+| Translate from the menu | Right-click the selection, then **Translate with Yori** |
+| Summarize a page | Click the floating Yori button, or right-click, then **Summarize this page with Yori** |
+| Summarize a YouTube video | Click the Yori button on the video page |
+| Translate or polish your own text | Click Yori in the browser toolbar |
 
 ## Privacy
 
 Yori has no server. Text you translate or summarize goes straight from your browser to the AI
 provider you pick, with your key. Your key and settings stay in your browser.
 
-## Development
+## Tech Stack
 
-Built with WXT, React 19, Tailwind CSS v4, and the AI SDK. Coding guidelines are in
-[AGENTS.md](./AGENTS.md).
+- [WXT](https://wxt.dev/) for the extension (Manifest V3)
+- React 19, TypeScript, and Tailwind CSS v4
+- [AI SDK](https://ai-sdk.dev/) with Google, OpenAI, and OpenRouter providers
+- Bun for packages, scripts, and tests; Biome for lint and format
+
+## Development
 
 ```bash
 bun install
-bun run dev        # dev build with hot reload
-bun run compile    # type check
-bun run check      # lint and format check
-bun test
-bun run zip        # Chrome zip in dist/
+bun run dev
 ```
 
-`bun run refresh:models` and `bun run validate:models` update the model lists. They need
-`GEMINI_API_KEY` and `OPENAI_API_KEY`.
+| Command | What it does |
+| --- | --- |
+| `bun run dev` | Dev build with hot reload |
+| `bun run build` | Production build in `dist/` |
+| `bun run zip` | Chrome zip in `dist/` |
+| `bun run compile` | Type check |
+| `bun run check` | Lint and format check |
+| `bun test` | Run tests |
+| `bun run refresh:models` | Refresh the Gemini model list (needs `GEMINI_API_KEY`) |
+| `bun run validate:models` | Check the model lists against the providers (needs their API keys) |
+
+Architecture and code style: [AGENTS.md](./AGENTS.md).
 
 ## Releasing
 
