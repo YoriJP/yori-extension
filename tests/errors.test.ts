@@ -47,6 +47,13 @@ describe('describeAiError', () => {
     expect(describeAiError(error)).toContain('Rate limit');
   });
 
+  it('does not blame the key for every 403', () => {
+    expect(describeAiError(apiError(403, 'Country not supported'))).toBe('Country not supported');
+    expect(describeAiError(apiError(403, 'Incorrect API key provided'))).toContain(
+      'API key was rejected',
+    );
+  });
+
   it('keeps other messages as they are', () => {
     expect(describeAiError(apiError(400, 'Prompt too long'))).toBe('Prompt too long');
     expect(describeAiError(new Error('Something else'))).toBe('Something else');

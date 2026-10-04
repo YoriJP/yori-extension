@@ -17,7 +17,8 @@ export function describeAiError(err: unknown): string {
   if (APICallError.isInstance(error)) {
     const { statusCode } = error;
     if (statusCode === undefined) return MESSAGES.offline;
-    if (statusCode === 401 || statusCode === 403 || mentionsInvalidKey(error)) {
+    // 403 also means region, project, or policy limits, so only call the key wrong when it says so.
+    if (statusCode === 401 || mentionsInvalidKey(error)) {
       return MESSAGES.invalidKey;
     }
     if (statusCode === 402) return MESSAGES.noCredits;
