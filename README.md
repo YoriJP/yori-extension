@@ -1,4 +1,4 @@
-# Yori
+# Yori Extension
 
 AI translation and summaries in your browser, with your own API key.
 

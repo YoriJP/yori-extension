@@ -101,6 +101,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$TAG" release/* \
-            --title "Yori $TAG" \
+            --title "Yori Extension $TAG" \
             --latest \
             --notes-file release-notes.md
