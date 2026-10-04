@@ -368,7 +368,7 @@ export function YoriCard({
   const hasCheckedInitialSettings = useRef(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const summaryMarkdownRef = useRef<HTMLDivElement>(null);
-  const { isSpeaking, speak, stop } = useTTS();
+  const { isSpeaking, error: speechError, speak, stop } = useTTS();
 
   const displayResult = useMemo(() => {
     if (translation.result) return translation.result;
@@ -895,6 +895,11 @@ export function YoriCard({
 
                   {hasResult && (
                     <div className="flex items-center justify-end gap-1.5 pt-2.5 border-t border-border/50">
+                      {speechError && (
+                        <span className="mr-auto text-xs text-destructive">
+                          {speechError.message}
+                        </span>
+                      )}
                       {mainText && settings.ttsEnabled && (
                         <button
                           type="button"
