@@ -77,7 +77,7 @@ jobs:
       - name: Collect release files
         run: |
           mkdir release
-          cp dist/*-chrome.zip "release/yori-translator-$TAG-chrome.zip"
+          cp dist/*-chrome.zip "release/yori-extension-$TAG-chrome.zip"
 
           xpi=$(find dist/signed -name '*.xpi' 2>/dev/null | head -1)
           if [ -z "$xpi" ]; then
@@ -85,7 +85,7 @@ jobs:
             exit 0
           fi
 
-          xpi_name="yori-translator-$TAG-firefox.xpi"
+          xpi_name="yori-extension-$TAG-firefox.xpi"
           cp "$xpi" "release/$xpi_name"
           # Firefox reads this through update_url in the manifest to find newer signed builds.
           jq -n \
