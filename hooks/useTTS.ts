@@ -5,12 +5,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface UseTTSReturn {
   isSpeaking: boolean;
+  error: Error | null;
   speak: (text: string, lang: LangCode) => void;
   stop: () => void;
 }
 
 export function useTTS(): UseTTSReturn {
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
 
   const speak = useCallback(async (text: string, lang: LangCode) => {
@@ -18,6 +20,7 @@ export function useTTS(): UseTTSReturn {
     const controller = new AbortController();
     controllerRef.current = controller;
     setIsSpeaking(true);
+    setError(null);
 
     try {
       const settings = await getSettings();
@@ -32,6 +35,9 @@ export function useTTS(): UseTTSReturn {
     } catch (err) {
       if (!controller.signal.aborted) {
         console.warn('[Yori] Speech failed:', err instanceof Error ? err.message : err);
+        setError(
+          new Error('Could not play speech. Your browser may have no voice for this language.'),
+        );
       }
     } finally {
       if (controllerRef.current === controller) {
@@ -46,6 +52,7 @@ export function useTTS(): UseTTSReturn {
     controllerRef.current = null;
     stopSpeaking();
     setIsSpeaking(false);
+    setError(null);
   }, []);
 
   useEffect(
@@ -58,5 +65,5 @@ export function useTTS(): UseTTSReturn {
     [],
   );
 
-  return { isSpeaking, speak, stop };
+  return { isSpeaking, error, speak, stop };
 }

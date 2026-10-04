@@ -353,6 +353,7 @@ export function YoriCard({
 
   const [showSettings, setShowSettings] = useState(false);
   const [speakingTarget, setSpeakingTarget] = useState<'input' | 'output' | null>(null);
+  const [lastSpeechTarget, setLastSpeechTarget] = useState<'input' | 'output' | null>(null);
   const [showSelectionResult, setShowSelectionResult] = useState(false);
   const [showDiff, setShowDiff] = useState(false);
   const [selection, setSelection] = useState<{
@@ -368,7 +369,7 @@ export function YoriCard({
   const hasCheckedInitialSettings = useRef(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const summaryMarkdownRef = useRef<HTMLDivElement>(null);
-  const { isSpeaking, speak, stop } = useTTS();
+  const { isSpeaking, error: speechError, speak, stop } = useTTS();
 
   const displayResult = useMemo(() => {
     if (translation.result) return translation.result;
@@ -423,6 +424,7 @@ export function YoriCard({
       } else {
         stop();
         setSpeakingTarget(target);
+        setLastSpeechTarget(target);
         speak(text, lang);
       }
     },
@@ -805,6 +807,9 @@ export function YoriCard({
                         )}
                       </button>
                     )}
+                    {speechError && settings.ttsEnabled && lastSpeechTarget === 'input' && (
+                      <span className="text-xs text-destructive">{speechError.message}</span>
+                    )}
                     {translation.text.length > 0 && (
                       <button
                         type="button"
@@ -895,6 +900,11 @@ export function YoriCard({
 
                   {hasResult && (
                     <div className="flex items-center justify-end gap-1.5 pt-2.5 border-t border-border/50">
+                      {speechError && settings.ttsEnabled && lastSpeechTarget === 'output' && (
+                        <span className="mr-auto text-xs text-destructive">
+                          {speechError.message}
+                        </span>
+                      )}
                       {mainText && settings.ttsEnabled && (
                         <button
                           type="button"

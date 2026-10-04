@@ -1,3 +1,4 @@
+import type { CheckConnectionOptions } from './stream';
 import type { SummarizeContentOptions, SummarizeTextOptions } from './summarize';
 import type { TranslateOptions } from './translate';
 
@@ -12,7 +13,8 @@ type RequestOptions<T> = Omit<T, 'onPartialResult' | 'signal'>;
 export type AiRequest =
   | { type: 'translate'; options: RequestOptions<TranslateOptions> }
   | { type: 'summarize-content'; options: RequestOptions<SummarizeContentOptions> }
-  | { type: 'summarize-text'; options: RequestOptions<SummarizeTextOptions> };
+  | { type: 'summarize-text'; options: RequestOptions<SummarizeTextOptions> }
+  | { type: 'check-connection'; options: CheckConnectionOptions };
 
 /** Sent by the client while waiting, so a slow model doesn't let the service worker idle out. */
 export interface AiKeepAlive {

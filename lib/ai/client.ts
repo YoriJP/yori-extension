@@ -1,6 +1,7 @@
 import type { AiRequest, AiResponse } from './protocol';
 import { AI_PORT_NAME } from './protocol';
 import type { SummaryResult } from './schemas';
+import type { CheckConnectionOptions } from './stream';
 import type { SummarizeContentOptions, SummarizeTextOptions } from './summarize';
 import type { TranslateOptions, TranslateOutput } from './translate';
 
@@ -93,4 +94,8 @@ export function summarizeText(options: SummarizeTextOptions): Promise<SummaryRes
     onPartialResult,
     signal,
   );
+}
+
+export function checkConnection(options: CheckConnectionOptions): Promise<void> {
+  return runInBackground({ type: 'check-connection', options });
 }

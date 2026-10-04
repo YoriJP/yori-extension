@@ -1,5 +1,6 @@
 import { useSettings } from '@/hooks';
 import {
+  checkConnection,
   getAllProviders,
   getModelsForProvider,
   getProviderDisplayInfo,
@@ -25,6 +26,7 @@ import {
   EyeOff,
   Globe,
   Key,
+  Loader2,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, Input, Select } from './ui';
@@ -52,6 +54,8 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
   const [showKey, setShowKey] = useState(false);
   const [apiKey, setApiKey] = useState('');
   const [saved, setSaved] = useState(false);
+  const [checkingKey, setCheckingKey] = useState(false);
+  const [keyError, setKeyError] = useState<string | null>(null);
   const [customModel, setCustomModel] = useState('');
 
   const languageOptions = getLanguageOptions().filter((opt) =>
@@ -70,6 +74,7 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
 
   useEffect(() => {
     setApiKey(settings.apiKeys[settings.provider] || '');
+    setKeyError(null);
   }, [settings.provider, settings.apiKeys]);
 
   useEffect(() => {
@@ -89,9 +94,27 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
   };
 
   const handleSaveKey = async () => {
+    const key = apiKey.trim();
+    setCheckingKey(true);
+    setKeyError(null);
+    try {
+      await checkConnection({
+        provider: settings.provider,
+        // The custom model field saves asynchronously, so check what the user sees.
+        model: useTextInput ? customModel : settings.model,
+        apiKey: key,
+        baseUrl: settings.baseUrl,
+      });
+    } catch (err) {
+      setKeyError(err instanceof Error ? err.message : String(err));
+      return;
+    } finally {
+      setCheckingKey(false);
+    }
+
     await updateSetting('apiKeys', {
       ...settings.apiKeys,
-      [settings.provider]: apiKey,
+      [settings.provider]: key,
     });
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
@@ -199,7 +222,10 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
                     <Input
                       type={showKey ? 'text' : 'password'}
                       value={apiKey}
-                      onChange={(e) => setApiKey(e.target.value)}
+                      onChange={(e) => {
+                        setApiKey(e.target.value);
+                        setKeyError(null);
+                      }}
                       placeholder="Enter API key"
                       className="pr-9 bg-background/50"
                     />
@@ -214,16 +240,23 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
                   </div>
                   <Button
                     onClick={handleSaveKey}
-                    disabled={!apiKey.trim()}
+                    disabled={!apiKey.trim() || checkingKey}
                     size="sm"
                     className={cn(
                       'min-w-[60px]',
                       saved && 'bg-success/10 text-success border border-success/20',
                     )}
                   >
-                    {saved ? <Check className="w-4 h-4" /> : 'Save'}
+                    {checkingKey ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : saved ? (
+                      <Check className="w-4 h-4" />
+                    ) : (
+                      'Save'
+                    )}
                   </Button>
                 </div>
+                {keyError && <p className="text-xs text-destructive ml-1">{keyError}</p>}
               </div>
             </div>
           </section>

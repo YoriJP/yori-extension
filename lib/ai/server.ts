@@ -1,5 +1,7 @@
+import { describeAiError } from './errors';
 import type { AiKeepAlive, AiRequest, AiResponse } from './protocol';
 import { AI_PORT_NAME } from './protocol';
+import { checkConnection } from './stream';
 import { summarizeContent, summarizeText } from './summarize';
 import { translate } from './translate';
 
@@ -17,6 +19,8 @@ function runRequest(
       return summarizeContent({ ...request.options, signal, onPartialResult });
     case 'summarize-text':
       return summarizeText({ ...request.options, signal, onPartialResult });
+    case 'check-connection':
+      return checkConnection({ ...request.options, signal });
   }
 }
 
@@ -32,6 +36,11 @@ export function handleAiPort(port: Port): void {
 
   port.onMessage.addListener(async (message: AiRequest | AiKeepAlive) => {
     if (message.type === 'keepalive') return;
+    // Checks take a caller-supplied key and endpoint, so only Yori's own pages may run them.
+    if (message.type === 'check-connection' && !isFromExtensionPage(port)) {
+      post({ type: 'error', message: 'Not allowed' });
+      return;
+    }
 
     try {
       const value = await runRequest(message, controller.signal, (partial) =>
@@ -39,7 +48,11 @@ export function handleAiPort(port: Port): void {
       );
       post({ type: 'result', value });
     } catch (err) {
-      post({ type: 'error', message: err instanceof Error ? err.message : String(err) });
+      post({ type: 'error', message: describeAiError(err) });
     }
   });
+}
+
+function isFromExtensionPage(port: Port): boolean {
+  return !!port.sender?.url?.startsWith(browser.runtime.getURL('/'));
 }
