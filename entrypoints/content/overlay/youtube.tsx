@@ -132,7 +132,8 @@ export function createYouTubeController({
   };
 
   const setup = () => {
-    if (observer) return;
+    // YouTube navigates in-page, so the observer must stay on for the whole site — but only there.
+    if (observer || !/(^|\.)youtube\.com$/.test(window.location.hostname)) return;
     observer = new MutationObserver(checkAndInject);
     observer.observe(document.body, { childList: true, subtree: true });
 
