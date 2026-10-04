@@ -1,0 +1,23 @@
+# Changelog
+
+Each release publishes its section below as the GitHub release notes. Write for testers: what they
+can do or will notice, not how the code changed.
+
+## 0.9.0-beta
+
+First beta.
+
+- Translate selected text on any page: click the Yori icon, right-click and pick "Translate with
+  Yori", or press Cmd+Shift+Y (Ctrl+Shift+Y on Windows and Linux).
+- Translate text or polish your own writing from the toolbar popup.
+- Summarize articles, and YouTube videos from their transcript.
+- Listen to the original text or the translation.
+- Bring your own API key from Google AI (free tier), OpenAI, or OpenRouter. Setup checks the key
+  before saving it.
+- No Yori server: your text goes straight to the AI provider you pick.
+
+Known limits:
+
+- Needs Chrome 148 or newer.
+- Chrome does not update this install. Get new versions from the Releases page.
+- The shortcut misses text selected inside text boxes. Use the right-click menu there.

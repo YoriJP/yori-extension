@@ -85,8 +85,10 @@ bun run zip:firefox   # Firefox, plus the sources zip addons.mozilla.org asks fo
 
 1. Set `version` in `package.json`, e.g. `0.9.1-beta`. Every release needs a new number:
    addons.mozilla.org never signs the same version twice.
-2. Merge to `main`, then tag and push: `git tag v0.9.1-beta && git push origin v0.9.1-beta`.
-3. The `release` workflow checks, builds, signs the Firefox build as an unlisted add-on, and
+2. Add a `## 0.9.1-beta` section to `CHANGELOG.md` with a few lines for testers. It becomes the
+   release notes, and the release fails without it.
+3. Merge to `main`, then tag and push: `git tag v0.9.1-beta && git push origin v0.9.1-beta`.
+4. The `release` workflow checks, builds, signs the Firefox build as an unlisted add-on, and
    publishes a GitHub release with the Chrome zip, the signed `.xpi`, and the `updates.json`
    Firefox uses to find updates.
 
