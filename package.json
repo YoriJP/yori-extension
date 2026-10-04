@@ -17,7 +17,7 @@
     "format": "biome format .",
     "check": "biome check .",
     "test": "bun test",
-    "refresh:models": "bun scripts/refresh-google-models.ts",
+    "refresh:models": "bun scripts/refresh-models.ts",
     "validate:models": "bun scripts/validate-provider-models.ts",
     "postinstall": "wxt prepare"
   },

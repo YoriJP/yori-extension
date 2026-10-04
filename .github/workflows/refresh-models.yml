@@ -1,5 +1,8 @@
 name: refresh-models
 
+# Picks the newest model of each family in scripts/model-catalog.ts from models.dev, checks the picks
+# against the provider APIs, and opens a PR when the catalog changes.
+
 on:
   schedule:
     - cron: '0 6 * * 1'
@@ -19,27 +22,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-
-      - name: Check configured validation keys
-        run: |
-          [ -n "$GEMINI_API_KEY" ] && echo "Google validation enabled" || echo "Google validation skipped"
-          [ -n "$OPENAI_API_KEY" ] && echo "OpenAI validation enabled" || echo "OpenAI validation skipped"
-          if [ -n "$OPENROUTER_API_KEY" ] && [ -n "$OPENROUTER_TEST_MODEL" ]; then
-            echo "OpenRouter smoke validation enabled"
-          else
-            echo "OpenRouter smoke validation skipped"
-          fi
+        with:
+          bun-version-file: package.json
 
       - name: Install dependencies
-        if: env.GEMINI_API_KEY != '' || env.OPENAI_API_KEY != '' || env.OPENROUTER_API_KEY != ''
-        run: bun install --no-save
+        run: bun install --frozen-lockfile
 
-      - name: Refresh Google model catalog
-        if: env.GEMINI_API_KEY != ''
+      - name: Refresh model catalog
+        id: refresh
         run: bun run refresh:models
 
-      - name: Validate provider model catalog
-        if: env.GEMINI_API_KEY != '' || env.OPENAI_API_KEY != '' || env.OPENROUTER_API_KEY != ''
+      - name: Validate model catalog
         env:
           MODEL_SMOKE_TESTS: '1'
         run: |
@@ -47,10 +40,9 @@ jobs:
           bun test
 
       - uses: peter-evans/create-pull-request@v7
-        if: env.GEMINI_API_KEY != ''
         with:
-          commit-message: 'chore: refresh Gemini model catalog'
-          title: 'Refresh Gemini model catalog'
-          body: 'Updates the curated Gemini model catalog from Google models.list and validates shipped model IDs.'
-          branch: chore/refresh-gemini-model-catalog
+          commit-message: 'chore(models): refresh model catalog'
+          title: 'Refresh model catalog'
+          body: ${{ steps.refresh.outputs.summary }}
+          branch: chore/refresh-model-catalog
           delete-branch: true

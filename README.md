@@ -63,7 +63,7 @@ bun run dev
 | `bun run compile` | Type check |
 | `bun run check` | Lint and format check |
 | `bun test` | Run tests |
-| `bun run refresh:models` | Refresh the Gemini model list (needs `GEMINI_API_KEY`) |
+| `bun run refresh:models` | Refresh the model list from models.dev |
 | `bun run validate:models` | Check the model lists against the providers (needs their API keys) |
 
 Architecture and code style: [AGENTS.md](./AGENTS.md).
