@@ -52,6 +52,7 @@ export function useTTS(): UseTTSReturn {
     controllerRef.current = null;
     stopSpeaking();
     setIsSpeaking(false);
+    setError(null);
   }, []);
 
   useEffect(
