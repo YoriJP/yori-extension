@@ -100,7 +100,8 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
     try {
       await checkConnection({
         provider: settings.provider,
-        model: settings.model,
+        // The custom model field saves asynchronously, so check what the user sees.
+        model: useTextInput ? customModel : settings.model,
         apiKey: key,
         baseUrl: settings.baseUrl,
       });
