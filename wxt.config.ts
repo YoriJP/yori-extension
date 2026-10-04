@@ -97,6 +97,10 @@ export default defineConfig({
           // Permanent once the add-on is signed on addons.mozilla.org.
           id: 'yori-translator@yorijp',
           strict_min_version: '140.0',
+          // Firefox checks this for new signed builds; the release workflow attaches it to each release.
+          // Only self-hosted add-ons may set it: remove it if Yori is ever listed on addons.mozilla.org.
+          update_url:
+            'https://github.com/YoriJP/yori-extension/releases/latest/download/updates.json',
           // Selected text, page content, and the user's API key go to the AI provider they configure.
           data_collection_permissions: { required: ['websiteContent', 'authenticationInfo'] },
         },

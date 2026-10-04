@@ -11,19 +11,25 @@ Yori is a modern browser extension built with WXT and React that provides AI-pow
 
 ## Install the beta
 
-You need an API key from Google AI Studio (free tier available), OpenAI, or OpenRouter.
+You need an API key from Google AI Studio (free tier available), OpenAI, or OpenRouter. Download
+builds from the [latest release](https://github.com/YoriJP/yori-extension/releases/latest).
 
-**Chrome, Edge, Brave**
+**Chrome, Edge, Brave** (Chrome 148 or newer)
 
-1. Download `yori-translator-<version>-chrome.zip` and unzip it.
+1. Download `yori-translator-<version>-chrome.zip` and unzip it into a folder you will keep.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and pick the unzipped folder.
 4. Yori opens a setup page. Choose your languages and paste your API key.
 
+Chrome does not update this kind of install. To update, unzip the new release over the same folder,
+then click the reload icon on Yori's card in `chrome://extensions`. Your settings and key stay.
+
 **Firefox** (140 or newer)
 
-1. Open the signed `.xpi` link you received and confirm the install.
+1. Click `yori-translator-<version>-firefox.xpi` in the release and confirm the install.
 2. Yori opens a setup page. Choose your languages and paste your API key.
+
+Firefox updates Yori by itself when a new release comes out.
 
 Shortcut: select text, then press Cmd+Shift+Y (Mac) or Ctrl+Shift+Y on Chrome, or Alt+Shift+Y on
 Firefox. Right-click a selection for "Translate with Yori".
@@ -69,14 +75,24 @@ Create a production-ready extension bundle:
 bun run build
 ```
 
-Package for sharing (writes zips to `dist/`):
+Package locally (writes zips to `dist/`):
 ```bash
 bun run zip           # Chrome
 bun run zip:firefox   # Firefox, plus the sources zip addons.mozilla.org asks for
 ```
 
-Firefox only installs signed add-ons. Upload the Firefox zip to addons.mozilla.org as an
-**unlisted** add-on to get a signed `.xpi` to share.
+### Releasing
+
+1. Set `version` in `package.json`, e.g. `0.9.1-beta`. Every release needs a new number:
+   addons.mozilla.org never signs the same version twice.
+2. Merge to `main`, then tag and push: `git tag v0.9.1-beta && git push origin v0.9.1-beta`.
+3. The `release` workflow checks, builds, signs the Firefox build as an unlisted add-on, and
+   publishes a GitHub release with the Chrome zip, the signed `.xpi`, and the `updates.json`
+   Firefox uses to find updates.
+
+Firefox signing needs `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` repository secrets, from
+[addons.mozilla.org API keys](https://addons.mozilla.org/developers/addon/api/key/). Without them
+the release has only the Chrome zip.
 
 Type checking:
 ```bash
@@ -88,6 +104,10 @@ Refresh and validate the curated model lists:
 GEMINI_API_KEY=... bun run refresh:models
 GEMINI_API_KEY=... OPENAI_API_KEY=... bun run validate:models
 ```
+
+## License
+
+[MIT](./LICENSE)
 
 ## Documentation
 
