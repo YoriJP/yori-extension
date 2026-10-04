@@ -1,6 +1,6 @@
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
-import { streamObject } from 'ai';
+import { generateText, streamObject } from 'ai';
 import type { z } from 'zod';
 import type { ProviderId, Settings } from '../types';
 import { buildThinkingOptions } from './providers';
@@ -41,7 +41,7 @@ export async function streamStructured<T>(options: StreamStructuredOptions<T>): 
 
   const apiKey = apiKeys[provider];
   if (!apiKey) {
-    throw new Error(`No API key configured for ${provider}`);
+    throw new Error('Add an API key in Yori settings to start.');
   }
 
   const thinkingOptions = buildThinkingOptions(model, thinkingLevel);
@@ -64,4 +64,24 @@ export async function streamStructured<T>(options: StreamStructuredOptions<T>): 
 
   // Resolves only with a schema-valid object, so a stream cut short never passes as complete.
   return (await object) as T;
+}
+
+export interface CheckConnectionOptions {
+  provider: ProviderId;
+  model: string;
+  apiKey: string;
+  baseUrl?: string;
+}
+
+/** Sends a tiny request so a wrong key or model fails during setup, not on the first translation. */
+export async function checkConnection(
+  options: CheckConnectionOptions & { signal?: AbortSignal },
+): Promise<void> {
+  const { provider, model, apiKey, baseUrl, signal } = options;
+  await generateText({
+    model: getModel(provider, apiKey, model, baseUrl),
+    prompt: 'Reply with OK.',
+    abortSignal: signal,
+    maxRetries: 0,
+  });
 }

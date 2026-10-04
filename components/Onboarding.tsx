@@ -1,5 +1,6 @@
 import { useSettings } from '@/hooks';
 import {
+  checkConnection,
   getAllProviders,
   getModelsForProvider,
   getProviderDisplayInfo,
@@ -10,7 +11,7 @@ import { commonLanguages, getLanguageOptions } from '@/lib/lang';
 import { detectSystemLanguage } from '@/lib/types';
 import type { LangCode, ProviderId, ThinkingLevel } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { ExternalLink, Eye, EyeOff, Key, Languages } from 'lucide-react';
+import { ExternalLink, Eye, EyeOff, Key, Languages, Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, Input, Select } from './ui';
 
@@ -30,6 +31,8 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
   const [model, setModel] = useState(settings.model);
   const [customModel, setCustomModel] = useState('');
   const [thinkingLevel, setThinkingLevel] = useState<ThinkingLevel>('default');
+  const [checkingKey, setCheckingKey] = useState(false);
+  const [keyError, setKeyError] = useState<string | null>(null);
 
   const hasLanguages = !!settings.nativeLanguage && !!settings.learningLanguage;
   const hasProviderKey = !!settings.apiKeys[settings.provider];
@@ -67,6 +70,7 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
 
   useEffect(() => {
     setApiKey(settings.apiKeys[provider] || '');
+    setKeyError(null);
   }, [provider, settings.apiKeys]);
 
   useEffect(() => {
@@ -88,13 +92,30 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
 
   const handleComplete = async () => {
     const finalModel = useTextInput ? customModel : model;
+    const key = apiKey.trim();
+    setCheckingKey(true);
+    setKeyError(null);
+    try {
+      await checkConnection({
+        provider,
+        model: finalModel,
+        apiKey: key,
+        baseUrl: settings.baseUrl,
+      });
+    } catch (err) {
+      setKeyError(err instanceof Error ? err.message : String(err));
+      return;
+    } finally {
+      setCheckingKey(false);
+    }
+
     await updateMultiple({
       provider,
       model: finalModel,
       thinkingLevel: thinkingConfig ? thinkingLevel : 'default',
       apiKeys: {
         ...settings.apiKeys,
-        [provider]: apiKey,
+        [provider]: key,
       },
     });
     setPhase('tutorial');
@@ -268,7 +289,10 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                       <Input
                         type={showKey ? 'text' : 'password'}
                         value={apiKey}
-                        onChange={(e) => setApiKey(e.target.value)}
+                        onChange={(e) => {
+                          setApiKey(e.target.value);
+                          setKeyError(null);
+                        }}
                         placeholder="Enter API key"
                         className="h-11 pr-10 bg-surface border-border text-foreground placeholder:text-muted-foreground rounded-lg font-mono text-sm"
                       />
@@ -331,13 +355,24 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                 </div>
 
                 <div className="space-y-3">
+                  {keyError && <p className="text-sm text-destructive text-center">{keyError}</p>}
                   <Button
                     onClick={handleComplete}
-                    disabled={!hasValidKey}
-                    className="w-full h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled={!hasValidKey || checkingKey}
+                    className="w-full h-11 gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    Complete Setup
+                    {checkingKey ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" /> Checking key…
+                      </>
+                    ) : (
+                      'Complete Setup'
+                    )}
                   </Button>
+                  <p className="text-xs text-muted-foreground text-center">
+                    Text you translate or summarize goes straight to {providerDisplayInfo.name} with
+                    your key. Yori has no server and collects no data.
+                  </p>
                   <button
                     type="button"
                     onClick={() => setSetupStep(1)}
