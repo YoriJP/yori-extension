@@ -1,0 +1,91 @@
+name: release
+
+# Push a tag that matches package.json, e.g. `v0.9.0-beta`, to publish a GitHub release with the
+# Chrome zip and, when AMO credentials are set, a signed Firefox .xpi plus updates.json.
+
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+      AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Check the tag matches package.json
+        run: |
+          version=$(jq -r .version package.json)
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::Tag $TAG does not match package.json version $version"
+            exit 1
+          fi
+
+      - name: Verify
+        run: |
+          bun run compile
+          bun run check
+          bun test
+
+      - name: Build
+        run: |
+          bun run zip
+          bun run zip:firefox
+
+      # Unlisted signing is automatic and usually takes minutes. AMO rejects a manifest version it has
+      # signed before, so every release needs a new version number.
+      - name: Sign the Firefox build
+        if: env.AMO_JWT_ISSUER != '' && env.AMO_JWT_SECRET != ''
+        run: |
+          bunx web-ext@10 sign \
+            --channel unlisted \
+            --source-dir dist/firefox-mv2 \
+            --upload-source-code dist/*-sources.zip \
+            --artifacts-dir dist/signed \
+            --approval-timeout 1800000 \
+            --api-key "$AMO_JWT_ISSUER" \
+            --api-secret "$AMO_JWT_SECRET"
+
+      - name: Collect release files
+        run: |
+          mkdir release
+          cp dist/*-chrome.zip "release/yori-translator-$TAG-chrome.zip"
+
+          xpi=$(find dist/signed -name '*.xpi' 2>/dev/null | head -1)
+          if [ -z "$xpi" ]; then
+            echo "::warning::No signed Firefox build. Set AMO_JWT_ISSUER and AMO_JWT_SECRET to include one."
+            exit 0
+          fi
+
+          xpi_name="yori-translator-$TAG-firefox.xpi"
+          cp "$xpi" "release/$xpi_name"
+          # Firefox reads this through update_url in the manifest to find newer signed builds.
+          jq -n \
+            --arg id "$(jq -r .browser_specific_settings.gecko.id dist/firefox-mv2/manifest.json)" \
+            --arg version "$(jq -r .version dist/firefox-mv2/manifest.json)" \
+            --arg link "https://github.com/${{ github.repository }}/releases/download/$TAG/$xpi_name" \
+            '{addons: {($id): {updates: [{version: $version, update_link: $link}]}}}' \
+            > release/updates.json
+
+      # Not marked as a prerelease: Firefox finds updates through releases/latest, which skips them.
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" release/* \
+            --title "Yori $TAG" \
+            --latest \
+            --notes "Install steps: https://github.com/${{ github.repository }}#install-the-beta" \
+            --generate-notes
