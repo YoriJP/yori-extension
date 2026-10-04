@@ -9,6 +9,31 @@ Yori is a modern browser extension built with WXT and React that provides AI-pow
 - **YouTube Integration**: Extract and summarize transcripts directly on the YouTube video page.
 - **Draggable UI**: Non-intrusive cards that can be moved around the workspace.
 
+## Install the beta
+
+You need an API key from Google AI Studio (free tier available), OpenAI, or OpenRouter.
+
+**Chrome, Edge, Brave**
+
+1. Download `yori-translator-<version>-chrome.zip` and unzip it.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and pick the unzipped folder.
+4. Yori opens a setup page. Choose your languages and paste your API key.
+
+**Firefox** (140 or newer)
+
+1. Open the signed `.xpi` link you received and confirm the install.
+2. Yori opens a setup page. Choose your languages and paste your API key.
+
+Shortcut: select text, then press Cmd+Shift+Y (Mac) or Ctrl+Shift+Y on Chrome, or Alt+Shift+Y on
+Firefox. Right-click a selection for "Translate with Yori".
+
+## Privacy
+
+Yori has no server. Text you translate or summarize, and the page or video transcript when you
+summarize, goes straight from your browser to the AI provider you choose, using your own key. The
+provider's privacy policy applies to that data. Your key and settings stay in your browser.
+
 ## Tech Stack
 
 - **Framework**: [WXT](https://wxt.dev/) (Web Extension Tools)
@@ -43,6 +68,15 @@ Create a production-ready extension bundle:
 ```bash
 bun run build
 ```
+
+Package for sharing (writes zips to `dist/`):
+```bash
+bun run zip           # Chrome
+bun run zip:firefox   # Firefox, plus the sources zip addons.mozilla.org asks for
+```
+
+Firefox only installs signed add-ons. Upload the Firefox zip to addons.mozilla.org as an
+**unlisted** add-on to get a signed `.xpi` to share.
 
 Type checking:
 ```bash
