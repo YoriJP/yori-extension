@@ -1,68 +1,67 @@
 import { describe, expect, it } from 'bun:test';
-import {
-  DEFAULT_GOOGLE_MODEL,
-  REQUIRED_GOOGLE_MODEL_IDS,
-  isCuratedGoogleTextModelId,
-} from '../lib/ai/google-model-policy';
 import models from '../lib/ai/models.json';
-import { REQUIRED_OPENAI_MODEL_IDS, isCuratedOpenAIModelId } from '../lib/ai/openai-model-policy';
 import { getModelsForProvider } from '../lib/ai/providers';
+import providers from '../lib/ai/providers.json';
 import { normalizeSettings } from '../lib/storage';
 import { defaultSettings } from '../lib/types';
-import { parseDeprecatedGoogleModels } from '../scripts/google-models';
+import {
+  MODEL_FAMILIES,
+  type ModelsDevCatalog,
+  type ModelsDevModel,
+  buildModelCatalog,
+} from '../scripts/model-catalog';
 
-describe('model catalog', () => {
-  it('defaults to a shipped Google model', () => {
+const TEXT = { input: ['text', 'image'], output: ['text'] };
+
+function model(
+  id: string,
+  family: string,
+  release_date: string,
+  extra: Partial<ModelsDevModel> = {},
+): ModelsDevModel {
+  return { id, name: id, family, release_date, modalities: TEXT, ...extra };
+}
+
+function catalogOf(provider: string, entries: ModelsDevModel[]): ModelsDevCatalog {
+  return { [provider]: { models: Object.fromEntries(entries.map((entry) => [entry.id, entry])) } };
+}
+
+const effort = (...values: string[]) => [{ type: 'effort', values }];
+
+const currentFamilies: ModelsDevCatalog = {
+  ...catalogOf('google', [
+    model('gemini-lite', 'gemini-flash-lite', '2026-01-01'),
+    model('gemini-flash', 'gemini-flash', '2026-01-01'),
+    model('gemini-pro', 'gemini-pro', '2026-01-01'),
+  ]),
+  ...catalogOf('openai', [
+    model('gpt-astra', 'gpt-astra', '2026-01-01'),
+    model('gpt-sol', 'gpt-sol', '2026-01-01'),
+    model('gpt-luna', 'gpt-luna', '2026-01-01'),
+  ]),
+};
+
+function withGoogle(entries: ModelsDevModel[]): ModelsDevCatalog {
+  const google = { ...currentFamilies.google.models };
+  for (const entry of entries) google[entry.id] = entry;
+  return { ...currentFamilies, google: { models: google } };
+}
+
+describe('shipped model catalog', () => {
+  it('defaults to the first Google model', () => {
     expect(defaultSettings.provider).toBe('google');
-    expect(defaultSettings.model).toBe(DEFAULT_GOOGLE_MODEL);
-    expect(models[defaultSettings.model as keyof typeof models]?.provider).toBe('google');
+    expect(defaultSettings.model).toBe(getModelsForProvider('google')[0]?.id);
   });
 
-  it('uses the default model first in the Google selector', () => {
-    expect(getModelsForProvider('google')[0]?.id).toBe(DEFAULT_GOOGLE_MODEL);
-  });
-
-  it('ships the required current Gemini models', () => {
-    for (const modelId of REQUIRED_GOOGLE_MODEL_IDS) {
-      expect(models[modelId]?.provider).toBe('google');
+  it('ships one model per listed family for each provider', () => {
+    for (const [provider, families] of Object.entries(MODEL_FAMILIES)) {
+      expect(getModelsForProvider(provider)).toHaveLength(families.length);
     }
   });
 
-  it('ships the required current OpenAI models', () => {
-    for (const modelId of REQUIRED_OPENAI_MODEL_IDS) {
-      expect(models[modelId]?.provider).toBe('openai');
-      expect(isCuratedOpenAIModelId(modelId)).toBe(true);
-    }
-  });
-
-  it('does not ship replaced, stale, or removed provider models', () => {
-    expect(models).not.toHaveProperty('gemini-3.1-flash-lite');
-    expect(models).not.toHaveProperty('gemini-3.5-flash');
-    expect(models).not.toHaveProperty('gemini-3-pro');
-    expect(models).not.toHaveProperty('gemini-3-pro-preview');
-    expect(models).not.toHaveProperty('gemini-3-flash-preview');
-    expect(models).not.toHaveProperty('gemini-2.5-flash');
-    expect(models).not.toHaveProperty('gemini-2.5-flash-lite');
-    expect(models).not.toHaveProperty('gemini-2.0-flash');
-    expect(models).not.toHaveProperty('gpt-5.5');
-    expect(models).not.toHaveProperty('gpt-5.4');
-    expect(models).not.toHaveProperty('gpt-5.4-mini');
-    expect(models).not.toHaveProperty('gpt-5.4-nano');
-    expect(models).not.toHaveProperty('gpt-5.2');
-    expect(models).not.toHaveProperty('gpt-5.1');
-    expect(models).not.toHaveProperty('gpt-5-mini');
-    expect(models).not.toHaveProperty('gpt-5-nano');
-    expect(models).not.toHaveProperty('grok-4-1-fast');
-  });
-
-  it('ships only curated Google text model IDs', () => {
-    const googleModelIds = Object.entries(models)
-      .filter(([_, config]) => config.provider === 'google')
-      .map(([modelId]) => modelId);
-
-    expect(googleModelIds.length).toBeGreaterThan(0);
-    for (const modelId of googleModelIds) {
-      expect(isCuratedGoogleTextModelId(modelId)).toBe(true);
+  it('only references known providers', () => {
+    for (const config of Object.values(models)) {
+      expect(providers).toHaveProperty(config.provider);
     }
   });
 
@@ -81,7 +80,7 @@ describe('model catalog', () => {
         provider: 'openai',
         model: 'gpt-5.2',
       }).model,
-    ).toBe(REQUIRED_OPENAI_MODEL_IDS[0]);
+    ).toBe(getModelsForProvider('openai')[0]?.id);
   });
 
   it('preserves custom providers with a custom baseUrl', () => {
@@ -96,48 +95,106 @@ describe('model catalog', () => {
     expect(normalized.model).toBe('llama3');
     expect(normalized.baseUrl).toBe('http://localhost:11434/v1');
   });
+});
 
-  it('parses Google deprecation rows used by the refresh script', () => {
-    const deprecatedModels = parseDeprecatedGoogleModels(`
-      <tr class="row-gray">
-        <td><code translate="no" dir="ltr">gemini-2.0-flash</code></td>
-        <td>February 5, 2025</td>
-        <td>June 1, 2026</td>
-        <td><code translate="no" dir="ltr">gemini-3.5-flash</code></td>
-      </tr>
-      <tr>
-        <td><code translate="no" dir="ltr">gemini-3.1-pro-preview</code></td>
-        <td>February 19, 2026</td>
-        <td>No shutdown date announced</td>
-        <td></td>
-      </tr>
-      <tr>
-        <td><code translate="no" dir="ltr">gemini-3-flash-preview</code></td>
-        <td>December 17, 2025</td>
-        <td>No shutdown date announced</td>
-        <td><code translate="no" dir="ltr">gemini-3.5-flash</code></td>
-      </tr>
-    `);
+describe('model catalog refresh', () => {
+  it('lists families in MODEL_FAMILIES order', () => {
+    const { models: picked } = buildModelCatalog(currentFamilies);
 
-    expect(deprecatedModels).toContainEqual(
-      expect.objectContaining({
-        id: 'gemini-2.0-flash',
-        replacement: 'gemini-3.5-flash',
-        isShutdown: true,
-      }),
+    expect(Object.keys(picked)).toEqual([
+      'gemini-lite',
+      'gemini-flash',
+      'gemini-pro',
+      'gpt-astra',
+      'gpt-sol',
+      'gpt-luna',
+    ]);
+  });
+
+  it('picks the newest text model in a family', () => {
+    const { models: picked } = buildModelCatalog(
+      withGoogle([
+        model('gemini-flash-new', 'gemini-flash', '2026-03-01'),
+        model('gemini-flash-deprecated', 'gemini-flash', '2026-04-01', { status: 'deprecated' }),
+        model('gemini-flash-latest', 'gemini-flash', '2026-04-01'),
+        model('gemini-flash-image', 'gemini-flash', '2026-04-01', {
+          modalities: { input: ['text'], output: ['text', 'image'] },
+        }),
+        model('gemini-flash-tts', 'gemini-flash', '2026-04-01', {
+          modalities: { input: ['text'], output: ['audio'] },
+        }),
+        model('gemini-flash-new-customtools', 'gemini-flash', '2026-03-01'),
+      ]),
     );
-    expect(deprecatedModels).toContainEqual(
-      expect.objectContaining({
-        id: 'gemini-3.1-pro-preview',
-        replacement: undefined,
-        isShutdown: false,
-      }),
+
+    expect(picked).toHaveProperty('gemini-flash-new');
+    expect(picked).not.toHaveProperty('gemini-flash');
+    expect(Object.keys(picked)).toHaveLength(6);
+  });
+
+  it('maps effort levels to thinking levels', () => {
+    const { models: picked } = buildModelCatalog({
+      ...currentFamilies,
+      ...catalogOf('google', [
+        model('gemini-lite', 'gemini-flash-lite', '2026-01-01', {
+          reasoning_options: effort('minimal', 'low', 'medium', 'high'),
+        }),
+        model('gemini-flash', 'gemini-flash', '2026-01-01', {
+          reasoning_options: [{ type: 'budget_tokens' }],
+        }),
+        model('gemini-pro', 'gemini-pro', '2026-01-01', { reasoning_options: effort('low') }),
+      ]),
+      ...catalogOf('openai', [
+        model('gpt-astra', 'gpt-astra', '2026-01-01', {
+          reasoning_options: effort('low', 'medium', 'high', 'xhigh', 'max'),
+        }),
+        model('gpt-sol', 'gpt-sol', '2026-01-01'),
+        model('gpt-luna', 'gpt-luna', '2026-01-01', { reasoning_options: effort('none', 'low') }),
+      ]),
+    });
+
+    expect(picked['gemini-lite']?.thinking).toEqual({
+      type: 'thinkingLevel',
+      minimal: 'minimal',
+      low: 'low',
+      medium: 'medium',
+      high: 'high',
+    });
+    expect(picked['gemini-flash']?.thinking).toBeUndefined();
+    expect(picked['gpt-astra']?.thinking).toEqual({
+      type: 'reasoningEffort',
+      low: 'low',
+      medium: 'medium',
+      high: 'high',
+    });
+    expect(picked['gpt-luna']?.thinking).toEqual({
+      type: 'reasoningEffort',
+      off: 'none',
+      low: 'low',
+    });
+  });
+
+  it('fails when a listed family has no current text model', () => {
+    const google = { ...currentFamilies.google.models };
+    google['gemini-pro'] = { ...google['gemini-pro'], status: 'deprecated' };
+
+    expect(() => buildModelCatalog({ ...currentFamilies, google: { models: google } })).toThrow(
+      'google/gemini-pro',
     );
-    expect(deprecatedModels).toContainEqual(
-      expect.objectContaining({
-        id: 'gemini-3-flash-preview',
-        replacement: 'gemini-3.5-flash',
-      }),
+  });
+
+  it('reports recent families that are neither listed nor ignored', () => {
+    const { unlistedFamilies } = buildModelCatalog(
+      withGoogle([
+        model('gemini-ultra', 'gemini-ultra', '2026-05-01'),
+        model('gemini-old', 'gemini-old', '2025-01-01'),
+        model('gemma-new', 'gemma', '2026-05-01'),
+      ]),
+      new Date('2026-06-01'),
     );
+
+    expect(unlistedFamilies).toEqual([
+      { provider: 'google', family: 'gemini-ultra', modelId: 'gemini-ultra' },
+    ]);
   });
 });

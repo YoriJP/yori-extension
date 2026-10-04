@@ -1,3 +1,5 @@
+import bundledModels from './ai/models.json';
+
 export type LangCode =
   | 'en'
   | 'zh-Hans'
@@ -99,9 +101,14 @@ export interface Settings {
   translationFormality: TranslationFormality;
 }
 
+const [defaultModel = ''] =
+  Object.entries(bundledModels as Record<string, ModelConfig>).find(
+    ([_, config]) => config.provider === 'google',
+  ) ?? [];
+
 export const defaultSettings: Settings = {
   provider: 'google',
-  model: 'gemini-3.5-flash-lite',
+  model: defaultModel,
   apiKeys: {},
   ttsEnabled: true,
   ttsRate: 1,
