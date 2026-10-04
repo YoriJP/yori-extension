@@ -1,5 +1,13 @@
 import { handleAiPort } from '@/lib/ai/server';
-import { GET_SETTINGS_MESSAGE, getRedactedSettings, restrictSettingsAccess } from '@/lib/storage';
+import { readApiKeys, writeApiKeys } from '@/lib/secrets';
+import {
+  GET_SETTINGS_MESSAGE,
+  getRedactedSettings,
+  handleApiKeyMessage,
+  migrateLegacyApiKeys,
+  restrictSettingsAccess,
+  setApiKeyStore,
+} from '@/lib/storage';
 import {
   CHROME_TTS_SPEAK_MESSAGE,
   CHROME_TTS_STOP_MESSAGE,
@@ -65,6 +73,16 @@ export default defineBackground(() => {
     console.warn('[Yori] Failed to restrict storage access:', err);
   });
 
+  const keyStore = { read: readApiKeys, write: writeApiKeys };
+  const migrated = migrateLegacyApiKeys(keyStore).catch((err) => {
+    console.warn('[Yori] Failed to migrate API keys:', err);
+  });
+  // Key reads wait for the migration so a key saved by an older version is never missed.
+  setApiKeyStore({
+    read: () => migrated.then(readApiKeys),
+    write: (keys) => migrated.then(() => writeApiKeys(keys)),
+  });
+
   browser.runtime.onConnect.addListener(handleAiPort);
 
   browser.runtime.onInstalled.addListener((details) => {
@@ -115,7 +133,10 @@ export default defineBackground(() => {
     }
   });
 
-  browser.runtime.onMessage.addListener((message) => {
+  browser.runtime.onMessage.addListener((message, sender) => {
+    const apiKeyResponse = handleApiKeyMessage(message, sender);
+    if (apiKeyResponse) return apiKeyResponse;
+
     if (message.type === 'open-options-page') {
       browser.runtime.openOptionsPage();
     }
