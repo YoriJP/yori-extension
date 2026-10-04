@@ -36,12 +36,18 @@ describe('model catalog', () => {
   });
 
   it('does not ship replaced, stale, or removed provider models', () => {
+    expect(models).not.toHaveProperty('gemini-3.1-flash-lite');
+    expect(models).not.toHaveProperty('gemini-3.5-flash');
     expect(models).not.toHaveProperty('gemini-3-pro');
     expect(models).not.toHaveProperty('gemini-3-pro-preview');
     expect(models).not.toHaveProperty('gemini-3-flash-preview');
     expect(models).not.toHaveProperty('gemini-2.5-flash');
     expect(models).not.toHaveProperty('gemini-2.5-flash-lite');
     expect(models).not.toHaveProperty('gemini-2.0-flash');
+    expect(models).not.toHaveProperty('gpt-5.5');
+    expect(models).not.toHaveProperty('gpt-5.4');
+    expect(models).not.toHaveProperty('gpt-5.4-mini');
+    expect(models).not.toHaveProperty('gpt-5.4-nano');
     expect(models).not.toHaveProperty('gpt-5.2');
     expect(models).not.toHaveProperty('gpt-5.1');
     expect(models).not.toHaveProperty('gpt-5-mini');

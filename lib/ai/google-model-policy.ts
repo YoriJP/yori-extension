@@ -3,40 +3,42 @@ import type { ModelConfig, ModelThinkingConfig } from '../types';
 export const GOOGLE_MODELS_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
 export const GOOGLE_DEPRECATIONS_URL = 'https://ai.google.dev/gemini-api/docs/deprecations';
 
-export const DEFAULT_GOOGLE_MODEL = 'gemini-3.1-flash-lite';
+export const DEFAULT_GOOGLE_MODEL = 'gemini-3.5-flash-lite';
 
 export const REQUIRED_GOOGLE_MODEL_IDS = [
   DEFAULT_GOOGLE_MODEL,
-  'gemini-3.5-flash',
+  'gemini-3.8-flash',
   'gemini-3.1-pro-preview',
 ] as const;
 
 const GOOGLE_MODEL_ORDER = [...REQUIRED_GOOGLE_MODEL_IDS];
 
 const GOOGLE_MODEL_DISPLAY_NAMES: Record<string, string> = {
-  'gemini-3.1-flash-lite': 'Gemini 3.1 Flash Lite',
-  'gemini-3.5-flash': 'Gemini 3.5 Flash',
+  'gemini-3.5-flash-lite': 'Gemini 3.5 Flash Lite',
+  'gemini-3.8-flash': 'Gemini 3.8 Flash',
   'gemini-3.1-pro-preview': 'Gemini 3.1 Pro Preview',
 };
 
-const FLASH_THINKING_LEVELS: ModelThinkingConfig = {
-  type: 'thinkingLevel',
-  minimal: 'minimal',
-  low: 'low',
-  medium: 'medium',
-  high: 'high',
-};
-
-const PRO_THINKING_LEVELS: ModelThinkingConfig = {
-  type: 'thinkingLevel',
-  low: 'low',
-  high: 'high',
-};
-
 const GOOGLE_MODEL_THINKING_CONFIGS: Record<string, ModelThinkingConfig> = {
-  'gemini-3.1-flash-lite': FLASH_THINKING_LEVELS,
-  'gemini-3.5-flash': FLASH_THINKING_LEVELS,
-  'gemini-3.1-pro-preview': PRO_THINKING_LEVELS,
+  'gemini-3.5-flash-lite': {
+    type: 'thinkingLevel',
+    minimal: 'minimal',
+    low: 'low',
+    medium: 'medium',
+    high: 'high',
+  },
+  'gemini-3.8-flash': {
+    type: 'thinkingLevel',
+    low: 'low',
+    medium: 'medium',
+    high: 'high',
+  },
+  'gemini-3.1-pro-preview': {
+    type: 'thinkingLevel',
+    low: 'low',
+    medium: 'medium',
+    high: 'high',
+  },
 };
 
 const GOOGLE_NON_TEXT_MODEL_PATTERNS = [

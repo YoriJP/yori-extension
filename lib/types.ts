@@ -101,7 +101,7 @@ export interface Settings {
 
 export const defaultSettings: Settings = {
   provider: 'google',
-  model: 'gemini-3.1-flash-lite',
+  model: 'gemini-3.5-flash-lite',
   apiKeys: {},
   ttsEnabled: true,
   ttsRate: 1,

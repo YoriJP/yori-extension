@@ -1,6 +1,6 @@
 {
-  "gemini-3.1-flash-lite": {
-    "name": "Gemini 3.1 Flash Lite",
+  "gemini-3.5-flash-lite": {
+    "name": "Gemini 3.5 Flash Lite",
     "provider": "google",
     "thinking": {
       "type": "thinkingLevel",
@@ -10,12 +10,11 @@
       "high": "high"
     }
   },
-  "gemini-3.5-flash": {
-    "name": "Gemini 3.5 Flash",
+  "gemini-3.8-flash": {
+    "name": "Gemini 3.8 Flash",
     "provider": "google",
     "thinking": {
       "type": "thinkingLevel",
-      "minimal": "minimal",
       "low": "low",
       "medium": "medium",
       "high": "high"
@@ -27,44 +26,32 @@
     "thinking": {
       "type": "thinkingLevel",
       "low": "low",
+      "medium": "medium",
       "high": "high"
     }
   },
-  "gpt-5.5": {
-    "name": "GPT-5.5",
+  "gpt-6-astra": {
+    "name": "GPT-6 Astra",
     "provider": "openai",
     "thinking": {
       "type": "reasoningEffort",
-      "off": "none",
       "low": "low",
       "medium": "medium",
       "high": "high"
     }
   },
-  "gpt-5.4": {
-    "name": "GPT-5.4",
+  "gpt-6.1-sol": {
+    "name": "GPT-6.1 Sol",
     "provider": "openai",
     "thinking": {
       "type": "reasoningEffort",
-      "off": "none",
       "low": "low",
       "medium": "medium",
       "high": "high"
     }
   },
-  "gpt-5.4-mini": {
-    "name": "GPT-5.4 Mini",
-    "provider": "openai",
-    "thinking": {
-      "type": "reasoningEffort",
-      "off": "none",
-      "low": "low",
-      "medium": "medium",
-      "high": "high"
-    }
-  },
-  "gpt-5.4-nano": {
-    "name": "GPT-5.4 Nano",
+  "gpt-6-luna": {
+    "name": "GPT-6 Luna",
     "provider": "openai",
     "thinking": {
       "type": "reasoningEffort",
