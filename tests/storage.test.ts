@@ -60,6 +60,17 @@ describe('API key storage', () => {
     expect((await storedSettings()).apiKeys).toEqual({ openai: 'saved' });
   });
 
+  it('keeps a newer stored key over a legacy one', async () => {
+    secretKeys = { openai: 'newer-key' };
+    await fakeBrowser.storage.local.set({
+      settings: { provider: 'openai', apiKeys: { openai: 'legacy-key', google: 'legacy-google' } },
+    });
+
+    await migrateLegacyApiKeys(memoryKeyStore);
+
+    expect(secretKeys).toEqual({ openai: 'newer-key', google: 'legacy-google' });
+  });
+
   it('only answers key requests from extension pages', async () => {
     secretKeys = { google: 'secret-key' };
     const extensionPage = {

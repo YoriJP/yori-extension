@@ -2,6 +2,7 @@ import { handleAiPort } from '@/lib/ai/server';
 import { readApiKeys, writeApiKeys } from '@/lib/secrets';
 import {
   GET_SETTINGS_MESSAGE,
+  bumpApiKeysRevision,
   getRedactedSettings,
   handleApiKeyMessage,
   migrateLegacyApiKeys,
@@ -73,14 +74,24 @@ export default defineBackground(() => {
     console.warn('[Yori] Failed to restrict storage access:', err);
   });
 
-  const keyStore = { read: readApiKeys, write: writeApiKeys };
-  const migrated = migrateLegacyApiKeys(keyStore).catch((err) => {
-    console.warn('[Yori] Failed to migrate API keys:', err);
-  });
-  // Key reads wait for the migration so a key saved by an older version is never missed.
+  // Key access waits for the migration so a key saved by an older version is never missed. A failed
+  // migration fails key access too and is retried next time, so a later save can't drop the old key.
+  let migration: Promise<void> | null = null;
+  const ensureMigrated = () => {
+    migration ??= migrateLegacyApiKeys({ read: readApiKeys, write: writeApiKeys }).catch((err) => {
+      migration = null;
+      throw err;
+    });
+    return migration;
+  };
+  ensureMigrated().catch((err) => console.warn('[Yori] Failed to migrate API keys:', err));
   setApiKeyStore({
-    read: () => migrated.then(readApiKeys),
-    write: (keys) => migrated.then(() => writeApiKeys(keys)),
+    read: () => ensureMigrated().then(readApiKeys),
+    write: async (keys) => {
+      await ensureMigrated();
+      await writeApiKeys(keys);
+      await bumpApiKeysRevision();
+    },
   });
 
   browser.runtime.onConnect.addListener(handleAiPort);

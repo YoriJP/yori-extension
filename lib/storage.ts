@@ -5,6 +5,8 @@ import type { ModelConfig, ProviderConfig } from './types';
 import { type Settings, defaultSettings } from './types';
 
 const SETTINGS_KEY = 'local:settings';
+// Changing a key keeps its "saved" marker, so other open views watch this to reload keys.
+const API_KEYS_REVISION_KEY = 'local:apiKeysRevision';
 const PROVIDERS = bundledProviders as Record<string, ProviderConfig>;
 const MODELS = bundledModels as Record<string, ModelConfig>;
 
@@ -84,8 +86,13 @@ export async function migrateLegacyApiKeys(store: ApiKeyStore): Promise<void> {
   );
   if (!stored || legacyKeys.length === 0) return;
 
-  await store.write({ ...(await store.read()), ...Object.fromEntries(legacyKeys) });
+  // Keys already in the store are newer, e.g. if an earlier run stopped before redacting storage.local.
+  await store.write({ ...Object.fromEntries(legacyKeys), ...(await store.read()) });
   await storage.setItem(SETTINGS_KEY, { ...stored, apiKeys: redactApiKeys(stored.apiKeys) });
+}
+
+export async function bumpApiKeysRevision(): Promise<void> {
+  await storage.setItem(API_KEYS_REVISION_KEY, Date.now());
 }
 
 interface MessageSender {
@@ -147,10 +154,15 @@ export function watchSettings(callback: (settings: Settings) => void): () => voi
   // Page contexts can't observe restricted storage; overlay cards read settings when they open.
   if (isPageContext()) return () => {};
 
-  // Adding or removing a key changes its redacted marker in storage.local, so this fires then too.
-  return storage.watch<Partial<Settings>>(SETTINGS_KEY, () => {
+  const reload = () => {
     readSettings().then(callback, () => {});
-  });
+  };
+  const unwatchSettings = storage.watch(SETTINGS_KEY, reload);
+  const unwatchKeys = storage.watch(API_KEYS_REVISION_KEY, reload);
+  return () => {
+    unwatchSettings();
+    unwatchKeys();
+  };
 }
 
 export function normalizeSettings(settings: Settings): Settings {
