@@ -3,7 +3,7 @@
 Each release publishes its section below as the GitHub release notes. Write for testers: what they
 can do or will notice, not how the code changed.
 
-## Unreleased
+## 0.10.0-beta
 
 - The floating Yori button is now a small tab on the right edge of the page. Hover or click it to
   summarize, translate, open settings, or hide it. Drag it up or down to move it.
@@ -18,6 +18,9 @@ can do or will notice, not how the code changed.
 - Pressing Option+Shift+U again closes the summary instead of starting a new one.
 - On pages Yori can't run on, like the new tab page, the translate and polish shortcuts open the
   toolbar popup.
+- Newer models: Gemini 3.5 Flash Lite (the new default), Gemini 3.8 Flash, Gemini 3.1 Pro Preview,
+  GPT-6 Astra, GPT-6.1 Sol, and GPT-6 Luna. If your saved model was removed, Yori switches to your
+  provider's first model.
 
 ## 0.9.0-beta
 
