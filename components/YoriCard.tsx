@@ -32,6 +32,7 @@ function isComposing(e: React.KeyboardEvent): boolean {
 
 interface YoriCardProps {
   initialText?: string;
+  initialMode?: TranslateMode;
   onClose?: () => void;
   showCloseButton?: boolean;
   showSettingsIcon?: boolean;
@@ -308,6 +309,7 @@ function SelectionTrigger({ rect, onTrigger }: { rect: DOMRect; onTrigger: () =>
 
 export function YoriCard({
   initialText = '',
+  initialMode = 'translate',
   onClose,
   showCloseButton = true,
   showSettingsIcon = true,
@@ -328,10 +330,11 @@ export function YoriCard({
     }
   }, [settingsLoading, needsOnboarding, onClose]);
 
-  const [mode, setModeState] = useState<CardMode>('translate');
+  const [mode, setModeState] = useState<CardMode>(initialMode);
 
   const translation = useTranslation({
     initialText,
+    initialMode,
     nativeLang: settings.nativeLanguage ?? 'en',
     learningLang: settings.learningLanguage ?? 'en',
     autoTranslate: settings.autoTranslate,

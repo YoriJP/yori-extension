@@ -509,7 +509,7 @@ function useRailPrefs(): RailPrefs {
   return prefs;
 }
 
-const SHORTCUT_ORDER = ['translate-selection', 'summarize-page', 'toggle-rail'];
+const SHORTCUT_ORDER = ['translate-selection', 'polish-selection', 'summarize-page', 'toggle-rail'];
 
 function shortcutOrder(name = ''): number {
   const index = SHORTCUT_ORDER.indexOf(name);

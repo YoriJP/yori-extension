@@ -141,7 +141,12 @@ export default defineBackground(() => {
   });
 
   // Each command name is also the message the content script handles.
-  const pageCommands = new Set(['translate-selection', 'summarize-page', 'toggle-rail']);
+  const pageCommands = new Set([
+    'translate-selection',
+    'polish-selection',
+    'summarize-page',
+    'toggle-rail',
+  ]);
   browser.commands.onCommand.addListener(async (command) => {
     if (!pageCommands.has(command)) return;
     const [tab] = await browser.tabs.query({ active: true, currentWindow: true });

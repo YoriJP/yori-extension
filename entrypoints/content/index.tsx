@@ -79,7 +79,8 @@ function handleMessage(
   _sender: unknown,
   sendResponse: (response: unknown) => void,
 ): boolean | undefined {
-  if (message.type === 'translate-selection') {
+  if (message.type === 'translate-selection' || message.type === 'polish-selection') {
+    const mode = message.type === 'polish-selection' ? 'polish' : 'translate';
     const selection = window.getSelection();
     // Selections inside inputs and iframes don't appear in getSelection(), but the context menu captured them.
     const selectedText =
@@ -91,6 +92,7 @@ function handleMessage(
         '',
         window.innerWidth / 2 - TRANSLATE_CARD_WIDTH / 2,
         window.innerHeight / 4,
+        mode,
       );
     } else {
       let x = 100;
@@ -111,7 +113,7 @@ function handleMessage(
         y = window.innerHeight / 3;
       }
 
-      cardController.showCard(selectedText, x, y);
+      cardController.showCard(selectedText, x, y, mode);
     }
   }
 
