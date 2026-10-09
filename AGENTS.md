@@ -4,7 +4,7 @@
 - **Build:** `bun run build` (uses WXT)
 - **Dev Server:** `bun run dev`
 - **Type Check:** `bun run compile` (tsc --noEmit)
-- **Test:** No test framework configured
+- **Test:** `bun test`
 
 ## Code Style
 - **Language:** TypeScript strict mode, React 19, WXT, Tailwind CSS v4

@@ -3,7 +3,7 @@ import { Settings, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from './ui';
 
-const iconUrl = browser.runtime.getURL('/icon/32.png');
+const iconUrl = browser.runtime.getURL('/icon/96.png');
 
 const EDGE_PADDING = 12;
 

@@ -50,7 +50,7 @@ function createThumb(): HTMLDivElement {
     thumb.style.visibility = 'hidden';
 
     const img = document.createElement('img');
-    img.src = browser.runtime.getURL('icon/32.png' as import('wxt/browser').PublicPath);
+    img.src = browser.runtime.getURL('icon/96.png' as import('wxt/browser').PublicPath);
     img.style.display = 'block';
     img.style.width = '100%';
     img.style.height = '100%';

@@ -1,2 +1,16 @@
 @import "tailwindcss";
 @import "../../entrypoints/styles.css";
+
+/*
+ * The rail sits on the page, so it takes the page's light or dark look instead of Yori's dark theme.
+ * Tailwind resolves --color-* where the theme is declared, so override those, not --background etc.
+ */
+@layer base {
+  [data-rail-theme="light"] {
+    --color-background: oklch(0.985 0.002 286);
+    --color-foreground: oklch(0.26 0.01 286);
+    --color-surface-highlight: oklch(0.925 0.005 286);
+    --color-muted-foreground: oklch(0.47 0.012 286);
+    --color-border: oklch(0.88 0.006 286);
+  }
+}

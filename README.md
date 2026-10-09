@@ -5,7 +5,7 @@ AI translation and summaries in your browser, with your own API key.
 ## Features
 
 - **Translate**: select text on any page and get a translation with short learning notes.
-- **Polish**: improve your own writing from the toolbar popup.
+- **Polish**: improve your own writing from the toolbar popup or with a shortcut.
 - **Summarize**: summarize an article, or a YouTube video from its transcript.
 - **Listen**: hear the original text or the translation.
 - **Your own key**: Google AI, OpenAI, or OpenRouter. There is no Yori server.
@@ -30,11 +30,14 @@ AI translation and summaries in your browser, with your own API key.
 
 | To | Do this |
 | --- | --- |
-| Translate a selection | Click the Yori icon next to it, or press Cmd+Shift+Y (Ctrl+Shift+Y on Windows and Linux) |
+| Translate a selection | Click the Yori icon next to it, or press Option+Shift+Y (Alt+Shift+Y on Windows and Linux) |
 | Translate from the menu | Right-click the selection, then **Translate with Yori** |
-| Summarize a page | Click the floating Yori button, or right-click, then **Summarize this page with Yori** |
+| Summarize a page | Hover the Yori tab on the right edge of the page and click **Summarize**, press Option+Shift+U (Alt+Shift+U), or right-click, then **Summarize this page with Yori** |
+| Move or hide the edge tab | Drag it up or down. Hover it and click the eye icon to hide it on a site or everywhere |
 | Summarize a YouTube video | Click the Yori button on the video page |
-| Translate or polish your own text | Click Yori in the browser toolbar |
+| Polish your writing | Select it and press Option+Shift+P (Alt+Shift+P), or click Yori in the browser toolbar |
+| Translate your own text | Click Yori in the browser toolbar |
+| Change a shortcut | Yori settings → Quick Access, then click the shortcut |
 
 ## Privacy
 

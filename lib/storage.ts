@@ -100,6 +100,10 @@ interface MessageSender {
   url?: string;
 }
 
+export function isFromExtensionPage(sender: MessageSender): boolean {
+  return sender.id === browser.runtime.id && !!sender.url?.startsWith(browser.runtime.getURL('/'));
+}
+
 /** Answers API key requests in the background. Only extension pages may read or write keys. */
 export function handleApiKeyMessage(
   message: { type?: unknown; apiKeys?: unknown },
@@ -107,9 +111,7 @@ export function handleApiKeyMessage(
 ): Promise<unknown> | undefined {
   if (message.type !== GET_API_KEYS_MESSAGE && message.type !== SET_API_KEYS_MESSAGE) return;
 
-  const fromExtensionPage =
-    sender.id === browser.runtime.id && !!sender.url?.startsWith(browser.runtime.getURL('/'));
-  if (!fromExtensionPage) return Promise.reject(new Error('Not allowed'));
+  if (!isFromExtensionPage(sender)) return Promise.reject(new Error('Not allowed'));
 
   if (message.type === GET_API_KEYS_MESSAGE) return apiKeyStore.read();
   if (!isApiKeys(message.apiKeys)) return Promise.reject(new Error('Invalid API keys'));

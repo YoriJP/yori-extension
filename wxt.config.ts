@@ -75,14 +75,24 @@ export default defineConfig({
     ],
     // Background message handlers return promises, which Chrome supports from 148.
     ...(browser !== 'firefox' && { minimum_chrome_version: '148' }),
+    // Alt+Shift (Option+Shift on Mac) everywhere: extension shortcuts override the page, and
+    // Cmd/Ctrl+Shift letters are already taken by browsers (Edge, Firefox) and busy web apps.
     commands: {
       'translate-selection': {
-        // Firefox on macOS opens Downloads with Cmd+Shift+Y and may take the shortcut first.
-        suggested_key:
-          browser === 'firefox'
-            ? { default: 'Alt+Shift+Y' }
-            : { default: 'Ctrl+Shift+Y', mac: 'Command+Shift+Y' },
+        suggested_key: { default: 'Alt+Shift+Y' },
         description: 'Translate selected text',
+      },
+      'polish-selection': {
+        suggested_key: { default: 'Alt+Shift+P' },
+        description: 'Polish selected text',
+      },
+      'summarize-page': {
+        suggested_key: { default: 'Alt+Shift+U' },
+        description: 'Summarize this page',
+      },
+      // No suggested key: Chrome allows four, and this one is rarely needed.
+      'toggle-rail': {
+        description: 'Show or hide the quick action rail on this site',
       },
     },
     web_accessible_resources: [

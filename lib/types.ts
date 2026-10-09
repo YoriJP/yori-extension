@@ -206,7 +206,10 @@ import type { ExtractedContent } from './content/types';
 /** Messages sent between popup/background and content script */
 export type ExtensionMessage =
   | { type: 'translate-selection'; text?: string }
+  | { type: 'polish-selection'; text?: string }
   | { type: 'summarize-page' }
+  | { type: 'toggle-rail' }
+  | { type: 'rail-changed' }
   | { type: 'open-options-page' }
   | { type: 'extract-page-content' }
   | { type: 'seek-youtube'; seconds: number };

@@ -2,6 +2,7 @@ import { DraggableCard } from '@/components/DraggableCard';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { SummarizeCard } from '@/components/SummarizeCard';
 import { YoriCard } from '@/components/YoriCard';
+import type { TranslateMode } from '@/lib/types';
 import ReactDOM from 'react-dom/client';
 import { CARD_WRAPPER_ID, SUMMARIZE_CARD_WRAPPER_ID } from './constants';
 import { getInnerContainer } from './container';
@@ -13,22 +14,23 @@ const SUMMARIZE_CARD_MAX_HEIGHT = 500;
 
 export interface CardControllerOptions {
   onOpenOptions: () => void;
-  onShowFab: () => void;
-  onHideFab: () => void;
+  onShowRail: () => void;
+  onHideRail: () => void;
 }
 
 export interface CardController {
-  showCard: (text: string, x: number, y: number) => void;
+  showCard: (text: string, x: number, y: number, mode?: TranslateMode) => void;
   hideCard: () => void;
   showSummarizeCard: () => void;
   hideSummarizeCard: () => void;
-  isAnyCardOpen: () => boolean;
+  isCardOpen: () => boolean;
+  isSummarizeCardOpen: () => boolean;
 }
 
 export function createCardController({
   onOpenOptions,
-  onShowFab,
-  onHideFab,
+  onShowRail,
+  onHideRail,
 }: CardControllerOptions): CardController {
   let cardRoot: ReactDOM.Root | null = null;
   let summarizeRoot: ReactDOM.Root | null = null;
@@ -46,7 +48,7 @@ export function createCardController({
     }
 
     if (!inner.querySelector(`#${SUMMARIZE_CARD_WRAPPER_ID}`)) {
-      onShowFab();
+      onShowRail();
     }
   };
 
@@ -55,7 +57,7 @@ export function createCardController({
     onOpenOptions();
   };
 
-  const showCard = (text: string, x: number, y: number) => {
+  const showCard = (text: string, x: number, y: number, mode: TranslateMode = 'translate') => {
     const inner = getInnerContainer();
 
     hideCard();
@@ -77,6 +79,7 @@ export function createCardController({
         >
           <YoriCard
             initialText={text}
+            initialMode={mode}
             onClose={hideCard}
             onOpenSettings={openSettings}
             showCloseButton={false}
@@ -100,7 +103,7 @@ export function createCardController({
     }
 
     if (!inner.querySelector(`#${CARD_WRAPPER_ID}`)) {
-      onShowFab();
+      onShowRail();
     }
   };
 
@@ -109,7 +112,7 @@ export function createCardController({
 
     hideSummarizeCard();
     hideCard();
-    onHideFab();
+    onHideRail();
 
     const wrapper = document.createElement('div');
     wrapper.id = SUMMARIZE_CARD_WRAPPER_ID;
@@ -134,19 +137,17 @@ export function createCardController({
     );
   };
 
-  const isAnyCardOpen = () => {
-    const inner = getInnerContainer();
-    return Boolean(
-      inner.querySelector(`#${CARD_WRAPPER_ID}`) ||
-        inner.querySelector(`#${SUMMARIZE_CARD_WRAPPER_ID}`),
-    );
-  };
+  const isCardOpen = () => Boolean(getInnerContainer().querySelector(`#${CARD_WRAPPER_ID}`));
+
+  const isSummarizeCardOpen = () =>
+    Boolean(getInnerContainer().querySelector(`#${SUMMARIZE_CARD_WRAPPER_ID}`));
 
   return {
     showCard,
     hideCard,
     showSummarizeCard,
     hideSummarizeCard,
-    isAnyCardOpen,
+    isCardOpen,
+    isSummarizeCardOpen,
   };
 }

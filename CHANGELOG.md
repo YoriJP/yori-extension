@@ -3,6 +3,22 @@
 Each release publishes its section below as the GitHub release notes. Write for testers: what they
 can do or will notice, not how the code changed.
 
+## Unreleased
+
+- The floating Yori button is now a small tab on the right edge of the page. Hover or click it to
+  summarize, translate, open settings, or hide it. Drag it up or down to move it.
+- Hide the tab on one site or everywhere. Bring it back in Yori settings.
+- The tab matches the page: light on light sites, dark on dark ones.
+- Shortcuts now use Option+Shift on Mac and Alt+Shift on Windows and Linux, so they no longer take
+  keys from the browser or sites like Notion and VS Code: Option+Shift+Y translates, Option+Shift+P
+  polishes the selected text, and Option+Shift+U summarizes the page. Translate moves from
+  Cmd+Shift+Y unless you changed it. Click any shortcut in Yori settings to change it.
+- Option+Shift+Y and Option+Shift+P also work on text selected inside text boxes. With nothing
+  selected, they open Yori so you can type. Press the same shortcut again to close it.
+- Pressing Option+Shift+U again closes the summary instead of starting a new one.
+- On pages Yori can't run on, like the new tab page, the translate and polish shortcuts open the
+  toolbar popup.
+
 ## 0.9.0-beta
 
 First beta.

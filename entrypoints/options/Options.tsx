@@ -39,7 +39,7 @@ export function Options() {
   return (
     <div className="font-sans min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-lg">
-        <InlineSettings showBackButton={false} />
+        <InlineSettings showBackButton={false} showQuickAccess />
       </div>
     </div>
   );
