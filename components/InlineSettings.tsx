@@ -10,9 +10,9 @@ import {
 import { commonLanguages, getLanguageOptions } from '@/lib/lang';
 import {
   type RailPrefs,
+  changeRailSettings,
   defaultRailPrefs,
   getRailPrefs,
-  updateRailPrefs,
   watchRailPrefs,
 } from '@/lib/rail';
 import type {
@@ -498,7 +498,7 @@ interface Shortcut {
   shortcut?: string;
 }
 
-function useRailPrefs() {
+function useRailPrefs(): RailPrefs {
   const [prefs, setPrefs] = useState<RailPrefs>(defaultRailPrefs);
 
   useEffect(() => {
@@ -506,10 +506,7 @@ function useRailPrefs() {
     return watchRailPrefs(setPrefs);
   }, []);
 
-  const update = (change: (current: RailPrefs) => Partial<RailPrefs>) =>
-    updateRailPrefs(change).then(setPrefs);
-
-  return { prefs, update };
+  return prefs;
 }
 
 const SHORTCUT_ORDER = ['translate-selection', 'summarize-page', 'toggle-rail'];
@@ -560,7 +557,7 @@ function openShortcutSettings() {
 }
 
 function QuickAccessSettings() {
-  const { prefs, update } = useRailPrefs();
+  const prefs = useRailPrefs();
   const shortcuts = useShortcuts();
 
   return (
@@ -575,7 +572,7 @@ function QuickAccessSettings() {
           label="Quick Action Rail"
           desc="Show Yori on the right edge of web pages"
           checked={prefs.enabled}
-          onChange={(enabled) => update(() => ({ enabled }))}
+          onChange={(enabled) => changeRailSettings({ action: 'set-enabled', enabled })}
         />
 
         {prefs.enabled && prefs.hiddenHosts.length > 0 && (
@@ -586,11 +583,7 @@ function QuickAccessSettings() {
                 <button
                   key={host}
                   type="button"
-                  onClick={() =>
-                    update((current) => ({
-                      hiddenHosts: current.hiddenHosts.filter((hidden) => hidden !== host),
-                    }))
-                  }
+                  onClick={() => changeRailSettings({ action: 'show-on', host })}
                   className="group/chip inline-flex items-center gap-1 rounded-md bg-background/50 py-1 pl-2 pr-1.5 text-xs text-foreground/90 transition-colors hover:bg-surface-highlight focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   aria-label={`Show the rail on ${host}`}
                   title="Show the rail on this site again"

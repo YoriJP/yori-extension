@@ -1,4 +1,5 @@
 import { storage } from '@wxt-dev/storage';
+import { isFromExtensionPage } from './storage';
 
 /**
  * The quick action rail's visibility and position. Kept apart from Settings because content scripts
@@ -34,6 +35,7 @@ const RAIL_KEY = 'local:rail';
 
 export const GET_RAIL_VIEW_MESSAGE = 'get-rail-view';
 export const UPDATE_RAIL_MESSAGE = 'update-rail';
+export const UPDATE_RAIL_SETTINGS_MESSAGE = 'update-rail-settings';
 export const RAIL_CHANGED_MESSAGE = 'rail-changed';
 
 export type RailUpdate =
@@ -41,6 +43,11 @@ export type RailUpdate =
   | { action: 'show-here' }
   | { action: 'hide-everywhere' }
   | { action: 'move'; top: number };
+
+/** Changes only Yori's own pages may make, since they name the site instead of being on it. */
+export type RailSettingsUpdate =
+  | { action: 'set-enabled'; enabled: boolean }
+  | { action: 'show-on'; host: string };
 
 const MIN_TOP = 0.05;
 const MAX_TOP = 0.95;
@@ -56,12 +63,11 @@ export async function getRailPrefs(): Promise<RailPrefs> {
   return { ...defaultRailPrefs, ...(stored ?? {}) };
 }
 
-// Updates are read-modify-write, so queue them to keep concurrent tabs from dropping each other's changes.
+// Updates are read-modify-write, so they all run in the background, one at a time, to keep tabs and
+// the settings page from dropping each other's changes.
 let pendingUpdate: Promise<unknown> = Promise.resolve();
 
-export function updateRailPrefs(
-  change: (prefs: RailPrefs) => Partial<RailPrefs>,
-): Promise<RailPrefs> {
+function updateRailPrefs(change: (prefs: RailPrefs) => Partial<RailPrefs>): Promise<RailPrefs> {
   const next = pendingUpdate.then(async () => {
     const current = await getRailPrefs();
     const updated = { ...current, ...change(current) };
@@ -101,11 +107,35 @@ export function applyRailUpdate(
   }
 }
 
+function applyRailSettingsUpdate(prefs: RailPrefs, update: RailSettingsUpdate): Partial<RailPrefs> {
+  switch (update.action) {
+    case 'set-enabled':
+      return { enabled: update.enabled };
+    case 'show-on':
+      return { hiddenHosts: prefs.hiddenHosts.filter((hidden) => hidden !== update.host) };
+  }
+}
+
+export function changeRailSettings(update: RailSettingsUpdate): Promise<void> {
+  return browser.runtime.sendMessage({ type: UPDATE_RAIL_SETTINGS_MESSAGE, update });
+}
+
 function isRailUpdate(value: unknown): value is RailUpdate {
   if (typeof value !== 'object' || value === null) return false;
   const { action, top } = value as { action?: unknown; top?: unknown };
   if (action === 'move') return typeof top === 'number';
   return action === 'hide-here' || action === 'show-here' || action === 'hide-everywhere';
+}
+
+function isRailSettingsUpdate(value: unknown): value is RailSettingsUpdate {
+  if (typeof value !== 'object' || value === null) return false;
+  const { action, enabled, host } = value as {
+    action?: unknown;
+    enabled?: unknown;
+    host?: unknown;
+  };
+  if (action === 'set-enabled') return typeof enabled === 'boolean';
+  return action === 'show-on' && typeof host === 'string';
 }
 
 /** The host a message came from. Taken from the sender, so a page can only change the rail on itself. */
@@ -119,12 +149,19 @@ function senderHost(sender: { url?: string }): string | null {
   }
 }
 
-/** Answers rail messages from content scripts in the background. */
+/** Answers rail messages from pages and from Yori's settings in the background. */
 export function handleRailMessage(
   message: { type?: unknown; update?: unknown },
-  sender: { url?: string },
+  sender: { id?: string; url?: string },
   getShortcuts: () => Promise<RailShortcuts>,
 ): Promise<unknown> | undefined {
+  if (message.type === UPDATE_RAIL_SETTINGS_MESSAGE) {
+    if (!isFromExtensionPage(sender)) return Promise.reject(new Error('Not allowed'));
+    const { update } = message;
+    if (!isRailSettingsUpdate(update)) return Promise.reject(new Error('Invalid rail update'));
+    return updateRailPrefs((prefs) => applyRailSettingsUpdate(prefs, update)).then(() => undefined);
+  }
+
   if (message.type !== GET_RAIL_VIEW_MESSAGE && message.type !== UPDATE_RAIL_MESSAGE) return;
 
   const host = senderHost(sender);

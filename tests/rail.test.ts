@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { fakeBrowser } from '@webext-core/fake-browser';
 
-import { themeOfBackground } from '../lib/color';
+import { themeOfRgba } from '../lib/color';
 import {
   GET_RAIL_VIEW_MESSAGE,
   type RailView,
   UPDATE_RAIL_MESSAGE,
+  UPDATE_RAIL_SETTINGS_MESSAGE,
   getRailPrefs,
   handleRailMessage,
 } from '../lib/rail';
@@ -87,16 +88,51 @@ describe('quick action rail', () => {
   });
 });
 
+describe('rail settings', () => {
+  const settingsPage = () => ({
+    id: fakeBrowser.runtime.id,
+    url: fakeBrowser.runtime.getURL('/options.html'),
+  });
+  const changeSettings = (sender: { id?: string; url?: string }, update: unknown) =>
+    handleRailMessage({ type: UPDATE_RAIL_SETTINGS_MESSAGE, update }, sender, shortcuts);
+
+  it('lets Yori settings turn the rail off and show it on a site again', async () => {
+    await update('https://example.com/', { action: 'hide-here' });
+
+    await changeSettings(settingsPage(), { action: 'show-on', host: 'example.com' });
+    expect((await getView('https://example.com/')).visible).toBe(true);
+
+    await changeSettings(settingsPage(), { action: 'set-enabled', enabled: false });
+    expect((await getView('https://example.com/')).visible).toBe(false);
+  });
+
+  it('keeps a drag and a settings change made at the same time', async () => {
+    await Promise.all([
+      update('https://example.com/', { action: 'move', top: 0.2 }),
+      changeSettings(settingsPage(), { action: 'set-enabled', enabled: false }),
+    ]);
+
+    expect(await getRailPrefs()).toMatchObject({ enabled: false, top: 0.2 });
+  });
+
+  it('refuses settings changes from web pages', async () => {
+    const webPage = { id: fakeBrowser.runtime.id, url: 'https://example.com/' };
+    await expect(changeSettings(webPage, { action: 'show-on', host: 'other.com' })).rejects.toThrow(
+      'Not allowed',
+    );
+    await expect(changeSettings(settingsPage(), { action: 'set-enabled' })).rejects.toThrow();
+  });
+});
+
 describe('page theme', () => {
   it('reads light and dark backgrounds', () => {
-    expect(themeOfBackground('rgb(255, 255, 255)')).toBe('light');
-    expect(themeOfBackground('rgb(15, 15, 15)')).toBe('dark');
-    expect(themeOfBackground('rgb(33 33 33 / 0.9)')).toBe('dark');
+    expect(themeOfRgba([255, 255, 255, 1])).toBe('light');
+    expect(themeOfRgba([15, 15, 15, 1])).toBe('dark');
+    expect(themeOfRgba([33, 33, 33, 0.9])).toBe('dark');
   });
 
   it('looks through transparent backgrounds', () => {
-    expect(themeOfBackground('rgba(0, 0, 0, 0)')).toBe(null);
-    expect(themeOfBackground('rgba(0, 0, 0, 0.1)')).toBe(null);
-    expect(themeOfBackground('transparent')).toBe(null);
+    expect(themeOfRgba([0, 0, 0, 0])).toBe(null);
+    expect(themeOfRgba([0, 0, 0, 0.1])).toBe(null);
   });
 });

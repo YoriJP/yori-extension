@@ -160,6 +160,10 @@ export default defineContentScript({
     youtubeController.setup();
 
     railController?.refresh();
+    // Shortcuts are changed on the browser's own page, which sends no message; pick up new keys on return.
+    ctx.addEventListener(document, 'visibilitychange', () => {
+      if (document.visibilityState === 'visible') railController?.refresh();
+    });
 
     // After an extension reload or update, this script is orphaned and runtime calls throw.
     ctx.onInvalidated(() => {

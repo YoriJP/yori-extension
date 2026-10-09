@@ -1,4 +1,4 @@
-import { type ColorTheme, themeOfBackground } from '@/lib/color';
+import { type ColorTheme, readRgba, themeOfRgba } from '@/lib/color';
 import { type RailShortcuts, clampRailTop } from '@/lib/rail';
 import { cn } from '@/lib/utils';
 import { EyeOff, Languages, Settings } from 'lucide-react';
@@ -421,7 +421,7 @@ function samplePageTheme(y: number, overlayHost: Element | null): ColorTheme {
   const pageElement = document.elementsFromPoint(x, y).find((element) => element !== overlayHost);
 
   for (let element = pageElement ?? null; element; element = element.parentElement) {
-    const theme = themeOfBackground(getComputedStyle(element).backgroundColor);
+    const theme = themeOfRgba(readRgba(getComputedStyle(element).backgroundColor));
     if (theme) return theme;
   }
 
