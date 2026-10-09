@@ -5,8 +5,8 @@ can do or will notice, not how the code changed.
 
 ## Unreleased
 
-- The floating Yori button is now a small tab on the right edge of the page. Click it to summarize,
-  or hover it to translate, open settings, or hide it. Drag it up or down to move it.
+- The floating Yori button is now a small tab on the right edge of the page. Hover or click it to
+  summarize, translate, open settings, or hide it. Drag it up or down to move it.
 - Hide the tab on one site or everywhere. Bring it back in Yori settings.
 - The tab matches the page: light on light sites, dark on dark ones.
 - Shortcuts now use Option+Shift on Mac and Alt+Shift on Windows and Linux, so they no longer take

@@ -1,13 +1,14 @@
 import { type ColorTheme, readRgba, themeOfRgba } from '@/lib/color';
 import { type RailShortcuts, clampRailTop } from '@/lib/rail';
 import { cn } from '@/lib/utils';
-import { EyeOff, Languages, Settings } from 'lucide-react';
+import { EyeOff, FileText, Languages, Settings } from 'lucide-react';
 import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
 } from 'react';
@@ -71,6 +72,7 @@ export function QuickActionRail({
   const suppressClickRef = useRef(false);
   const ratioRef = useRef(ratio);
   ratioRef.current = ratio;
+  const toolbarId = useId();
 
   const tabY = clamp(
     ratio * viewportHeight - TAB_HEIGHT / 2,
@@ -169,8 +171,6 @@ export function QuickActionRail({
 
   if (isFullscreen) return null;
 
-  const summarizeLabel = 'Summarize page';
-
   return (
     <div
       data-rail-theme={theme}
@@ -192,11 +192,12 @@ export function QuickActionRail({
       }}
       onKeyDown={handleKeyDown}
     >
-      <div className="group/tab relative flex justify-end">
+      <div className="flex justify-end">
         <button
           type="button"
-          aria-label={summarizeLabel}
-          aria-keyshortcuts={shortcuts.summarize}
+          aria-label="Yori quick actions"
+          aria-expanded={isOpen}
+          aria-controls={toolbarId}
           onPointerDown={handleTabPointerDown}
           onPointerMove={handleTabPointerMove}
           onPointerUp={handleTabPointerUp}
@@ -206,7 +207,8 @@ export function QuickActionRail({
               suppressClickRef.current = false;
               return;
             }
-            runAction(onSummarize);
+            window.clearTimeout(hoverTimerRef.current);
+            setIsOpen(true);
           }}
           className={cn(
             surfaceClass,
@@ -219,12 +221,10 @@ export function QuickActionRail({
         >
           <img src={iconUrl} alt="" draggable={false} className="h-[18px] w-[18px] shrink-0" />
         </button>
-        {!isDragging && (
-          <Tooltip label={summarizeLabel} shortcut={shortcuts.summarize} group="tab" />
-        )}
       </div>
 
       <div
+        id={toolbarId}
         role="toolbar"
         aria-label="Yori quick actions"
         aria-orientation="vertical"
@@ -237,6 +237,12 @@ export function QuickActionRail({
           isOpen ? 'translate-x-0 opacity-100' : 'pointer-events-none translate-x-2 opacity-0',
         )}
       >
+        <RailButton
+          icon={<FileText className="h-3.5 w-3.5" />}
+          label="Summarize page"
+          shortcut={shortcuts.summarize}
+          onClick={() => runAction(onSummarize)}
+        />
         <RailButton
           icon={<Languages className="h-3.5 w-3.5" />}
           label="Translate"
@@ -297,7 +303,7 @@ function RailButton({ icon, label, shortcut, expanded, hideTooltip, onClick }: R
       >
         {icon}
       </button>
-      {!hideTooltip && <Tooltip label={label} shortcut={shortcut} group="tile" />}
+      {!hideTooltip && <Tooltip label={label} shortcut={shortcut} />}
     </div>
   );
 }
@@ -305,19 +311,16 @@ function RailButton({ icon, label, shortcut, expanded, hideTooltip, onClick }: R
 interface TooltipProps {
   label: string;
   shortcut?: string;
-  group: 'tab' | 'tile';
 }
 
-function Tooltip({ label, shortcut, group }: TooltipProps) {
+function Tooltip({ label, shortcut }: TooltipProps) {
   return (
     <div
       role="tooltip"
       className={cn(
         'pointer-events-none absolute right-full top-1/2 mr-2 flex -translate-y-1/2 translate-x-1 items-center gap-2 whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-[11px] font-medium leading-4 text-background opacity-0 shadow-md',
         'transition-[opacity,translate] duration-150 motion-reduce:transition-none',
-        group === 'tab'
-          ? 'group-hover/tab:translate-x-0 group-hover/tab:opacity-100 group-has-[:focus-visible]/tab:translate-x-0 group-has-[:focus-visible]/tab:opacity-100'
-          : 'group-hover/tile:translate-x-0 group-hover/tile:opacity-100 group-has-[:focus-visible]/tile:translate-x-0 group-has-[:focus-visible]/tile:opacity-100',
+        'group-hover/tile:translate-x-0 group-hover/tile:opacity-100 group-has-[:focus-visible]/tile:translate-x-0 group-has-[:focus-visible]/tile:opacity-100',
       )}
     >
       {label}
