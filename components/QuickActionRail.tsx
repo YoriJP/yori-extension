@@ -26,7 +26,8 @@ interface QuickActionRailProps {
   onMove: (top: number) => void;
 }
 
-const iconUrl = browser.runtime.getURL('/icon/32.png');
+// Drawn at 18px, so it needs 54px or more to stay sharp on 3x screens.
+const iconUrl = browser.runtime.getURL('/icon/96.png');
 
 const TAB_HEIGHT = 32;
 const TAB_WIDTH = 26;
