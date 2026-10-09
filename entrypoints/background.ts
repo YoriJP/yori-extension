@@ -147,12 +147,23 @@ export default defineBackground(() => {
     'summarize-page',
     'toggle-rail',
   ]);
-  browser.commands.onCommand.addListener(async (command) => {
+  // Where Yori can't run, like the new tab page or browser settings, these open the popup instead
+  // of doing nothing.
+  const popupCommands = new Set(['translate-selection', 'polish-selection']);
+  const toolbarAction = browser.action ?? browser.browserAction;
+  browser.commands.onCommand.addListener(async (command, commandTab) => {
     if (!pageCommands.has(command)) return;
-    const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-    if (tab?.id) {
-      browser.tabs.sendMessage(tab.id, { type: command }).catch(() => {});
+    const openPopup = () => {
+      if (popupCommands.has(command)) toolbarAction.openPopup().catch(() => {});
+    };
+    // Firefox only opens the popup during the key press itself, so decide before awaiting anything.
+    if (commandTab?.url && !/^(https?|file):/.test(commandTab.url)) {
+      openPopup();
+      return;
     }
+    const tab = commandTab ?? (await browser.tabs.query({ active: true, currentWindow: true }))[0];
+    if (!tab?.id) return;
+    browser.tabs.sendMessage(tab.id, { type: command }).catch(openPopup);
   });
 
   watchRailPrefs(async () => {

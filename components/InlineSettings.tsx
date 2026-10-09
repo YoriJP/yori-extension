@@ -596,21 +596,16 @@ function QuickAccessSettings() {
           </div>
         )}
 
-        <div className="flex flex-col gap-2 pt-3 border-t border-border/50">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] text-muted-foreground">Keyboard shortcuts</span>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={openShortcutSettings}
-              className="-mr-2 gap-1"
-            >
-              Change
-              <ExternalLink className="w-3 h-3" />
-            </Button>
-          </div>
+        <div className="flex flex-col gap-0.5 pt-3 border-t border-border/50">
+          <span className="text-[11px] text-muted-foreground pb-1">Keyboard shortcuts</span>
           {shortcuts.map((shortcut) => (
-            <div key={shortcut.name} className="flex items-center justify-between gap-3">
+            <button
+              key={shortcut.name}
+              type="button"
+              onClick={openShortcutSettings}
+              title="Change in your browser's shortcut settings"
+              className="-mx-2 flex items-center justify-between gap-3 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-surface-highlight focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
               <span className="text-sm text-foreground/90">{shortcut.description}</span>
               {shortcut.shortcut ? (
                 <kbd className="shrink-0 rounded-md bg-background/50 px-1.5 py-0.5 font-sans text-xs text-foreground/90">
@@ -619,8 +614,11 @@ function QuickAccessSettings() {
               ) : (
                 <span className="shrink-0 text-xs text-muted-foreground">Not set</span>
               )}
-            </div>
+            </button>
           ))}
+          <p className="pt-1 text-[11px] text-muted-foreground">
+            Click a shortcut to change it on your browser's shortcuts page.
+          </p>
         </div>
       </div>
     </section>

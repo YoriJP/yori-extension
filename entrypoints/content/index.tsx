@@ -87,7 +87,11 @@ function handleMessage(
       selection?.toString().trim() || getTextFieldSelection() || message.text?.trim() || '';
 
     if (!selectedText) {
-      // With nothing selected, the shortcut opens Yori to type into.
+      // With nothing selected, the shortcut opens Yori to type into, or closes it if it's open.
+      if (cardController.isCardOpen()) {
+        cardController.hideCard();
+        return;
+      }
       cardController.showCard(
         '',
         window.innerWidth / 2 - TRANSLATE_CARD_WIDTH / 2,
@@ -118,7 +122,12 @@ function handleMessage(
   }
 
   if (message.type === 'summarize-page') {
-    cardController.showSummarizeCard();
+    // Pressing it again closes the summary rather than paying for a new one.
+    if (cardController.isSummarizeCardOpen()) {
+      cardController.hideSummarizeCard();
+    } else {
+      cardController.showSummarizeCard();
+    }
   }
 
   if (message.type === 'toggle-rail') {

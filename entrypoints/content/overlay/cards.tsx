@@ -23,7 +23,8 @@ export interface CardController {
   hideCard: () => void;
   showSummarizeCard: () => void;
   hideSummarizeCard: () => void;
-  isAnyCardOpen: () => boolean;
+  isCardOpen: () => boolean;
+  isSummarizeCardOpen: () => boolean;
 }
 
 export function createCardController({
@@ -136,19 +137,17 @@ export function createCardController({
     );
   };
 
-  const isAnyCardOpen = () => {
-    const inner = getInnerContainer();
-    return Boolean(
-      inner.querySelector(`#${CARD_WRAPPER_ID}`) ||
-        inner.querySelector(`#${SUMMARIZE_CARD_WRAPPER_ID}`),
-    );
-  };
+  const isCardOpen = () => Boolean(getInnerContainer().querySelector(`#${CARD_WRAPPER_ID}`));
+
+  const isSummarizeCardOpen = () =>
+    Boolean(getInnerContainer().querySelector(`#${SUMMARIZE_CARD_WRAPPER_ID}`));
 
   return {
     showCard,
     hideCard,
     showSummarizeCard,
     hideSummarizeCard,
-    isAnyCardOpen,
+    isCardOpen,
+    isSummarizeCardOpen,
   };
 }
