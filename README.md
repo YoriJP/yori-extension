@@ -32,7 +32,8 @@ AI translation and summaries in your browser, with your own API key.
 | --- | --- |
 | Translate a selection | Click the Yori icon next to it, or press Cmd+Shift+Y (Ctrl+Shift+Y on Windows and Linux) |
 | Translate from the menu | Right-click the selection, then **Translate with Yori** |
-| Summarize a page | Click the floating Yori button, or right-click, then **Summarize this page with Yori** |
+| Summarize a page | Click the Yori tab on the right edge of the page, press Cmd+Shift+U (Ctrl+Shift+U), or right-click, then **Summarize this page with Yori** |
+| Move or hide the edge tab | Drag it up or down. Hover it and click the eye icon to hide it on a site or everywhere |
 | Summarize a YouTube video | Click the Yori button on the video page |
 | Translate or polish your own text | Click Yori in the browser toolbar |
 

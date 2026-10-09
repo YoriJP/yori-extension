@@ -1,4 +1,10 @@
 import { handleAiPort } from '@/lib/ai/server';
+import {
+  RAIL_CHANGED_MESSAGE,
+  type RailShortcuts,
+  handleRailMessage,
+  watchRailPrefs,
+} from '@/lib/rail';
 import { readApiKeys, writeApiKeys } from '@/lib/secrets';
 import {
   GET_SETTINGS_MESSAGE,
@@ -134,19 +140,29 @@ export default defineBackground(() => {
     }
   });
 
-  browser.commands.onCommand.addListener((command) => {
-    if (command === 'translate-selection') {
-      browser.tabs.query({ active: true, currentWindow: true }).then((tabs) => {
-        if (tabs[0]?.id) {
-          browser.tabs.sendMessage(tabs[0].id, { type: 'translate-selection' });
-        }
-      });
+  // Each command name is also the message the content script handles.
+  const pageCommands = new Set(['translate-selection', 'summarize-page', 'toggle-rail']);
+  browser.commands.onCommand.addListener(async (command) => {
+    if (!pageCommands.has(command)) return;
+    const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+    if (tab?.id) {
+      browser.tabs.sendMessage(tab.id, { type: command }).catch(() => {});
+    }
+  });
+
+  watchRailPrefs(async () => {
+    const tabs = await browser.tabs.query({});
+    for (const tab of tabs) {
+      if (tab.id) browser.tabs.sendMessage(tab.id, { type: RAIL_CHANGED_MESSAGE }).catch(() => {});
     }
   });
 
   browser.runtime.onMessage.addListener((message, sender) => {
     const apiKeyResponse = handleApiKeyMessage(message, sender);
     if (apiKeyResponse) return apiKeyResponse;
+
+    const railResponse = handleRailMessage(message, sender, getRailShortcuts);
+    if (railResponse) return railResponse;
 
     if (message.type === 'open-options-page') {
       browser.runtime.openOptionsPage();
@@ -167,6 +183,16 @@ export default defineBackground(() => {
     }
   });
 });
+
+async function getRailShortcuts(): Promise<RailShortcuts> {
+  const commands = await browser.commands.getAll();
+  const shortcutFor = (name: string) =>
+    commands.find((command) => command.name === name)?.shortcut || undefined;
+  return {
+    summarize: shortcutFor('summarize-page'),
+    translate: shortcutFor('translate-selection'),
+  };
+}
 
 // Bumped by every stop so a speak still resolving its voice doesn't start after the user stopped it.
 let speakGeneration = 0;

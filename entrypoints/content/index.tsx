@@ -5,23 +5,35 @@ import { getSettings } from '@/lib/storage';
 import type { ExtensionMessage, ExtractPageContentResponse } from '@/lib/types';
 import { createCardController } from './overlay/cards';
 import { isEventInsideContainer } from './overlay/container';
-import { createFabController } from './overlay/fab';
+import { createRailController } from './overlay/rail';
 import { hideThumb, setThumbClickHandler, showThumb } from './overlay/thumb';
 import { createYouTubeController } from './overlay/youtube';
 
-let fabController: ReturnType<typeof createFabController> | null = null;
+const TRANSLATE_CARD_WIDTH = 480;
+const RAIL_CARD_GAP = 56;
+
+let railController: ReturnType<typeof createRailController> | null = null;
+
+const openOptionsPage = () => {
+  browser.runtime.sendMessage({ type: 'open-options-page' });
+};
 
 const cardController = createCardController({
-  onOpenOptions: () => {
-    browser.runtime.sendMessage({ type: 'open-options-page' });
-  },
-  onShowFab: () => fabController?.show(),
-  onHideFab: () => fabController?.hide(),
+  onOpenOptions: openOptionsPage,
+  onShowRail: () => railController?.show(),
+  onHideRail: () => railController?.hide(),
 });
 
-fabController = createFabController({
+railController = createRailController({
   onSummarize: () => cardController.showSummarizeCard(),
-  hasOpenCard: cardController.isAnyCardOpen,
+  onTranslate: (railY) => {
+    cardController.showCard(
+      '',
+      window.innerWidth - TRANSLATE_CARD_WIDTH - RAIL_CARD_GAP,
+      railY - 120,
+    );
+  },
+  onOpenSettings: openOptionsPage,
 });
 
 const youtubeController = createYouTubeController({
@@ -54,6 +66,14 @@ function handleMouseDown(event: MouseEvent) {
   }
 }
 
+function getTextFieldSelection(): string {
+  const field = document.activeElement;
+  if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return '';
+  const { selectionStart, selectionEnd, value } = field;
+  if (selectionStart === null || selectionEnd === null) return '';
+  return value.slice(selectionStart, selectionEnd).trim();
+}
+
 function handleMessage(
   message: ExtensionMessage,
   _sender: unknown,
@@ -62,9 +82,17 @@ function handleMessage(
   if (message.type === 'translate-selection') {
     const selection = window.getSelection();
     // Selections inside inputs and iframes don't appear in getSelection(), but the context menu captured them.
-    const selectedText = selection?.toString().trim() || message.text?.trim() || '';
+    const selectedText =
+      selection?.toString().trim() || getTextFieldSelection() || message.text?.trim() || '';
 
-    if (selectedText) {
+    if (!selectedText) {
+      // With nothing selected, the shortcut opens Yori to type into.
+      cardController.showCard(
+        '',
+        window.innerWidth / 2 - TRANSLATE_CARD_WIDTH / 2,
+        window.innerHeight / 4,
+      );
+    } else {
       let x = 100;
       let y = 100;
 
@@ -89,6 +117,14 @@ function handleMessage(
 
   if (message.type === 'summarize-page') {
     cardController.showSummarizeCard();
+  }
+
+  if (message.type === 'toggle-rail') {
+    railController?.toggleHere();
+  }
+
+  if (message.type === 'rail-changed') {
+    railController?.refresh();
   }
 
   // Handle page content extraction request from popup
@@ -123,9 +159,7 @@ export default defineContentScript({
 
     youtubeController.setup();
 
-    ctx.setTimeout(() => {
-      fabController?.inject();
-    }, 1500);
+    railController?.refresh();
 
     // After an extension reload or update, this script is orphaned and runtime calls throw.
     ctx.onInvalidated(() => {
@@ -134,7 +168,7 @@ export default defineContentScript({
       cardController.hideCard();
       cardController.hideSummarizeCard();
       hideThumb();
-      fabController?.remove();
+      railController?.remove();
     });
   },
 });

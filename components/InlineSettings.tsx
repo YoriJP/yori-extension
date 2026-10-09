@@ -8,6 +8,13 @@ import {
   isModelTextInput,
 } from '@/lib/ai';
 import { commonLanguages, getLanguageOptions } from '@/lib/lang';
+import {
+  type RailPrefs,
+  defaultRailPrefs,
+  getRailPrefs,
+  updateRailPrefs,
+  watchRailPrefs,
+} from '@/lib/rail';
 import type {
   LangCode,
   ProviderId,
@@ -26,7 +33,9 @@ import {
   EyeOff,
   Globe,
   Key,
+  Keyboard,
   Loader2,
+  X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, Input, Select } from './ui';
@@ -35,6 +44,8 @@ interface InlineSettingsProps {
   onBack?: () => void;
   showBackButton?: boolean;
   onStart?: () => void;
+  /** Rail and shortcut settings use extension-page APIs, so only pages outside the overlay show them. */
+  showQuickAccess?: boolean;
 }
 
 const responseStyleOptions = [
@@ -49,7 +60,12 @@ const formalityOptions = [
   { value: 'formal', label: 'Formal' },
 ];
 
-export function InlineSettings({ onBack, showBackButton = true, onStart }: InlineSettingsProps) {
+export function InlineSettings({
+  onBack,
+  showBackButton = true,
+  onStart,
+  showQuickAccess = false,
+}: InlineSettingsProps) {
   const { settings, updateSetting, updateMultiple } = useSettings();
   const [showKey, setShowKey] = useState(false);
   const [apiKey, setApiKey] = useState('');
@@ -414,30 +430,19 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
                     key: 'ttsEnabled' as const,
                   },
                 ].map((item) => (
-                  <label
+                  <ToggleRow
                     key={item.key}
-                    className="group flex items-center justify-between gap-3 py-3 cursor-pointer"
-                  >
-                    <div>
-                      <div className="text-sm font-medium text-foreground/90 group-hover:text-foreground transition-colors">
-                        {item.label}
-                      </div>
-                      <div className="text-[11px] text-muted-foreground">{item.desc}</div>
-                    </div>
-                    <div className="relative flex items-center">
-                      <input
-                        type="checkbox"
-                        checked={settings[item.key]}
-                        onChange={(e) => updateSetting(item.key, e.target.checked)}
-                        className="peer sr-only"
-                      />
-                      <div className="w-9 h-5 bg-surface-highlight rounded-full peer peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-foreground after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary peer-checked:after:bg-primary-foreground" />
-                    </div>
-                  </label>
+                    label={item.label}
+                    desc={item.desc}
+                    checked={settings[item.key]}
+                    onChange={(checked) => updateSetting(item.key, checked)}
+                  />
                 ))}
               </div>
             </div>
           </section>
+
+          {showQuickAccess && <QuickAccessSettings />}
 
           {onStart && (
             <div className="px-1">
@@ -455,5 +460,176 @@ export function InlineSettings({ onBack, showBackButton = true, onStart }: Inlin
         </div>
       </div>
     </div>
+  );
+}
+
+interface ToggleRowProps {
+  label: string;
+  desc: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}
+
+function ToggleRow({ label, desc, checked, onChange }: ToggleRowProps) {
+  return (
+    <label className="group flex items-center justify-between gap-3 py-3 cursor-pointer">
+      <div>
+        <div className="text-sm font-medium text-foreground/90 group-hover:text-foreground transition-colors">
+          {label}
+        </div>
+        <div className="text-[11px] text-muted-foreground">{desc}</div>
+      </div>
+      <div className="relative flex items-center">
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={(e) => onChange(e.target.checked)}
+          className="peer sr-only"
+        />
+        <div className="w-9 h-5 bg-surface-highlight rounded-full peer peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-foreground after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary peer-checked:after:bg-primary-foreground" />
+      </div>
+    </label>
+  );
+}
+
+interface Shortcut {
+  name: string;
+  description: string;
+  shortcut?: string;
+}
+
+function useRailPrefs() {
+  const [prefs, setPrefs] = useState<RailPrefs>(defaultRailPrefs);
+
+  useEffect(() => {
+    getRailPrefs().then(setPrefs);
+    return watchRailPrefs(setPrefs);
+  }, []);
+
+  const update = (change: (current: RailPrefs) => Partial<RailPrefs>) =>
+    updateRailPrefs(change).then(setPrefs);
+
+  return { prefs, update };
+}
+
+const SHORTCUT_ORDER = ['translate-selection', 'summarize-page', 'toggle-rail'];
+
+function shortcutOrder(name = ''): number {
+  const index = SHORTCUT_ORDER.indexOf(name);
+  return index === -1 ? SHORTCUT_ORDER.length : index;
+}
+
+function useShortcuts(): Shortcut[] {
+  const [shortcuts, setShortcuts] = useState<Shortcut[]>([]);
+
+  useEffect(() => {
+    const load = () => {
+      browser.commands.getAll().then((commands) => {
+        setShortcuts(
+          commands
+            // Names starting with "_" are the browser's own, like opening the popup.
+            .filter((command) => command.name && !command.name.startsWith('_'))
+            .sort((a, b) => shortcutOrder(a.name) - shortcutOrder(b.name))
+            .map((command) => ({
+              name: command.name ?? '',
+              description: command.description ?? command.name ?? '',
+              shortcut: command.shortcut || undefined,
+            })),
+        );
+      });
+    };
+
+    load();
+    // Shortcuts are changed on the browser's own page, so pick up changes when the user comes back.
+    window.addEventListener('focus', load);
+    return () => window.removeEventListener('focus', load);
+  }, []);
+
+  return shortcuts;
+}
+
+function openShortcutSettings() {
+  const commands = browser.commands as typeof browser.commands & {
+    openShortcutSettings?: () => Promise<void>;
+  };
+  if (commands.openShortcutSettings) {
+    commands.openShortcutSettings();
+  } else {
+    browser.tabs.create({ url: 'chrome://extensions/shortcuts' });
+  }
+}
+
+function QuickAccessSettings() {
+  const { prefs, update } = useRailPrefs();
+  const shortcuts = useShortcuts();
+
+  return (
+    <section className="space-y-3">
+      <div className="flex items-center gap-2 text-[10px] font-medium text-muted-foreground uppercase tracking-wider px-1">
+        <Keyboard className="w-3 h-3" />
+        <span>Quick Access</span>
+      </div>
+
+      <div className="bg-surface rounded-xl px-4 pb-4 pt-1 flex flex-col">
+        <ToggleRow
+          label="Quick Action Rail"
+          desc="Show Yori on the right edge of web pages"
+          checked={prefs.enabled}
+          onChange={(enabled) => update(() => ({ enabled }))}
+        />
+
+        {prefs.enabled && prefs.hiddenHosts.length > 0 && (
+          <div className="flex flex-col gap-2 pb-3">
+            <div className="text-[11px] text-muted-foreground">Hidden on these sites</div>
+            <div className="flex flex-wrap gap-1.5">
+              {prefs.hiddenHosts.map((host) => (
+                <button
+                  key={host}
+                  type="button"
+                  onClick={() =>
+                    update((current) => ({
+                      hiddenHosts: current.hiddenHosts.filter((hidden) => hidden !== host),
+                    }))
+                  }
+                  className="group/chip inline-flex items-center gap-1 rounded-md bg-background/50 py-1 pl-2 pr-1.5 text-xs text-foreground/90 transition-colors hover:bg-surface-highlight focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  aria-label={`Show the rail on ${host}`}
+                  title="Show the rail on this site again"
+                >
+                  {host}
+                  <X className="w-3 h-3 text-muted-foreground group-hover/chip:text-foreground" />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="flex flex-col gap-2 pt-3 border-t border-border/50">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] text-muted-foreground">Keyboard shortcuts</span>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={openShortcutSettings}
+              className="-mr-2 gap-1"
+            >
+              Change
+              <ExternalLink className="w-3 h-3" />
+            </Button>
+          </div>
+          {shortcuts.map((shortcut) => (
+            <div key={shortcut.name} className="flex items-center justify-between gap-3">
+              <span className="text-sm text-foreground/90">{shortcut.description}</span>
+              {shortcut.shortcut ? (
+                <kbd className="shrink-0 rounded-md bg-background/50 px-1.5 py-0.5 font-sans text-xs text-foreground/90">
+                  {shortcut.shortcut}
+                </kbd>
+              ) : (
+                <span className="shrink-0 text-xs text-muted-foreground">Not set</span>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }

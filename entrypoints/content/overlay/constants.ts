@@ -4,7 +4,7 @@ export const CARD_WRAPPER_ID = 'yori-card-wrapper';
 export const SUMMARIZE_CARD_WRAPPER_ID = 'yori-summarize-card-wrapper';
 export const THUMB_ID = 'yori-translator-thumb';
 export const YT_BUTTON_ID = 'yori-yt-summarize-button';
-export const FAB_WRAPPER_ID = 'yori-fab-wrapper';
+export const RAIL_WRAPPER_ID = 'yori-rail-wrapper';
 
 export const THUMB_SIZE = 24;
 export const CARD_OFFSET = 8;

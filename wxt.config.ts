@@ -84,6 +84,17 @@ export default defineConfig({
             : { default: 'Ctrl+Shift+Y', mac: 'Command+Shift+Y' },
         description: 'Translate selected text',
       },
+      'summarize-page': {
+        suggested_key:
+          browser === 'firefox'
+            ? { default: 'Alt+Shift+U' }
+            : { default: 'Ctrl+Shift+U', mac: 'Command+Shift+U' },
+        description: 'Summarize this page',
+      },
+      // No suggested key: browsers allow only four, and this one is rarely needed.
+      'toggle-rail': {
+        description: 'Show or hide the quick action rail on this site',
+      },
     },
     web_accessible_resources: [
       {

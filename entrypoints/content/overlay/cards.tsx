@@ -13,8 +13,8 @@ const SUMMARIZE_CARD_MAX_HEIGHT = 500;
 
 export interface CardControllerOptions {
   onOpenOptions: () => void;
-  onShowFab: () => void;
-  onHideFab: () => void;
+  onShowRail: () => void;
+  onHideRail: () => void;
 }
 
 export interface CardController {
@@ -27,8 +27,8 @@ export interface CardController {
 
 export function createCardController({
   onOpenOptions,
-  onShowFab,
-  onHideFab,
+  onShowRail,
+  onHideRail,
 }: CardControllerOptions): CardController {
   let cardRoot: ReactDOM.Root | null = null;
   let summarizeRoot: ReactDOM.Root | null = null;
@@ -46,7 +46,7 @@ export function createCardController({
     }
 
     if (!inner.querySelector(`#${SUMMARIZE_CARD_WRAPPER_ID}`)) {
-      onShowFab();
+      onShowRail();
     }
   };
 
@@ -100,7 +100,7 @@ export function createCardController({
     }
 
     if (!inner.querySelector(`#${CARD_WRAPPER_ID}`)) {
-      onShowFab();
+      onShowRail();
     }
   };
 
@@ -109,7 +109,7 @@ export function createCardController({
 
     hideSummarizeCard();
     hideCard();
-    onHideFab();
+    onHideRail();
 
     const wrapper = document.createElement('div');
     wrapper.id = SUMMARIZE_CARD_WRAPPER_ID;
