@@ -14,6 +14,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      issues: write
     env:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -32,9 +33,9 @@ jobs:
         id: refresh
         run: bun run refresh:models
 
+      # Only checks that each model ID is listed, which is free. Generating with each model needs a
+      # paid balance, and a lapsed balance blocked every refresh from August to October 2026.
       - name: Validate model catalog
-        env:
-          MODEL_SMOKE_TESTS: '1'
         run: |
           bun run validate:models
           bun test
@@ -46,3 +47,18 @@ jobs:
           body: ${{ steps.refresh.outputs.summary }}
           branch: chore/refresh-model-catalog
           delete-branch: true
+
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title='Model catalog refresh is failing'
+          number=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "Failed again: $RUN_URL"
+          else
+            gh issue create --title "$title" --body "The model catalog refresh failed, so the model list is no longer updating: $RUN_URL"
+          fi
