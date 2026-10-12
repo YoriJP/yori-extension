@@ -32,7 +32,7 @@ if (process.env.OPENAI_API_KEY) {
   console.log('Skipping OpenAI live validation; OPENAI_API_KEY is not configured');
 }
 
-if (process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_TEST_MODEL) {
+if (runSmokeTests && process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_TEST_MODEL) {
   await smokeProviderModel(
     'openrouter',
     process.env.OPENROUTER_API_KEY,
@@ -40,7 +40,7 @@ if (process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_TEST_MODEL) {
   );
 } else {
   console.log(
-    'Skipping OpenRouter smoke validation; configure OPENROUTER_API_KEY and OPENROUTER_TEST_MODEL',
+    'Skipping OpenRouter smoke validation; set MODEL_SMOKE_TESTS=1, OPENROUTER_API_KEY, and OPENROUTER_TEST_MODEL',
   );
 }
 
