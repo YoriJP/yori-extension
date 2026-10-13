@@ -1,4 +1,4 @@
-import type { LangCode } from '../types';
+import type { LangCode, Locale } from '../types';
 
 export const languages: Record<LangCode, { name: string; nativeName: string }> = {
   en: { name: 'English', nativeName: 'English' },
@@ -39,11 +39,19 @@ export const languages: Record<LangCode, { name: string; nativeName: string }> =
   et: { name: 'Estonian', nativeName: 'Eesti' },
 };
 
-export function getLanguageOptions(): Array<{ value: LangCode; label: string }> {
-  return Object.entries(languages).map(([code, { name, nativeName }]) => ({
-    value: code as LangCode,
-    label: name === nativeName ? name : `${name} (${nativeName})`,
-  }));
+/** Names languages in the interface language, followed by the language's own name. */
+export function getLanguageOptions(
+  locale: Locale = 'en',
+): Array<{ value: LangCode; label: string }> {
+  const displayNames =
+    locale === 'en' ? null : new Intl.DisplayNames([locale], { type: 'language' });
+  return Object.entries(languages).map(([code, { name: englishName, nativeName }]) => {
+    const name = displayNames?.of(code) ?? englishName;
+    return {
+      value: code as LangCode,
+      label: name === nativeName ? name : `${name} (${nativeName})`,
+    };
+  });
 }
 
 export function getLanguageName(code: LangCode): string {

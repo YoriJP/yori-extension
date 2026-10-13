@@ -7,6 +7,9 @@ can do or will notice, not how the code changed.
 
 - Yori now has a light theme. Pick System, Light, or Dark under Settings → Preferences →
   Appearance. System is the default, so Yori turns light if your computer uses light mode.
+- Yori's menus, buttons, and messages now come in English, 繁體中文, 简体中文, and 日本語. Yori
+  follows your browser's language by default; change it under Settings → Preferences → Interface
+  Language. Language names in the pickers follow it too.
 
 ## 0.10.0-beta
 

@@ -1,5 +1,6 @@
-import { useSummarize } from '@/hooks';
+import { useI18n, useSummarize } from '@/hooks';
 import type { SummaryLength } from '@/lib/ai';
+import { describeError } from '@/lib/i18n';
 import { AlertCircle, RotateCcw, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { SummaryContent } from './SummaryContent';
@@ -14,6 +15,7 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
   const { result, partialResult, isLoading, phase, error, contentType, doSummarize, abort } =
     useSummarize();
 
+  const t = useI18n();
   const [length, setLength] = useState<SummaryLength>('medium');
   const hasAutoStarted = useRef(false);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -44,7 +46,7 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
               <AlertCircle className="w-6 h-6 text-destructive" />
             </div>
             <div className="text-sm text-destructive text-center leading-relaxed">
-              {error.message}
+              {describeError(error, t)}
             </div>
             <button
               type="button"
@@ -52,7 +54,7 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
               className="flex items-center gap-2 px-3 py-1.5 text-sm bg-surface hover:bg-muted rounded-lg transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              Retry
+              {t('common.retry')}
             </button>
           </div>
         ) : !hasContent && isLoading ? (
@@ -84,7 +86,9 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
             <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-background/35 backdrop-blur-[1.5px]">
               <div className="flex items-center gap-2.5 text-sm font-medium text-accent bg-accent/10 px-4 py-2 rounded-full border border-accent/20 shadow-sm">
                 <Sparkles className="w-4 h-4" />
-                <span>{phase === 'extracting' ? 'Reading content...' : 'Summarizing...'}</span>
+                <span>
+                  {phase === 'extracting' ? t('common.readingContent') : t('common.summarizing')}
+                </span>
               </div>
               <button
                 type="button"
@@ -94,7 +98,7 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
                 }}
                 className="px-4 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground bg-surface hover:bg-muted rounded-full transition-colors border border-border"
               >
-                Cancel
+                {t('common.cancel')}
               </button>
             </div>
           </div>
@@ -119,9 +123,9 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
             <div className="px-4 py-3 shrink-0 flex items-center justify-between gap-2">
               <ToggleGroup
                 options={[
-                  { value: 'short', label: 'Short' },
-                  { value: 'medium', label: 'Medium' },
-                  { value: 'long', label: 'Long' },
+                  { value: 'short', label: t('summarize.short') },
+                  { value: 'medium', label: t('summarize.medium') },
+                  { value: 'long', label: t('summarize.long') },
                 ]}
                 value={length}
                 onValueChange={handleLengthChange}
@@ -134,7 +138,7 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
                     type="button"
                     onClick={() => doSummarize(length)}
                     className="p-2 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-                    title="Regenerate"
+                    title={t('summarize.regenerate')}
                   >
                     <RotateCcw className="w-4 h-4" />
                   </button>

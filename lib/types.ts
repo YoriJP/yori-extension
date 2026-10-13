@@ -82,6 +82,10 @@ export type {
 // Alias for backward compatibility
 export type { TranslateResult as StructuredResult } from './ai/schemas';
 
+export type Locale = 'en' | 'zh-Hant' | 'zh-Hans' | 'ja';
+
+export type InterfaceLocale = 'auto' | Locale;
+
 export interface Settings {
   nativeLanguage?: LangCode;
   learningLanguage?: LangCode;
@@ -93,6 +97,7 @@ export interface Settings {
   ttsRate: number;
   ttsVolume: number;
   theme: 'light' | 'dark' | 'system';
+  interfaceLocale: InterfaceLocale;
   fontSize: number;
   autoTranslate: boolean;
   showIconOnSelection: boolean;
@@ -114,6 +119,7 @@ export const defaultSettings: Settings = {
   ttsRate: 1,
   ttsVolume: 100,
   theme: 'system',
+  interfaceLocale: 'auto',
   fontSize: 14,
   autoTranslate: true,
   showIconOnSelection: true,
@@ -189,7 +195,16 @@ export function detectSystemLanguage(): LangCode {
     return langMap[browserLang];
   }
 
-  const prefix = browserLang.split('-')[0];
+  const [prefix, ...subtags] = browserLang.split('-');
+  // Chinese tags name the script or a region, like zh-Hans-CN or zh-SG, more often than an exact
+  // entry. The script decides when both are present, as in zh-Hant-CN.
+  if (prefix === 'zh') {
+    if (subtags.includes('hans')) return 'zh-Hans';
+    if (subtags.includes('hant')) return 'zh-Hant';
+    if (subtags.some((tag) => ['cn', 'sg', 'my'].includes(tag))) return 'zh-Hans';
+    if (subtags.some((tag) => ['tw', 'hk', 'mo'].includes(tag))) return 'zh-Hant';
+  }
+
   if (langMap[prefix]) {
     return langMap[prefix];
   }

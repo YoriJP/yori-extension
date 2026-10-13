@@ -1,3 +1,4 @@
+import { LocalizedError } from '@/lib/i18n';
 import type { ExtractPageContentResponse } from '@/lib/types';
 import { extractFromDocument } from './page-extractor';
 import type { ExtractedContent } from './types';
@@ -58,7 +59,7 @@ export async function extractFromActiveTab(): Promise<ExtractedContent> {
     url.startsWith('brave://') ||
     url === ''
   ) {
-    throw new Error("Can't summarize this page. Try a regular webpage or YouTube video.");
+    throw new LocalizedError('error.cannotSummarizePage');
   }
 
   try {
@@ -74,7 +75,7 @@ export async function extractFromActiveTab(): Promise<ExtractedContent> {
   } catch (error) {
     // Handle case where content script isn't loaded
     if (error instanceof Error && error.message.includes('Receiving end does not exist')) {
-      throw new Error("Can't summarize this page. Please refresh and try again.");
+      throw new LocalizedError('error.refreshToSummarize');
     }
     throw error;
   }

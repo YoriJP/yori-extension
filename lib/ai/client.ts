@@ -1,3 +1,4 @@
+import { LocalizedError, isMessageKey } from '../i18n';
 import type { AiRequest, AiResponse } from './protocol';
 import { AI_PORT_NAME } from './protocol';
 import type { SummaryResult } from './schemas';
@@ -26,7 +27,7 @@ function runInBackground<TResult, TPartial>(
     try {
       port = browser.runtime.connect({ name: AI_PORT_NAME });
     } catch {
-      reject(new Error('Yori was updated. Please refresh the page and try again.'));
+      reject(new LocalizedError('error.extensionUpdated'));
       return;
     }
 
@@ -60,13 +61,17 @@ function runInBackground<TResult, TPartial>(
         if (message.type === 'result') {
           resolve(message.value as TResult);
         } else {
-          reject(new Error(message.message));
+          reject(
+            isMessageKey(message.messageKey)
+              ? new LocalizedError(message.messageKey)
+              : new Error(message.message),
+          );
         }
       });
     });
 
     port.onDisconnect.addListener(() =>
-      settle(() => reject(new Error('Lost connection to Yori. Please try again.'))),
+      settle(() => reject(new LocalizedError('error.connectionLost'))),
     );
 
     port.postMessage(request);

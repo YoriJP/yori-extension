@@ -1,3 +1,4 @@
+import { useI18n } from '@/hooks';
 import { type ColorTheme, readRgba, themeOfRgba } from '@/lib/color';
 import { type RailShortcuts, clampRailTop } from '@/lib/rail';
 import { cn } from '@/lib/utils';
@@ -54,6 +55,7 @@ export function QuickActionRail({
   onHideEverywhere,
   onMove,
 }: QuickActionRailProps) {
+  const t = useI18n();
   const [ratio, setRatio] = useState(top);
   const [viewportHeight, setViewportHeight] = useState(window.innerHeight);
   const [isOpen, setIsOpen] = useState(false);
@@ -195,7 +197,7 @@ export function QuickActionRail({
       <div className="flex justify-end">
         <button
           type="button"
-          aria-label="Yori quick actions"
+          aria-label={t('rail.label')}
           aria-expanded={isOpen}
           aria-controls={toolbarId}
           onPointerDown={handleTabPointerDown}
@@ -226,7 +228,7 @@ export function QuickActionRail({
       <div
         id={toolbarId}
         role="toolbar"
-        aria-label="Yori quick actions"
+        aria-label={t('rail.label')}
         aria-orientation="vertical"
         inert={!isOpen}
         className={cn(
@@ -239,25 +241,25 @@ export function QuickActionRail({
       >
         <RailButton
           icon={<FileText className="h-3.5 w-3.5" />}
-          label="Summarize page"
+          label={t('rail.summarizePage')}
           shortcut={shortcuts.summarize}
           onClick={() => runAction(onSummarize)}
         />
         <RailButton
           icon={<Languages className="h-3.5 w-3.5" />}
-          label="Translate"
+          label={t('common.translate')}
           shortcut={shortcuts.translate}
           onClick={() => runAction(() => onTranslate(tabY))}
         />
         <RailButton
           icon={<Settings className="h-3.5 w-3.5" />}
-          label="Settings"
+          label={t('common.settings')}
           onClick={() => runAction(onOpenSettings)}
         />
         <div className="relative">
           <RailButton
             icon={<EyeOff className="h-3.5 w-3.5" />}
-            label="Hide rail"
+            label={t('rail.hide')}
             expanded={isHideMenuOpen}
             hideTooltip={isHideMenuOpen}
             onClick={() => setIsHideMenuOpen((open) => !open)}
@@ -337,6 +339,8 @@ interface HideMenuProps {
 }
 
 function HideMenu({ host, opensUp, onHideHere, onHideEverywhere }: HideMenuProps) {
+  const t = useI18n();
+  const [beforeHost, afterHost] = t('rail.hideOn').split('{host}');
   const firstItemRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -349,7 +353,7 @@ function HideMenu({ host, opensUp, onHideHere, onHideEverywhere }: HideMenuProps
   return (
     <div
       role="menu"
-      aria-label="Hide rail"
+      aria-label={t('rail.hide')}
       className={cn(
         'absolute right-full mr-2 w-56 rounded-lg border border-border bg-background p-1 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.3)] animate-in',
         opensUp ? 'bottom-0' : 'top-0',
@@ -362,13 +366,15 @@ function HideMenu({ host, opensUp, onHideHere, onHideEverywhere }: HideMenuProps
         onClick={onHideHere}
         className={itemClass}
       >
-        Hide on <span className="font-medium">{host}</span>
+        {beforeHost}
+        <span className="font-medium">{host}</span>
+        {afterHost}
       </button>
       <button type="button" role="menuitem" onClick={onHideEverywhere} className={itemClass}>
-        Hide everywhere
+        {t('rail.hideEverywhere')}
       </button>
       <p className="mt-1 border-t border-border px-2 pt-1.5 pb-1 text-[11px] leading-4 text-muted-foreground">
-        Turn it back on in Yori settings.
+        {t('rail.turnBackOn')}
       </p>
     </div>
   );

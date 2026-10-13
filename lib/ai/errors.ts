@@ -1,36 +1,41 @@
 import { APICallError, NoObjectGeneratedError, RetryError } from 'ai';
+import { LocalizedError, type MessageKey } from '../i18n';
 
-const MESSAGES = {
-  invalidKey: 'Your API key was rejected. Check it in Yori settings.',
-  noCredits: 'Your provider account is out of credits. Check your plan with the provider.',
-  rateLimited: 'Rate limit or quota reached. Wait a moment, or check your plan with the provider.',
-  modelNotFound: 'This model is not available for your key. Pick another model in Yori settings.',
-  providerDown: 'The AI provider is having problems. Try again in a moment.',
-  offline: 'Could not reach the AI provider. Check your internet connection.',
-  badResponse: 'The model returned an unexpected answer. Try again, or pick another model.',
-};
+/** An error as it crosses to the page: Yori's own messages carry a key so the page can translate them. */
+export interface AiErrorMessage {
+  message: string;
+  messageKey?: MessageKey;
+}
+
+function localized(messageKey: MessageKey): AiErrorMessage {
+  return { message: new LocalizedError(messageKey).message, messageKey };
+}
 
 /** Turns a provider or SDK failure into a short message a user can act on. */
-export function describeAiError(err: unknown): string {
+export function describeAiError(err: unknown): AiErrorMessage {
   const error = RetryError.isInstance(err) ? err.lastError : err;
+
+  if (error instanceof LocalizedError) return localized(error.messageKey);
 
   if (APICallError.isInstance(error)) {
     const { statusCode } = error;
-    if (statusCode === undefined) return MESSAGES.offline;
+    if (statusCode === undefined) return localized('error.offline');
     // 403 also means region, project, or policy limits, so only call the key wrong when it says so.
     if (statusCode === 401 || mentionsInvalidKey(error)) {
-      return MESSAGES.invalidKey;
+      return localized('error.invalidKey');
     }
-    if (statusCode === 402) return MESSAGES.noCredits;
-    if (statusCode === 429) return MESSAGES.rateLimited;
-    if (statusCode === 404) return MESSAGES.modelNotFound;
-    if (statusCode >= 500) return MESSAGES.providerDown;
-    return error.message;
+    if (statusCode === 402) return localized('error.noCredits');
+    if (statusCode === 429) return localized('error.rateLimited');
+    if (statusCode === 404) return localized('error.modelNotFound');
+    if (statusCode >= 500) return localized('error.providerDown');
+    return { message: error.message };
   }
 
-  if (NoObjectGeneratedError.isInstance(error)) return MESSAGES.badResponse;
-  if (error instanceof TypeError && /fetch|network/i.test(error.message)) return MESSAGES.offline;
-  return error instanceof Error ? error.message : String(error);
+  if (NoObjectGeneratedError.isInstance(error)) return localized('error.badResponse');
+  if (error instanceof TypeError && /fetch|network/i.test(error.message)) {
+    return localized('error.offline');
+  }
+  return { message: error instanceof Error ? error.message : String(error) };
 }
 
 // Google answers an invalid key with 400 instead of 401.

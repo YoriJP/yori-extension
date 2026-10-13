@@ -1,4 +1,4 @@
-import { useDraggable } from '@/hooks';
+import { useDraggable, useI18n } from '@/hooks';
 import { Settings, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from './ui';
@@ -27,6 +27,7 @@ export function DraggableCard({
   onOpenSettings,
   children,
 }: DraggableCardProps) {
+  const t = useI18n();
   const { position, wrapperRef, dragHandleRef } = useDraggable({
     initialX,
     initialY,
@@ -56,8 +57,8 @@ export function DraggableCard({
               size="icon"
               onClick={onOpenSettings}
               className="h-7 w-7 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface transition-all"
-              aria-label="Open settings"
-              title="Settings"
+              aria-label={t('card.openSettings')}
+              title={t('common.settings')}
             >
               <Settings className="h-3.5 w-3.5" />
             </Button>
@@ -68,8 +69,8 @@ export function DraggableCard({
               size="icon"
               onClick={onClose}
               className="h-7 w-7 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all"
-              aria-label="Close"
-              title="Close"
+              aria-label={t('common.close')}
+              title={t('common.close')}
             >
               <X className="h-3.5 w-3.5" />
             </Button>

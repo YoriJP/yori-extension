@@ -1,3 +1,4 @@
+import { LocalizedError } from '@/lib/i18n';
 import { getSettings } from '@/lib/storage';
 import { speak as speakText, stopSpeaking } from '@/lib/tts';
 import type { LangCode } from '@/lib/types';
@@ -35,9 +36,7 @@ export function useTTS(): UseTTSReturn {
     } catch (err) {
       if (!controller.signal.aborted) {
         console.warn('[Yori] Speech failed:', err instanceof Error ? err.message : err);
-        setError(
-          new Error('Could not play speech. Your browser may have no voice for this language.'),
-        );
+        setError(new LocalizedError('error.speechUnavailable'));
       }
     } finally {
       if (controllerRef.current === controller) {

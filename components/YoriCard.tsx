@@ -1,4 +1,5 @@
-import { useSettings, useSummarize, useTTS, useTranslate, useTranslation } from '@/hooks';
+import { useI18n, useSettings, useSummarize, useTTS, useTranslate, useTranslation } from '@/hooks';
+import { describeError } from '@/lib/i18n';
 import { isRTL } from '@/lib/lang';
 import type { ContextWordResult, LangCode, TranslateMode, TranslateResult } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -114,6 +115,7 @@ function SelectionPopover({
   contextLang: LangCode;
   explainInLang: LangCode;
 }) {
+  const t = useI18n();
   const { doTranslate, result, isLoading, error } = useTranslate();
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -192,10 +194,12 @@ function SelectionPopover({
         {isLoading ? (
           <div className="flex items-center justify-center py-4 space-x-2">
             <div className="w-4 h-4 border-2 border-muted-foreground border-t-foreground rounded-full animate-spin" />
-            <span className="text-xs text-muted-foreground">Looking up...</span>
+            <span className="text-xs text-muted-foreground">{t('card.lookingUp')}</span>
           </div>
         ) : error ? (
-          <div className="text-xs text-destructive">Error: {error.message}</div>
+          <div className="text-xs text-destructive">
+            {t('card.errorPrefix', { message: describeError(error, t) })}
+          </div>
         ) : (
           <div className="space-y-3">
             <div className="space-y-1">
@@ -222,7 +226,7 @@ function SelectionPopover({
             {otherMeanings && otherMeanings.length > 0 && (
               <div className="space-y-1.5">
                 <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
-                  Other meanings
+                  {t('card.otherMeanings')}
                 </div>
                 {otherMeanings.slice(0, 3).map((m) => (
                   <div key={m.meaning} className="text-xs">
@@ -236,7 +240,7 @@ function SelectionPopover({
             {contextExamples && contextExamples.length > 0 && (
               <div className="space-y-1.5 pt-2 border-t border-border">
                 <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
-                  Examples
+                  {t('card.examples')}
                 </div>
                 {contextExamples.slice(0, 2).map((ex) => (
                   <div key={ex.sentence} className="text-xs space-y-0.5">
@@ -268,6 +272,7 @@ function SelectionPopover({
 }
 
 function SelectionTrigger({ rect, onTrigger }: { rect: DOMRect; onTrigger: () => void }) {
+  const t = useI18n();
   const isValidRect = rect.width > 0 || rect.height > 0 || rect.left > 0 || rect.top > 0;
   const safeTop = isValidRect ? Math.max(50, rect.top - 35) : window.innerHeight / 3;
   const safeLeft = isValidRect
@@ -301,7 +306,7 @@ function SelectionTrigger({ rect, onTrigger }: { rect: DOMRect; onTrigger: () =>
         className="bg-surface hover:bg-surface/80 text-foreground text-xs font-medium px-2 py-1 rounded-md shadow-lg border border-border flex items-center gap-1.5 transition-colors"
       >
         <Search className="w-3 h-3" />
-        Lookup
+        {t('card.lookup')}
       </button>
     </div>
   );
@@ -315,6 +320,7 @@ export function YoriCard({
   showSettingsIcon = true,
   onOpenSettings,
 }: YoriCardProps) {
+  const t = useI18n();
   const { settings, isLoading: settingsLoading } = useSettings();
 
   const hasApiKey = !!settings.apiKeys[settings.provider];
@@ -547,10 +553,10 @@ export function YoriCard({
           <div className="w-12 h-12 bg-surface rounded-xl flex items-center justify-center mb-4">
             <Settings className="h-5 w-5 text-muted-foreground" />
           </div>
-          <h3 className="text-sm font-medium text-foreground mb-1">Setup Required</h3>
-          <p className="text-xs text-muted-foreground mb-4">Add your API key to start.</p>
+          <h3 className="text-sm font-medium text-foreground mb-1">{t('card.setupRequired')}</h3>
+          <p className="text-xs text-muted-foreground mb-4">{t('card.setupDescription')}</p>
           <Button onClick={onOpenSettings} size="sm" variant="secondary">
-            Settings
+            {t('common.settings')}
           </Button>
         </div>
       ) : showSettings ? (
@@ -581,9 +587,9 @@ export function YoriCard({
           <div className="flex items-center justify-between shrink-0">
             <ToggleGroup
               options={[
-                { value: 'translate', label: 'Translate', icon: Languages },
-                { value: 'polish', label: 'Polish', icon: Sparkles },
-                { value: 'summarize', label: 'Summarize', icon: FileText },
+                { value: 'translate', label: t('common.translate'), icon: Languages },
+                { value: 'polish', label: t('common.polish'), icon: Sparkles },
+                { value: 'summarize', label: t('common.summarize'), icon: FileText },
               ]}
               value={mode}
               onValueChange={(v) => setMode(v as CardMode)}
@@ -594,8 +600,8 @@ export function YoriCard({
                 <button
                   type="button"
                   onClick={handleOpenSettings}
-                  aria-label="Settings"
-                  title="Settings"
+                  aria-label={t('common.settings')}
+                  title={t('common.settings')}
                   className="p-2 text-muted-foreground hover:text-foreground rounded-lg hover:bg-surface transition-colors"
                 >
                   <Settings className="w-4 h-4" />
@@ -605,8 +611,8 @@ export function YoriCard({
                 <button
                   type="button"
                   onClick={onClose}
-                  aria-label="Close"
-                  title="Close"
+                  aria-label={t('common.close')}
+                  title={t('common.close')}
                   className="p-2 text-muted-foreground hover:text-destructive rounded-lg hover:bg-surface transition-colors"
                 >
                   <X className="w-4 h-4" />
@@ -629,7 +635,7 @@ export function YoriCard({
                     ? 'text-muted-foreground/50 cursor-not-allowed'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted',
                 )}
-                title="Swap Languages"
+                title={t('card.swapLanguages')}
               >
                 <ArrowRightLeft className="w-3.5 h-3.5" />
               </button>
@@ -665,7 +671,7 @@ export function YoriCard({
                           onClose?.();
                         }
                       }}
-                      placeholder="Enter text to summarize..."
+                      placeholder={t('card.summarizePlaceholder')}
                       minRows={3}
                       maxRows={5}
                       spellCheck={false}
@@ -682,7 +688,7 @@ export function YoriCard({
                             ? 'bg-primary text-primary-foreground hover:bg-primary/90'
                             : 'bg-muted text-muted-foreground cursor-not-allowed',
                         )}
-                        title="Summarize"
+                        title={t('common.summarize')}
                       >
                         <SendHorizontal className="w-3.5 h-3.5" />
                       </button>
@@ -701,7 +707,7 @@ export function YoriCard({
                     className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border border-border/50 bg-surface hover:bg-muted transition-colors text-sm text-muted-foreground hover:text-foreground"
                   >
                     <FileText className="w-4 h-4" />
-                    Summarize this page
+                    {t('card.summarizeThisPage')}
                   </button>
                 </div>
               )}
@@ -711,7 +717,9 @@ export function YoriCard({
                   <div className="overflow-y-auto custom-scrollbar flex-1 min-h-0">
                     {summarizeError ? (
                       <div className="flex flex-col items-center justify-center py-10 gap-2 text-center">
-                        <span className="text-sm text-destructive">{summarizeError.message}</span>
+                        <span className="text-sm text-destructive">
+                          {describeError(summarizeError, t)}
+                        </span>
                       </div>
                     ) : (summaryResult || summaryPartialResult)?.content ? (
                       <SummaryContent
@@ -725,8 +733,8 @@ export function YoriCard({
                           <Sparkles className="w-4 h-4" />
                           <span>
                             {summarizePhase === 'extracting'
-                              ? 'Reading content...'
-                              : 'Summarizing...'}
+                              ? t('common.readingContent')
+                              : t('common.summarizing')}
                           </span>
                         </div>
                         <SkeletonLines />
@@ -747,7 +755,7 @@ export function YoriCard({
                           type="button"
                           onClick={clearSummarize}
                           className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-                          title="New"
+                          title={t('card.newSummary')}
                         >
                           <RotateCcw className="w-4 h-4" />
                         </button>
@@ -761,7 +769,7 @@ export function YoriCard({
                         type="button"
                         onClick={abortSummarize}
                         className="p-1.5 rounded-md bg-surface border border-border/50 text-muted-foreground hover:text-destructive hover:border-destructive/30 transition-all shadow-sm"
-                        title="Cancel"
+                        title={t('common.cancel')}
                       >
                         <Square className="w-3 h-3 fill-current" />
                       </button>
@@ -779,7 +787,9 @@ export function YoriCard({
                   onChange={(e) => translation.setText(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder={
-                    mode === 'translate' ? 'Enter text to translate...' : 'Paste text to polish...'
+                    mode === 'translate'
+                      ? t('card.translatePlaceholder')
+                      : t('card.polishPlaceholder')
                   }
                   autoResize={false}
                   className="flex-1 min-h-0"
@@ -795,7 +805,7 @@ export function YoriCard({
                         onClick={() =>
                           handleSpeak(translation.text, translation.sourceLang, 'input')
                         }
-                        title={speakingTarget === 'input' ? 'Stop' : 'Listen'}
+                        title={speakingTarget === 'input' ? t('common.stop') : t('common.listen')}
                         className={cn(
                           'p-1.5 rounded-md hover:bg-muted transition-colors',
                           speakingTarget === 'input'
@@ -811,14 +821,16 @@ export function YoriCard({
                       </button>
                     )}
                     {speechError && settings.ttsEnabled && lastSpeechTarget === 'input' && (
-                      <span className="text-xs text-destructive">{speechError.message}</span>
+                      <span className="text-xs text-destructive">
+                        {describeError(speechError, t)}
+                      </span>
                     )}
                     {translation.text.length > 0 && (
                       <button
                         type="button"
                         onClick={handleClear}
                         className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-                        title="Clear"
+                        title={t('card.clear')}
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -840,7 +852,11 @@ export function YoriCard({
                           : 'bg-muted text-muted-foreground cursor-not-allowed',
                     )}
                     title={
-                      translation.isLoading ? 'Cancel' : mode === 'polish' ? 'Polish' : 'Translate'
+                      translation.isLoading
+                        ? t('common.cancel')
+                        : mode === 'polish'
+                          ? t('common.polish')
+                          : t('common.translate')
                     }
                   >
                     {translation.isLoading ? (
@@ -858,7 +874,7 @@ export function YoriCard({
                     {translation.error ? (
                       <div className="flex items-center justify-center py-8">
                         <span className="text-sm text-destructive text-center">
-                          {translation.error.message}
+                          {describeError(translation.error, t)}
                         </span>
                       </div>
                     ) : (
@@ -905,7 +921,7 @@ export function YoriCard({
                     <div className="flex items-center justify-end gap-1.5 pt-2.5 border-t border-border/50">
                       {speechError && settings.ttsEnabled && lastSpeechTarget === 'output' && (
                         <span className="mr-auto text-xs text-destructive">
-                          {speechError.message}
+                          {describeError(speechError, t)}
                         </span>
                       )}
                       {mainText && settings.ttsEnabled && (
@@ -918,7 +934,9 @@ export function YoriCard({
                               ? 'text-accent'
                               : 'text-muted-foreground hover:text-foreground',
                           )}
-                          title={speakingTarget === 'output' ? 'Stop' : 'Listen'}
+                          title={
+                            speakingTarget === 'output' ? t('common.stop') : t('common.listen')
+                          }
                         >
                           {speakingTarget === 'output' ? (
                             <Square className="w-3.5 h-3.5 fill-current" />
@@ -937,7 +955,7 @@ export function YoriCard({
                               ? 'bg-muted text-foreground'
                               : 'hover:bg-muted text-muted-foreground hover:text-foreground',
                           )}
-                          title={showDiff ? 'Hide changes' : 'Show changes'}
+                          title={showDiff ? t('card.hideChanges') : t('card.showChanges')}
                         >
                           <FileDiff className="w-3.5 h-3.5" />
                         </button>
@@ -948,7 +966,7 @@ export function YoriCard({
                           type="button"
                           onClick={() => translation.translate()}
                           className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-                          title="Retry"
+                          title={t('common.retry')}
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
                         </button>

@@ -1,3 +1,4 @@
+import { useLocale } from '@/hooks';
 import { getLanguageOptions } from '@/lib/lang';
 import type { LangCode } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -10,7 +11,7 @@ interface LanguageSelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElemen
 
 export const LanguageSelect = forwardRef<HTMLSelectElement, LanguageSelectProps>(
   ({ value, onChange, disabled = false, className, ...props }, ref) => {
-    const languageOptions = getLanguageOptions();
+    const languageOptions = getLanguageOptions(useLocale());
 
     return (
       <div className={cn('relative min-w-[100px]', className)}>

@@ -1,3 +1,4 @@
+import type { AiErrorMessage } from './errors';
 import type { CheckConnectionOptions } from './stream';
 import type { SummarizeContentOptions, SummarizeTextOptions } from './summarize';
 import type { TranslateOptions } from './translate';
@@ -24,4 +25,4 @@ export interface AiKeepAlive {
 export type AiResponse =
   | { type: 'partial'; value: unknown }
   | { type: 'result'; value: unknown }
-  | { type: 'error'; message: string };
+  | ({ type: 'error' } & AiErrorMessage);
