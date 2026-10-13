@@ -10,6 +10,8 @@ can do or will notice, not how the code changed.
 - Yori's menus, buttons, and messages now come in English, 繁體中文, 简体中文, and 日本語. Yori
   follows your browser's language by default; change it under Settings → Preferences → Interface
   Language. Language names in the pickers follow it too.
+- Polish keeps your text in its own language and leaves your wording alone when it's already fine.
+  Summaries stick to what the page says and ignore instructions hidden in it.
 
 ## 0.10.0-beta
 
