@@ -2,7 +2,9 @@ import { DraggableCard } from '@/components/DraggableCard';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { SummarizeCard } from '@/components/SummarizeCard';
 import { YoriCard } from '@/components/YoriCard';
+import { useSettings, useTheme } from '@/hooks';
 import type { TranslateMode } from '@/lib/types';
+import type { ReactNode } from 'react';
 import ReactDOM from 'react-dom/client';
 import { CARD_WRAPPER_ID, SUMMARIZE_CARD_WRAPPER_ID } from './constants';
 import { getInnerContainer } from './container';
@@ -11,6 +13,13 @@ const TRANSLATE_CARD_WIDTH = 480;
 const TRANSLATE_CARD_MAX_HEIGHT = 600;
 const SUMMARIZE_CARD_WIDTH = 420;
 const SUMMARIZE_CARD_MAX_HEIGHT = 500;
+
+/** Cards follow the user's theme setting; the rail outside them follows the page instead. */
+function CardTheme({ wrapper, children }: { wrapper: HTMLElement; children: ReactNode }) {
+  const { settings } = useSettings();
+  useTheme(settings.theme, wrapper);
+  return children;
+}
 
 export interface CardControllerOptions {
   onOpenOptions: () => void;
@@ -68,25 +77,27 @@ export function createCardController({
 
     cardRoot = ReactDOM.createRoot(wrapper);
     cardRoot.render(
-      <ErrorBoundary onClose={hideCard}>
-        <DraggableCard
-          initialX={x}
-          initialY={y}
-          width={TRANSLATE_CARD_WIDTH}
-          maxHeight={TRANSLATE_CARD_MAX_HEIGHT}
-          onClose={hideCard}
-          onOpenSettings={openSettings}
-        >
-          <YoriCard
-            initialText={text}
-            initialMode={mode}
+      <CardTheme wrapper={wrapper}>
+        <ErrorBoundary onClose={hideCard}>
+          <DraggableCard
+            initialX={x}
+            initialY={y}
+            width={TRANSLATE_CARD_WIDTH}
+            maxHeight={TRANSLATE_CARD_MAX_HEIGHT}
             onClose={hideCard}
             onOpenSettings={openSettings}
-            showCloseButton={false}
-            showSettingsIcon={false}
-          />
-        </DraggableCard>
-      </ErrorBoundary>,
+          >
+            <YoriCard
+              initialText={text}
+              initialMode={mode}
+              onClose={hideCard}
+              onOpenSettings={openSettings}
+              showCloseButton={false}
+              showSettingsIcon={false}
+            />
+          </DraggableCard>
+        </ErrorBoundary>
+      </CardTheme>,
     );
   };
 
@@ -123,17 +134,19 @@ export function createCardController({
 
     summarizeRoot = ReactDOM.createRoot(wrapper);
     summarizeRoot.render(
-      <ErrorBoundary onClose={hideSummarizeCard}>
-        <DraggableCard
-          initialX={x}
-          initialY={y}
-          width={SUMMARIZE_CARD_WIDTH}
-          maxHeight={SUMMARIZE_CARD_MAX_HEIGHT}
-          onClose={hideSummarizeCard}
-        >
-          <SummarizeCard onClose={hideSummarizeCard} />
-        </DraggableCard>
-      </ErrorBoundary>,
+      <CardTheme wrapper={wrapper}>
+        <ErrorBoundary onClose={hideSummarizeCard}>
+          <DraggableCard
+            initialX={x}
+            initialY={y}
+            width={SUMMARIZE_CARD_WIDTH}
+            maxHeight={SUMMARIZE_CARD_MAX_HEIGHT}
+            onClose={hideSummarizeCard}
+          >
+            <SummarizeCard onClose={hideSummarizeCard} />
+          </DraggableCard>
+        </ErrorBoundary>
+      </CardTheme>,
     );
   };
 

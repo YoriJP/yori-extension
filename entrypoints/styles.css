@@ -47,6 +47,27 @@
     --radius: 0.75rem;
   }
 
+  /* Tailwind resolves --color-* where the theme is declared, so override those, not --background etc. */
+  [data-yori-theme="light"] {
+    --color-background: oklch(0.945 0.003 286);
+    --color-foreground: oklch(0.26 0.01 286);
+    --color-surface: oklch(0.993 0 none);
+    --color-surface-foreground: oklch(0.26 0.01 286);
+    --color-surface-highlight: oklch(0.905 0.005 286);
+    --color-primary: oklch(0.26 0.01 286);
+    --color-primary-foreground: oklch(0.985 0 none);
+    --color-accent: oklch(0.588 0.158 248.89);
+    --color-accent-foreground: oklch(0.985 0 none);
+    --color-muted: oklch(0.925 0.005 286);
+    --color-muted-foreground: oklch(0.47 0.012 286);
+    --color-border: oklch(0.88 0.006 286);
+    --color-input: oklch(0.88 0.006 286);
+    --color-ring: oklch(0.588 0.158 248.89);
+    --color-destructive: oklch(0.577 0.245 27.325);
+    --color-success: oklch(0.596 0.145 163.225);
+    --color-warning: oklch(0.666 0.179 58.318);
+  }
+
   body {
     @apply font-sans antialiased bg-background text-foreground;
   }

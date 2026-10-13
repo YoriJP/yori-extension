@@ -1,9 +1,10 @@
 import { YoriCard } from '@/components/YoriCard';
-import { useSettings } from '@/hooks';
+import { useSettings, useTheme } from '@/hooks';
 import { useEffect } from 'react';
 
 export function Popup() {
   const { settings, isLoading } = useSettings();
+  useTheme(settings.theme);
 
   const hasApiKey = !!settings.apiKeys[settings.provider];
 

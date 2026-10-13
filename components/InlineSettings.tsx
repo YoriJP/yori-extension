@@ -19,6 +19,7 @@ import type {
   LangCode,
   ProviderId,
   ResponseStyle,
+  Settings,
   ThinkingLevel,
   TranslationFormality,
 } from '@/lib/types';
@@ -39,6 +40,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, Input, Select } from './ui';
+import { ToggleGroup } from './ui/ToggleGroup';
 
 interface InlineSettingsProps {
   onBack?: () => void;
@@ -51,6 +53,12 @@ interface InlineSettingsProps {
 const responseStyleOptions = [
   { value: 'educational', label: 'Educational' },
   { value: 'simple', label: 'Simple' },
+];
+
+const themeOptions: Array<{ value: Settings['theme']; label: string }> = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
 ];
 
 const formalityOptions = [
@@ -190,7 +198,7 @@ export function InlineSettings({
               <div className="flex items-center gap-1.5 text-xs">
                 {hasKey ? (
                   <span className="text-success flex items-center gap-1.5">
-                    <div className="w-1.5 h-1.5 rounded-full bg-success shadow-[0_0_6px_var(--success)]" />
+                    <div className="w-1.5 h-1.5 rounded-full bg-success shadow-[0_0_6px_var(--color-success)]" />
                     Active
                   </span>
                 ) : (
@@ -410,6 +418,17 @@ export function InlineSettings({
                     className="bg-background/50"
                   />
                 </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 pt-3 border-t border-border/50">
+                <span className="text-xs font-medium text-muted-foreground ml-1">Appearance</span>
+                <ToggleGroup
+                  options={themeOptions}
+                  value={settings.theme}
+                  onValueChange={(v) => updateSetting('theme', v)}
+                  size="sm"
+                  className="bg-background/50"
+                />
               </div>
 
               <div className="flex flex-col gap-1 pt-2 border-t border-border/50">
