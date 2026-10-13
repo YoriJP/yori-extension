@@ -3,7 +3,7 @@
 Each release publishes its section below as the GitHub release notes. Write for testers: what they
 can do or will notice, not how the code changed.
 
-## Unreleased
+## 0.11.0-beta
 
 - Yori now has a light theme. Pick System, Light, or Dark under Settings → Preferences →
   Appearance. System is the default, so Yori turns light if your computer uses light mode.
