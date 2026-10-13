@@ -1,10 +1,11 @@
 import { InlineSettings } from '@/components/InlineSettings';
 import { Onboarding } from '@/components/Onboarding';
-import { useSettings } from '@/hooks';
+import { useSettings, useTheme } from '@/hooks';
 import { useState } from 'react';
 
 export function Options() {
   const { settings, isLoading } = useSettings();
+  useTheme(settings.theme);
   const [forceTutorial, setForceTutorial] = useState(false);
 
   if (isLoading) {
