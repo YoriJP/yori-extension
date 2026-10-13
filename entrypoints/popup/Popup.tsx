@@ -1,10 +1,12 @@
 import { YoriCard } from '@/components/YoriCard';
-import { useSettings, useTheme } from '@/hooks';
+import { useI18n, useLangAttribute, useSettings, useTheme } from '@/hooks';
 import { useEffect } from 'react';
 
 export function Popup() {
+  const t = useI18n();
   const { settings, isLoading } = useSettings();
   useTheme(settings.theme);
+  useLangAttribute();
 
   const hasApiKey = !!settings.apiKeys[settings.provider];
 
@@ -20,7 +22,7 @@ export function Popup() {
   if (isLoading || needsOnboarding) {
     return (
       <div className="font-sans w-[480px] h-[200px] bg-background flex items-center justify-center">
-        <span className="text-muted-foreground">Loading...</span>
+        <span className="text-muted-foreground">{t('common.loading')}</span>
       </div>
     );
   }

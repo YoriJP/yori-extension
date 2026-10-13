@@ -1,4 +1,5 @@
 import { handleAiPort } from '@/lib/ai/server';
+import { type MessageKey, createTranslator } from '@/lib/i18n';
 import {
   RAIL_CHANGED_MESSAGE,
   type RailShortcuts,
@@ -14,6 +15,7 @@ import {
   migrateLegacyApiKeys,
   restrictSettingsAccess,
   setApiKeyStore,
+  watchSettings,
 } from '@/lib/storage';
 import {
   CHROME_TTS_SPEAK_MESSAGE,
@@ -21,6 +23,19 @@ import {
   type ChromeTtsSpeakMessage,
 } from '@/lib/tts/chrome-tts';
 import { getLocale } from '@/lib/tts/locales';
+
+const MENU_TITLES: Record<string, MessageKey> = {
+  'translate-selection': 'contextMenu.translate',
+  'summarize-page': 'contextMenu.summarize',
+};
+
+async function localizeMenus() {
+  const { interfaceLocale } = await getRedactedSettings();
+  const t = createTranslator(interfaceLocale);
+  for (const [id, key] of Object.entries(MENU_TITLES)) {
+    await browser.contextMenus.update(id, { title: t(key) }).catch(() => {});
+  }
+}
 
 type ChromeTtsEventType =
   | 'start'
@@ -102,6 +117,10 @@ export default defineBackground(() => {
 
   browser.runtime.onConnect.addListener(handleAiPort);
 
+  // Menus outlive the worker, so relabel them on start too: 'auto' follows the browser language.
+  localizeMenus();
+  watchSettings(() => localizeMenus());
+
   browser.runtime.onInstalled.addListener((details) => {
     const createMenus = () => {
       browser.contextMenus.create({
@@ -117,7 +136,7 @@ export default defineBackground(() => {
       });
     };
 
-    browser.contextMenus.removeAll().then(createMenus).catch(createMenus);
+    browser.contextMenus.removeAll().then(createMenus, createMenus).then(localizeMenus);
 
     // Open options page on first install for onboarding
     if (details.reason === 'install') {

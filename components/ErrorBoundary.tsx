@@ -1,3 +1,4 @@
+import { useI18n } from '@/hooks';
 import { AlertTriangle } from 'lucide-react';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Button } from './ui/Button';
@@ -33,35 +34,41 @@ export class ErrorBoundary extends Component<Props, State> {
       if (this.props.silent) return null;
 
       return (
-        <div className="fixed top-4 right-4 z-2147483647 p-4 w-80 bg-background text-foreground border border-border rounded-lg shadow-lg">
-          <div className="flex flex-col items-center text-center space-y-4">
-            <div className="p-3 bg-destructive/10 rounded-full">
-              <AlertTriangle className="w-6 h-6 text-destructive" />
-            </div>
-            <div>
-              <h3 className="font-medium text-foreground">Something went wrong</h3>
-              <p className="text-sm text-muted-foreground mt-1">
-                Yori ran into a problem. Try again or close this panel.
-              </p>
-            </div>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                onClick={() => this.setState({ hasError: false, error: null })}
-              >
-                Try Again
-              </Button>
-              {this.props.onClose && (
-                <Button variant="ghost" onClick={this.props.onClose}>
-                  Close
-                </Button>
-              )}
-            </div>
-          </div>
-        </div>
+        <ErrorPanel
+          onRetry={() => this.setState({ hasError: false, error: null })}
+          onClose={this.props.onClose}
+        />
       );
     }
 
     return this.props.children;
   }
+}
+
+function ErrorPanel({ onRetry, onClose }: { onRetry: () => void; onClose?: () => void }) {
+  const t = useI18n();
+
+  return (
+    <div className="fixed top-4 right-4 z-2147483647 p-4 w-80 bg-background text-foreground border border-border rounded-lg shadow-lg">
+      <div className="flex flex-col items-center text-center space-y-4">
+        <div className="p-3 bg-destructive/10 rounded-full">
+          <AlertTriangle className="w-6 h-6 text-destructive" />
+        </div>
+        <div>
+          <h3 className="font-medium text-foreground">{t('errorBoundary.title')}</h3>
+          <p className="text-sm text-muted-foreground mt-1">{t('errorBoundary.description')}</p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={onRetry}>
+            {t('errorBoundary.tryAgain')}
+          </Button>
+          {onClose && (
+            <Button variant="ghost" onClick={onClose}>
+              {t('common.close')}
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }

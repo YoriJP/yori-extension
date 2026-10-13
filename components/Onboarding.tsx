@@ -1,4 +1,4 @@
-import { useSettings } from '@/hooks';
+import { useI18n, useLocale, useSettings } from '@/hooks';
 import {
   checkConnection,
   getAllProviders,
@@ -7,6 +7,7 @@ import {
   getThinkingConfig,
   isModelTextInput,
 } from '@/lib/ai';
+import { describeError, getThinkingLabel } from '@/lib/i18n';
 import { commonLanguages, getLanguageOptions } from '@/lib/lang';
 import { detectSystemLanguage } from '@/lib/types';
 import type { LangCode, ProviderId, ThinkingLevel } from '@/lib/types';
@@ -24,6 +25,8 @@ interface OnboardingProps {
 }
 
 export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }: OnboardingProps) {
+  const t = useI18n();
+  const locale = useLocale();
   const { settings, updateMultiple } = useSettings();
   const [showKey, setShowKey] = useState(false);
   const [apiKey, setApiKey] = useState('');
@@ -52,7 +55,7 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
     settings.learningLanguage || defaultLearning,
   );
 
-  const allLanguageOptions = getLanguageOptions();
+  const allLanguageOptions = getLanguageOptions(locale);
   const prioritizedOptions = [
     ...allLanguageOptions.filter((opt) => commonLanguages.includes(opt.value as LangCode)),
     ...allLanguageOptions.filter((opt) => !commonLanguages.includes(opt.value as LangCode)),
@@ -103,7 +106,7 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
         baseUrl: settings.baseUrl,
       });
     } catch (err) {
-      setKeyError(err instanceof Error ? err.message : String(err));
+      setKeyError(describeError(err, t));
       return;
     } finally {
       setCheckingKey(false);
@@ -139,28 +142,23 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
 
   const thinkingOptions = thinkingConfig
     ? [
-        { value: 'default', label: 'Default' },
+        { value: 'default', label: t('common.default') },
         ...Object.keys(thinkingConfig)
           .filter((k) => k !== 'type')
-          .map((level) => ({
-            value: level,
-            label: level.charAt(0).toUpperCase() + level.slice(1),
-          })),
+          .map((level) => ({ value: level, label: getThinkingLabel(level, t) })),
       ]
     : [];
 
   const tutorialSteps = [
     {
       video: browser.runtime.getURL('/videos/select-text.webm'),
-      title: 'Select & Translate',
-      description:
-        'Select any text on a webpage and click the Yori icon to get instant translations with context-aware explanations.',
+      title: t('onboarding.selectTitle'),
+      description: t('onboarding.selectDesc'),
     },
     {
       video: browser.runtime.getURL('/videos/click-toolbar.webm'),
-      title: 'More Features',
-      description:
-        'Click the Yori icon in your browser toolbar anytime to translate, polish your writing, or summarize content.',
+      title: t('onboarding.moreTitle'),
+      description: t('onboarding.moreDesc'),
     },
   ];
 
@@ -191,10 +189,10 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                   <div className="w-12 h-12 bg-surface rounded-lg flex items-center justify-center mx-auto mb-4">
                     <Languages className="w-6 h-6 text-accent" />
                   </div>
-                  <h1 className="text-2xl font-semibold text-foreground">Choose Languages</h1>
-                  <p className="text-muted-foreground">
-                    Select your native language and the one you're learning.
-                  </p>
+                  <h1 className="text-2xl font-semibold text-foreground">
+                    {t('onboarding.chooseLanguages')}
+                  </h1>
+                  <p className="text-muted-foreground">{t('onboarding.chooseLanguagesDesc')}</p>
                 </div>
 
                 <div className="space-y-4">
@@ -203,7 +201,7 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                       htmlFor="onboard-native-lang"
                       className="text-xs font-medium uppercase tracking-wider text-muted-foreground ml-1"
                     >
-                      I speak
+                      {t('onboarding.iSpeak')}
                     </label>
                     <Select
                       id="onboard-native-lang"
@@ -219,7 +217,7 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                       htmlFor="onboard-learning-lang"
                       className="text-xs font-medium uppercase tracking-wider text-muted-foreground ml-1"
                     >
-                      I'm learning
+                      {t('onboarding.imLearning')}
                     </label>
                     <Select
                       id="onboard-learning-lang"
@@ -235,7 +233,7 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                   onClick={handleContinue}
                   className="w-full h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-lg"
                 >
-                  Continue
+                  {t('onboarding.continue')}
                 </Button>
               </div>
             )}
@@ -246,10 +244,10 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                   <div className="w-12 h-12 bg-surface rounded-lg flex items-center justify-center mx-auto mb-4">
                     <Key className="w-6 h-6 text-accent" />
                   </div>
-                  <h1 className="text-2xl font-semibold text-foreground">API Configuration</h1>
-                  <p className="text-muted-foreground">
-                    Recommended: Google AI for its generous free quota.
-                  </p>
+                  <h1 className="text-2xl font-semibold text-foreground">
+                    {t('onboarding.apiConfig')}
+                  </h1>
+                  <p className="text-muted-foreground">{t('onboarding.apiConfigDesc')}</p>
                 </div>
 
                 <div className="space-y-4">
@@ -258,7 +256,7 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                       htmlFor="onboard-provider"
                       className="text-xs font-medium uppercase tracking-wider text-muted-foreground ml-1"
                     >
-                      Provider
+                      {t('common.provider')}
                     </label>
                     <Select
                       id="onboard-provider"
@@ -272,7 +270,7 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                   <div className="flex flex-col gap-1">
                     <div className="flex items-center justify-between ml-1">
                       <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                        API Key
+                        {t('common.apiKey')}
                       </span>
                       {providerDisplayInfo.keyUrl && (
                         <a
@@ -281,7 +279,7 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                           rel="noopener noreferrer"
                           className="text-xs text-accent hover:text-accent/80 flex items-center gap-1 transition-colors"
                         >
-                          Get Key <ExternalLink className="w-3 h-3" />
+                          {t('common.getKey')} <ExternalLink className="w-3 h-3" />
                         </a>
                       )}
                     </div>
@@ -293,7 +291,7 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                           setApiKey(e.target.value);
                           setKeyError(null);
                         }}
-                        placeholder="Enter API key"
+                        placeholder={t('common.enterApiKey')}
                         className="h-11 pr-10 bg-surface border-border text-foreground placeholder:text-muted-foreground rounded-lg font-mono text-sm"
                       />
                       <button
@@ -311,7 +309,7 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                       htmlFor="onboard-model"
                       className="text-xs font-medium uppercase tracking-wider text-muted-foreground ml-1"
                     >
-                      Model
+                      {t('common.model')}
                     </label>
                     {useTextInput ? (
                       <Input
@@ -319,7 +317,7 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                         type="text"
                         value={customModel}
                         onChange={(e) => setCustomModel(e.target.value)}
-                        placeholder="Enter model name (e.g., openai/gpt-4)"
+                        placeholder={t('common.enterModelName')}
                         className="h-11 bg-surface border-border text-foreground rounded-lg"
                       />
                     ) : (
@@ -330,7 +328,7 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                         onChange={setModel}
                         disabled={models.length === 0}
                         className="h-11 bg-surface border-border text-foreground rounded-lg"
-                        placeholder="Select a model"
+                        placeholder={t('common.selectModel')}
                       />
                     )}
                   </div>
@@ -341,7 +339,7 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                         htmlFor="onboard-thinking"
                         className="text-xs font-medium uppercase tracking-wider text-muted-foreground ml-1"
                       >
-                        Thinking Level
+                        {t('common.thinkingLevel')}
                       </label>
                       <Select
                         id="onboard-thinking"
@@ -363,22 +361,21 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                   >
                     {checkingKey ? (
                       <>
-                        <Loader2 className="w-4 h-4 animate-spin" /> Checking key…
+                        <Loader2 className="w-4 h-4 animate-spin" /> {t('onboarding.checkingKey')}
                       </>
                     ) : (
-                      'Complete Setup'
+                      t('onboarding.completeSetup')
                     )}
                   </Button>
                   <p className="text-xs text-muted-foreground text-center">
-                    Text you translate or summarize goes straight to {providerDisplayInfo.name} with
-                    your key. Yori has no server and collects no data.
+                    {t('onboarding.privacy', { provider: providerDisplayInfo.name })}
                   </p>
                   <button
                     type="button"
                     onClick={() => setSetupStep(1)}
                     className="w-full text-sm text-muted-foreground hover:text-foreground py-2 transition-colors"
                   >
-                    Back
+                    {t('common.back')}
                   </button>
                 </div>
               </div>
@@ -442,7 +439,7 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                 onClick={handleTutorialBack}
                 className={cn(tutorialStep === 1 && 'opacity-0 pointer-events-none')}
               >
-                Back
+                {t('common.back')}
               </Button>
 
               {tutorialStep < tutorialSteps.length ? (
@@ -451,7 +448,7 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                   onClick={handleTutorialNext}
                   className="bg-primary hover:bg-primary/90 text-primary-foreground"
                 >
-                  Next
+                  {t('onboarding.next')}
                 </Button>
               ) : (
                 <Button
@@ -459,7 +456,7 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
                   onClick={handleTutorialComplete}
                   className="bg-accent hover:bg-accent/90 text-accent-foreground"
                 >
-                  Get Started
+                  {t('onboarding.getStarted')}
                 </Button>
               )}
             </div>

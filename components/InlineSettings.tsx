@@ -1,4 +1,4 @@
-import { useSettings } from '@/hooks';
+import { useI18n, useLocale, useSettings } from '@/hooks';
 import {
   checkConnection,
   getAllProviders,
@@ -7,6 +7,13 @@ import {
   getThinkingConfig,
   isModelTextInput,
 } from '@/lib/ai';
+import {
+  type MessageKey,
+  type Translate,
+  describeError,
+  getThinkingLabel,
+  localeNames,
+} from '@/lib/i18n';
 import { commonLanguages, getLanguageOptions } from '@/lib/lang';
 import {
   type RailPrefs,
@@ -16,6 +23,7 @@ import {
   watchRailPrefs,
 } from '@/lib/rail';
 import type {
+  InterfaceLocale,
   LangCode,
   ProviderId,
   ResponseStyle,
@@ -50,23 +58,36 @@ interface InlineSettingsProps {
   showQuickAccess?: boolean;
 }
 
-const responseStyleOptions = [
-  { value: 'educational', label: 'Educational' },
-  { value: 'simple', label: 'Simple' },
-];
+function getResponseStyleOptions(t: Translate) {
+  return [
+    { value: 'educational', label: t('settings.educational') },
+    { value: 'simple', label: t('settings.simple') },
+  ];
+}
 
-const themeOptions: Array<{ value: Settings['theme']; label: string }> = [
-  { value: 'system', label: 'System' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-];
+function getThemeOptions(t: Translate): Array<{ value: Settings['theme']; label: string }> {
+  return [
+    { value: 'system', label: t('settings.themeSystem') },
+    { value: 'light', label: t('settings.themeLight') },
+    { value: 'dark', label: t('settings.themeDark') },
+  ];
+}
 
-const formalityOptions = [
-  { value: 'auto', label: 'Match original' },
-  { value: 'casual', label: 'Casual' },
-  { value: 'neutral', label: 'Neutral' },
-  { value: 'formal', label: 'Formal' },
-];
+function getFormalityOptions(t: Translate) {
+  return [
+    { value: 'auto', label: t('settings.matchOriginal') },
+    { value: 'casual', label: t('settings.casual') },
+    { value: 'neutral', label: t('settings.neutral') },
+    { value: 'formal', label: t('settings.formal') },
+  ];
+}
+
+function getInterfaceLocaleOptions(t: Translate) {
+  return [
+    { value: 'auto', label: t('settings.interfaceLanguageAuto') },
+    ...Object.entries(localeNames).map(([value, label]) => ({ value, label })),
+  ];
+}
 
 export function InlineSettings({
   onBack,
@@ -74,6 +95,8 @@ export function InlineSettings({
   onStart,
   showQuickAccess = false,
 }: InlineSettingsProps) {
+  const t = useI18n();
+  const locale = useLocale();
   const { settings, updateSetting, updateMultiple } = useSettings();
   const [showKey, setShowKey] = useState(false);
   const [apiKey, setApiKey] = useState('');
@@ -82,7 +105,7 @@ export function InlineSettings({
   const [keyError, setKeyError] = useState<string | null>(null);
   const [customModel, setCustomModel] = useState('');
 
-  const languageOptions = getLanguageOptions().filter((opt) =>
+  const languageOptions = getLanguageOptions(locale).filter((opt) =>
     commonLanguages.includes(opt.value as LangCode),
   );
 
@@ -130,7 +153,7 @@ export function InlineSettings({
         baseUrl: settings.baseUrl,
       });
     } catch (err) {
-      setKeyError(err instanceof Error ? err.message : String(err));
+      setKeyError(describeError(err, t));
       return;
     } finally {
       setCheckingKey(false);
@@ -160,13 +183,10 @@ export function InlineSettings({
 
   const thinkingOptions = thinkingConfig
     ? [
-        { value: 'default', label: 'Default' },
+        { value: 'default', label: t('common.default') },
         ...Object.keys(thinkingConfig)
           .filter((k) => k !== 'type')
-          .map((level) => ({
-            value: level,
-            label: level.charAt(0).toUpperCase() + level.slice(1),
-          })),
+          .map((level) => ({ value: level, label: getThinkingLabel(level, t) })),
       ]
     : [];
 
@@ -178,13 +198,13 @@ export function InlineSettings({
             variant="ghost"
             size="icon"
             onClick={onBack}
-            aria-label="Back"
+            aria-label={t('common.back')}
             className="-ml-2 h-8 w-8"
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>
         )}
-        <h2 className="text-sm font-medium tracking-tight">Settings</h2>
+        <h2 className="text-sm font-medium tracking-tight">{t('settings.title')}</h2>
       </div>
 
       <div className="flex-1 overflow-y-auto custom-scrollbar">
@@ -193,18 +213,18 @@ export function InlineSettings({
             <div className="flex items-center justify-between px-1">
               <div className="flex items-center gap-2 text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
                 <Key className="w-3 h-3" />
-                <span>Credentials</span>
+                <span>{t('settings.credentials')}</span>
               </div>
               <div className="flex items-center gap-1.5 text-xs">
                 {hasKey ? (
                   <span className="text-success flex items-center gap-1.5">
                     <div className="w-1.5 h-1.5 rounded-full bg-success shadow-[0_0_6px_var(--color-success)]" />
-                    Active
+                    {t('settings.active')}
                   </span>
                 ) : (
                   <span className="text-muted-foreground flex items-center gap-1.5">
                     <div className="w-1.5 h-1.5 rounded-full bg-muted" />
-                    Missing
+                    {t('settings.missing')}
                   </span>
                 )}
               </div>
@@ -216,7 +236,7 @@ export function InlineSettings({
                   htmlFor="settings-provider"
                   className="text-xs font-medium text-muted-foreground ml-1"
                 >
-                  Provider
+                  {t('common.provider')}
                 </label>
                 <Select
                   id="settings-provider"
@@ -229,7 +249,9 @@ export function InlineSettings({
 
               <div className="flex flex-col gap-1">
                 <div className="flex items-center justify-between ml-1">
-                  <span className="text-xs font-medium text-muted-foreground">API Key</span>
+                  <span className="text-xs font-medium text-muted-foreground">
+                    {t('common.apiKey')}
+                  </span>
                   {providerDisplayInfo.keyUrl && (
                     <a
                       href={providerDisplayInfo.keyUrl}
@@ -237,7 +259,7 @@ export function InlineSettings({
                       rel="noopener noreferrer"
                       className="text-[10px] text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
                     >
-                      Get Key <ExternalLink className="w-2.5 h-2.5" />
+                      {t('common.getKey')} <ExternalLink className="w-2.5 h-2.5" />
                     </a>
                   )}
                 </div>
@@ -250,13 +272,13 @@ export function InlineSettings({
                         setApiKey(e.target.value);
                         setKeyError(null);
                       }}
-                      placeholder="Enter API key"
+                      placeholder={t('common.enterApiKey')}
                       className="pr-9 bg-background/50"
                     />
                     <button
                       type="button"
                       onClick={() => setShowKey(!showKey)}
-                      aria-label={showKey ? 'Hide API key' : 'Show API key'}
+                      aria-label={showKey ? t('common.hideApiKey') : t('common.showApiKey')}
                       className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                     >
                       {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -276,7 +298,7 @@ export function InlineSettings({
                     ) : saved ? (
                       <Check className="w-4 h-4" />
                     ) : (
-                      'Save'
+                      t('settings.save')
                     )}
                   </Button>
                 </div>
@@ -288,7 +310,7 @@ export function InlineSettings({
           <section className="space-y-3">
             <div className="flex items-center gap-2 text-[10px] font-medium text-muted-foreground uppercase tracking-wider px-1">
               <Cpu className="w-3 h-3" />
-              <span>Model Config</span>
+              <span>{t('settings.modelConfig')}</span>
             </div>
 
             <div className="bg-surface rounded-xl p-4 flex flex-col gap-4">
@@ -297,7 +319,7 @@ export function InlineSettings({
                   htmlFor="settings-model"
                   className="text-xs font-medium text-muted-foreground ml-1"
                 >
-                  Model
+                  {t('common.model')}
                 </label>
 
                 {useTextInput ? (
@@ -305,13 +327,13 @@ export function InlineSettings({
                     type="text"
                     value={customModel}
                     onChange={(e) => handleCustomModelChange(e.target.value)}
-                    placeholder="Enter model name (e.g., openai/gpt-4)"
+                    placeholder={t('common.enterModelName')}
                     className="bg-background/50"
                   />
                 ) : modelOptions.length === 0 ? (
                   <div className="text-xs text-destructive flex items-center gap-2 bg-destructive/10 p-3 rounded-lg border border-destructive/20">
                     <AlertCircle className="w-4 h-4" />
-                    No models available for this provider
+                    {t('settings.noModels')}
                   </div>
                 ) : (
                   <Select
@@ -320,7 +342,7 @@ export function InlineSettings({
                     value={settings.model}
                     onChange={handleModelChange}
                     className="bg-background/50"
-                    placeholder="Select a model"
+                    placeholder={t('common.selectModel')}
                   />
                 )}
               </div>
@@ -331,7 +353,7 @@ export function InlineSettings({
                     htmlFor="settings-thinking"
                     className="text-xs font-medium text-muted-foreground ml-1"
                   >
-                    Thinking Level
+                    {t('common.thinkingLevel')}
                   </label>
                   <Select
                     id="settings-thinking"
@@ -348,7 +370,7 @@ export function InlineSettings({
           <section className="space-y-3">
             <div className="flex items-center gap-2 text-[10px] font-medium text-muted-foreground uppercase tracking-wider px-1">
               <Globe className="w-3 h-3" />
-              <span>Preferences</span>
+              <span>{t('settings.preferences')}</span>
             </div>
 
             <div className="bg-surface rounded-xl p-4 flex flex-col gap-4">
@@ -358,7 +380,7 @@ export function InlineSettings({
                     htmlFor="settings-native-lang"
                     className="text-xs font-medium text-muted-foreground ml-1"
                   >
-                    I Speak
+                    {t('settings.iSpeak')}
                   </label>
                   <Select
                     id="settings-native-lang"
@@ -373,7 +395,7 @@ export function InlineSettings({
                     htmlFor="settings-learning-lang"
                     className="text-xs font-medium text-muted-foreground ml-1"
                   >
-                    I'm Learning
+                    {t('settings.imLearning')}
                   </label>
                   <Select
                     id="settings-learning-lang"
@@ -391,11 +413,11 @@ export function InlineSettings({
                     htmlFor="settings-response-style"
                     className="text-xs font-medium text-muted-foreground ml-1"
                   >
-                    Response Style
+                    {t('settings.responseStyle')}
                   </label>
                   <Select
                     id="settings-response-style"
-                    options={responseStyleOptions}
+                    options={getResponseStyleOptions(t)}
                     value={settings.responseStyle}
                     onChange={(v) => updateSetting('responseStyle', v as ResponseStyle)}
                     className="bg-background/50"
@@ -406,11 +428,11 @@ export function InlineSettings({
                     htmlFor="settings-formality"
                     className="text-xs font-medium text-muted-foreground ml-1"
                   >
-                    Formality
+                    {t('settings.formality')}
                   </label>
                   <Select
                     id="settings-formality"
-                    options={formalityOptions}
+                    options={getFormalityOptions(t)}
                     value={settings.translationFormality}
                     onChange={(v) =>
                       updateSetting('translationFormality', v as TranslationFormality)
@@ -421,9 +443,11 @@ export function InlineSettings({
               </div>
 
               <div className="flex items-center justify-between gap-3 pt-3 border-t border-border/50">
-                <span className="text-xs font-medium text-muted-foreground ml-1">Appearance</span>
+                <span className="text-xs font-medium text-muted-foreground ml-1">
+                  {t('settings.appearance')}
+                </span>
                 <ToggleGroup
-                  options={themeOptions}
+                  options={getThemeOptions(t)}
                   value={settings.theme}
                   onValueChange={(v) => updateSetting('theme', v)}
                   size="sm"
@@ -431,21 +455,39 @@ export function InlineSettings({
                 />
               </div>
 
+              <div className="flex items-center justify-between gap-3 pt-3 border-t border-border/50">
+                <label
+                  htmlFor="settings-interface-locale"
+                  className="text-xs font-medium text-muted-foreground ml-1"
+                >
+                  {t('settings.interfaceLanguage')}
+                </label>
+                <div className="w-40">
+                  <Select
+                    id="settings-interface-locale"
+                    options={getInterfaceLocaleOptions(t)}
+                    value={settings.interfaceLocale}
+                    onChange={(v) => updateSetting('interfaceLocale', v as InterfaceLocale)}
+                    className="bg-background/50"
+                  />
+                </div>
+              </div>
+
               <div className="flex flex-col gap-1 pt-2 border-t border-border/50">
                 {[
                   {
-                    label: 'Floating Icon',
-                    desc: 'Show icon on text selection',
+                    label: t('settings.floatingIcon'),
+                    desc: t('settings.floatingIconDesc'),
                     key: 'showIconOnSelection' as const,
                   },
                   {
-                    label: 'Auto Translate',
-                    desc: 'Translate immediately on open',
+                    label: t('settings.autoTranslate'),
+                    desc: t('settings.autoTranslateDesc'),
                     key: 'autoTranslate' as const,
                   },
                   {
-                    label: 'Text-to-Speech',
-                    desc: 'Enable audio pronunciation',
+                    label: t('settings.tts'),
+                    desc: t('settings.ttsDesc'),
                     key: 'ttsEnabled' as const,
                   },
                 ].map((item) => (
@@ -470,7 +512,7 @@ export function InlineSettings({
                 disabled={!hasKey}
                 className="w-full h-11 font-semibold text-sm rounded-xl shadow-lg"
               >
-                Start
+                {t('settings.start')}
               </Button>
             </div>
           )}
@@ -575,7 +617,15 @@ function openShortcutSettings() {
   }
 }
 
+const SHORTCUT_LABELS: Record<string, MessageKey> = {
+  'translate-selection': 'command.translateSelection',
+  'polish-selection': 'command.polishSelection',
+  'summarize-page': 'command.summarizePage',
+  'toggle-rail': 'command.toggleRail',
+};
+
 function QuickAccessSettings() {
+  const t = useI18n();
   const prefs = useRailPrefs();
   const shortcuts = useShortcuts();
 
@@ -583,20 +633,20 @@ function QuickAccessSettings() {
     <section className="space-y-3">
       <div className="flex items-center gap-2 text-[10px] font-medium text-muted-foreground uppercase tracking-wider px-1">
         <Keyboard className="w-3 h-3" />
-        <span>Quick Access</span>
+        <span>{t('settings.quickAccess')}</span>
       </div>
 
       <div className="bg-surface rounded-xl px-4 pb-4 pt-1 flex flex-col">
         <ToggleRow
-          label="Quick Action Rail"
-          desc="Show Yori on the right edge of web pages"
+          label={t('settings.rail')}
+          desc={t('settings.railDesc')}
           checked={prefs.enabled}
           onChange={(enabled) => changeRailSettings({ action: 'set-enabled', enabled })}
         />
 
         {prefs.enabled && prefs.hiddenHosts.length > 0 && (
           <div className="flex flex-col gap-2 pb-3">
-            <div className="text-[11px] text-muted-foreground">Hidden on these sites</div>
+            <div className="text-[11px] text-muted-foreground">{t('settings.hiddenSites')}</div>
             <div className="flex flex-wrap gap-1.5">
               {prefs.hiddenHosts.map((host) => (
                 <button
@@ -604,8 +654,8 @@ function QuickAccessSettings() {
                   type="button"
                   onClick={() => changeRailSettings({ action: 'show-on', host })}
                   className="group/chip inline-flex items-center gap-1 rounded-md bg-background/50 py-1 pl-2 pr-1.5 text-xs text-foreground/90 transition-colors hover:bg-surface-highlight focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                  aria-label={`Show the rail on ${host}`}
-                  title="Show the rail on this site again"
+                  aria-label={t('settings.showRailOn', { host })}
+                  title={t('settings.showRailAgain')}
                 >
                   {host}
                   <X className="w-3 h-3 text-muted-foreground group-hover/chip:text-foreground" />
@@ -616,28 +666,32 @@ function QuickAccessSettings() {
         )}
 
         <div className="flex flex-col gap-0.5 pt-3 border-t border-border/50">
-          <span className="text-[11px] text-muted-foreground pb-1">Keyboard shortcuts</span>
+          <span className="text-[11px] text-muted-foreground pb-1">{t('settings.shortcuts')}</span>
           {shortcuts.map((shortcut) => (
             <button
               key={shortcut.name}
               type="button"
               onClick={openShortcutSettings}
-              title="Change in your browser's shortcut settings"
+              title={t('settings.changeShortcut')}
               className="-mx-2 flex items-center justify-between gap-3 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-surface-highlight focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
-              <span className="text-sm text-foreground/90">{shortcut.description}</span>
+              <span className="text-sm text-foreground/90">
+                {shortcut.name in SHORTCUT_LABELS
+                  ? t(SHORTCUT_LABELS[shortcut.name])
+                  : shortcut.description}
+              </span>
               {shortcut.shortcut ? (
                 <kbd className="shrink-0 rounded-md bg-background/50 px-1.5 py-0.5 font-sans text-xs text-foreground/90">
                   {shortcut.shortcut}
                 </kbd>
               ) : (
-                <span className="shrink-0 text-xs text-muted-foreground">Not set</span>
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {t('settings.shortcutNotSet')}
+                </span>
               )}
             </button>
           ))}
-          <p className="pt-1 text-[11px] text-muted-foreground">
-            Click a shortcut to change it on your browser's shortcuts page.
-          </p>
+          <p className="pt-1 text-[11px] text-muted-foreground">{t('settings.shortcutsHint')}</p>
         </div>
       </div>
     </section>

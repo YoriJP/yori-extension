@@ -48,7 +48,7 @@ export function handleAiPort(port: Port): void {
       );
       post({ type: 'result', value });
     } catch (err) {
-      post({ type: 'error', message: describeAiError(err) });
+      post({ type: 'error', ...describeAiError(err) });
     }
   });
 }

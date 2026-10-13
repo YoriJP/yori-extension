@@ -1,3 +1,4 @@
+import { useI18n } from '@/hooks';
 import { colors } from '@/lib/design';
 import { useState } from 'react';
 
@@ -8,6 +9,7 @@ interface YouTubeSummarizeButtonProps {
 const iconUrl = browser.runtime.getURL('/icon/128.png');
 
 export function YouTubeSummarizeButton({ onClick }: YouTubeSummarizeButtonProps) {
+  const t = useI18n();
   const [isHovered, setIsHovered] = useState(false);
 
   return (
@@ -36,7 +38,7 @@ export function YouTubeSummarizeButton({ onClick }: YouTubeSummarizeButtonProps)
           ? `0 4px 12px ${colors.accent.glow}`
           : `0 2px 8px ${colors.accent.glow}`,
       }}
-      title="Summarize video transcript with Yori"
+      title={t('summarize.youtubeTitle')}
     >
       <img
         src={iconUrl}
@@ -45,7 +47,7 @@ export function YouTubeSummarizeButton({ onClick }: YouTubeSummarizeButtonProps)
         height="24"
         style={{ marginLeft: '-2px', marginRight: '2px' }}
       />
-      <span>Summarize</span>
+      <span>{t('common.summarize')}</span>
     </button>
   );
 }

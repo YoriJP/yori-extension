@@ -82,6 +82,10 @@ export type {
 // Alias for backward compatibility
 export type { TranslateResult as StructuredResult } from './ai/schemas';
 
+export type Locale = 'en' | 'zh-Hant' | 'zh-Hans' | 'ja';
+
+export type InterfaceLocale = 'auto' | Locale;
+
 export interface Settings {
   nativeLanguage?: LangCode;
   learningLanguage?: LangCode;
@@ -93,6 +97,7 @@ export interface Settings {
   ttsRate: number;
   ttsVolume: number;
   theme: 'light' | 'dark' | 'system';
+  interfaceLocale: InterfaceLocale;
   fontSize: number;
   autoTranslate: boolean;
   showIconOnSelection: boolean;
@@ -114,6 +119,7 @@ export const defaultSettings: Settings = {
   ttsRate: 1,
   ttsVolume: 100,
   theme: 'system',
+  interfaceLocale: 'auto',
   fontSize: 14,
   autoTranslate: true,
   showIconOnSelection: true,

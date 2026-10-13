@@ -1,3 +1,4 @@
+import { LocalizedError } from '../i18n';
 import { calculateTargetLang, detectLanguage, isSingleWord } from '../lang';
 import { getSettings } from '../storage';
 import type { LangCode, ResponseStyle, TranslateMode, TranslationFormality } from '../types';
@@ -48,7 +49,7 @@ export async function translate(options: TranslateOptions): Promise<TranslateOut
   const formality = options.formality ?? settingsFormality;
 
   if (!nativeLanguage || !learningLanguage) {
-    throw new Error('Please complete setup in extension settings');
+    throw new LocalizedError('error.setupIncomplete');
   }
 
   const sourceLang = options.sourceLang || detectLanguage(text);

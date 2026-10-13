@@ -1,3 +1,4 @@
+import { useI18n } from '@/hooks';
 import { cn, copyRichText, copyText } from '@/lib/utils';
 import { Check, Copy } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -10,6 +11,7 @@ interface CopyButtonProps {
 }
 
 export function CopyButton({ getText, getHtml, size = 'sm' }: CopyButtonProps) {
+  const t = useI18n();
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -36,8 +38,8 @@ export function CopyButton({ getText, getHtml, size = 'sm' }: CopyButtonProps) {
         'transition-colors text-muted-foreground hover:text-foreground hover:bg-muted',
         size === 'sm' ? 'p-1.5 rounded-md' : 'p-2 rounded-lg',
       )}
-      title={copied ? 'Copied' : 'Copy'}
-      aria-label={copied ? 'Copied' : 'Copy'}
+      title={copied ? t('common.copied') : t('common.copy')}
+      aria-label={copied ? t('common.copied') : t('common.copy')}
     >
       {copied ? (
         <Check className={cn(iconClassName, 'text-success')} />

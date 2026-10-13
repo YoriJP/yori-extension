@@ -1,17 +1,23 @@
 import { InlineSettings } from '@/components/InlineSettings';
 import { Onboarding } from '@/components/Onboarding';
-import { useSettings, useTheme } from '@/hooks';
-import { useState } from 'react';
+import { useI18n, useLangAttribute, useSettings, useTheme } from '@/hooks';
+import { useEffect, useState } from 'react';
 
 export function Options() {
+  const t = useI18n();
   const { settings, isLoading } = useSettings();
   useTheme(settings.theme);
+  useLangAttribute();
+
+  useEffect(() => {
+    document.title = `Yori - ${t('settings.title')}`;
+  }, [t]);
   const [forceTutorial, setForceTutorial] = useState(false);
 
   if (isLoading) {
     return (
       <div className="font-sans min-h-screen bg-background flex items-center justify-center">
-        <span className="text-muted-foreground">Loading...</span>
+        <span className="text-muted-foreground">{t('common.loading')}</span>
       </div>
     );
   }
