@@ -7,6 +7,8 @@ import type { MessageKey, Messages } from './types';
 
 export type { MessageKey } from './types';
 
+export const LOCALE_CHANGED_MESSAGE = 'locale-changed';
+
 const catalogs: Record<Locale, Messages> = { en, 'zh-Hant': zhHant, 'zh-Hans': zhHans, ja };
 
 /** Labels stay in their own language so users can find theirs whatever the current locale. */

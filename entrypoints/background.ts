@@ -1,5 +1,5 @@
 import { handleAiPort } from '@/lib/ai/server';
-import { type MessageKey, createTranslator } from '@/lib/i18n';
+import { LOCALE_CHANGED_MESSAGE, type MessageKey, createTranslator } from '@/lib/i18n';
 import {
   RAIL_CHANGED_MESSAGE,
   type RailShortcuts,
@@ -23,17 +23,29 @@ import {
   type ChromeTtsSpeakMessage,
 } from '@/lib/tts/chrome-tts';
 import { getLocale } from '@/lib/tts/locales';
+import type { InterfaceLocale } from '@/lib/types';
 
 const MENU_TITLES: Record<string, MessageKey> = {
   'translate-selection': 'contextMenu.translate',
   'summarize-page': 'contextMenu.summarize',
 };
 
+let knownLocale: InterfaceLocale | null = null;
+
 async function localizeMenus() {
   const { interfaceLocale } = await getRedactedSettings();
+  const changed = knownLocale !== null && interfaceLocale !== knownLocale;
+  knownLocale = interfaceLocale;
+
   const t = createTranslator(interfaceLocale);
   for (const [id, key] of Object.entries(MENU_TITLES)) {
     await browser.contextMenus.update(id, { title: t(key) }).catch(() => {});
+  }
+
+  // Page UI can't watch settings, and the rail and YouTube button stay mounted, so tell open tabs.
+  if (!changed) return;
+  for (const tab of await browser.tabs.query({})) {
+    if (tab.id) browser.tabs.sendMessage(tab.id, { type: LOCALE_CHANGED_MESSAGE }).catch(() => {});
   }
 }
 

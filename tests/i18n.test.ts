@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'bun:test';
 import { APICallError } from 'ai';
 import { describeAiError } from '../lib/ai/errors';
-import { LocalizedError, createTranslator, describeError, getThinkingLabel } from '../lib/i18n';
+import {
+  LocalizedError,
+  createTranslator,
+  describeError,
+  getThinkingLabel,
+  resolveLocale,
+} from '../lib/i18n';
 import { en } from '../lib/i18n/locales/en';
 import { ja } from '../lib/i18n/locales/ja';
 import { zhHans } from '../lib/i18n/locales/zh-Hans';
@@ -21,6 +27,33 @@ describe('locales', () => {
       expect(message.trim()).not.toBe('');
       expect(placeholders(message)).toEqual(placeholders(english));
     }
+  });
+});
+
+describe('resolveLocale', () => {
+  const withBrowserLanguage = (language: string) =>
+    Object.defineProperty(globalThis.navigator, 'language', {
+      value: language,
+      configurable: true,
+    });
+
+  it.each([
+    ['zh-TW', 'zh-Hant'],
+    ['zh-Hant-HK', 'zh-Hant'],
+    ['zh-MO', 'zh-Hant'],
+    ['zh-CN', 'zh-Hans'],
+    ['zh-SG', 'zh-Hans'],
+    ['zh-Hans-CN', 'zh-Hans'],
+    ['ja-JP', 'ja'],
+    ['fr-FR', 'en'],
+  ])('follows the browser language %s as %s', (language, locale) => {
+    withBrowserLanguage(language);
+    expect(resolveLocale('auto')).toBe(locale as ReturnType<typeof resolveLocale>);
+  });
+
+  it('keeps an explicit choice', () => {
+    withBrowserLanguage('zh-TW');
+    expect(resolveLocale('ja')).toBe('ja');
   });
 });
 

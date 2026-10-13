@@ -195,7 +195,13 @@ export function detectSystemLanguage(): LangCode {
     return langMap[browserLang];
   }
 
-  const prefix = browserLang.split('-')[0];
+  const [prefix, ...subtags] = browserLang.split('-');
+  // Chinese tags name the script or a region, like zh-Hans-CN or zh-SG, more often than an exact entry.
+  if (prefix === 'zh') {
+    if (subtags.some((tag) => ['hans', 'cn', 'sg', 'my'].includes(tag))) return 'zh-Hans';
+    if (subtags.some((tag) => ['hant', 'tw', 'hk', 'mo'].includes(tag))) return 'zh-Hant';
+  }
+
   if (langMap[prefix]) {
     return langMap[prefix];
   }
