@@ -44,6 +44,8 @@ describe('resolveLocale', () => {
     ['zh-CN', 'zh-Hans'],
     ['zh-SG', 'zh-Hans'],
     ['zh-Hans-CN', 'zh-Hans'],
+    ['zh-Hant-CN', 'zh-Hant'],
+    ['zh-Hans-TW', 'zh-Hans'],
     ['ja-JP', 'ja'],
     ['fr-FR', 'en'],
   ])('follows the browser language %s as %s', (language, locale) => {
