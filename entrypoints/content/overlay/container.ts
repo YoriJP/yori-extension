@@ -10,6 +10,12 @@ function applyShadowStyles(shadow: ShadowRoot) {
     tailwindLink.href = browser.runtime.getURL(
       'content-scripts/content.css' as import('wxt/browser').PublicPath,
     );
+    // A failed load leaves no sheet and fires no more events, so record that it finished either way.
+    const settle = () => {
+      tailwindLink.dataset.settled = '';
+    };
+    tailwindLink.addEventListener('load', settle, { once: true });
+    tailwindLink.addEventListener('error', settle, { once: true });
     shadow.appendChild(tailwindLink);
   }
 
@@ -74,7 +80,7 @@ export function getContainer(): HTMLDivElement {
 /** Resolves once the overlay's stylesheet has loaded, or failed to. */
 export function whenStylesLoaded(): Promise<void> {
   const link = getContainer().shadowRoot?.querySelector<HTMLLinkElement>(TAILWIND_LINK_SELECTOR);
-  if (!link || link.sheet) return Promise.resolve();
+  if (!link || link.sheet || 'settled' in link.dataset) return Promise.resolve();
   return new Promise((resolve) => {
     link.addEventListener('load', () => resolve(), { once: true });
     link.addEventListener('error', () => resolve(), { once: true });

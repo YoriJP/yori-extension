@@ -40,10 +40,13 @@ export function createRailController({
   let root: ReactDOM.Root | null = null;
   let view: RailView | null = null;
   let isSteppedAside = false;
+  // Bumped on removal, so a refresh still waiting on styles doesn't bring the rail back.
+  let generation = 0;
 
   const findWrapper = () => getInnerContainer().querySelector<HTMLElement>(`#${RAIL_WRAPPER_ID}`);
 
   const remove = () => {
+    generation++;
     root?.unmount();
     root = null;
     findWrapper()?.remove();
@@ -88,9 +91,9 @@ export function createRailController({
       return;
     }
     // Mounting before the stylesheet applies flashes the rail unstyled and skips its slide-in.
+    const current = generation;
     await whenStylesLoaded();
-    // A later refresh may have hidden it meanwhile.
-    if (view?.visible) render(view);
+    if (current === generation) render(view);
   };
 
   const toggleHere = async () => {
