@@ -8,7 +8,7 @@ import {
 } from '@/lib/rail';
 import ReactDOM from 'react-dom/client';
 import { CONTAINER_ID, RAIL_WRAPPER_ID } from './constants';
-import { getInnerContainer } from './container';
+import { getInnerContainer, whenStylesLoaded } from './container';
 
 export interface RailControllerOptions {
   onSummarize: () => void;
@@ -83,11 +83,14 @@ export function createRailController({
     } catch {
       return;
     }
-    if (view?.visible) {
-      render(view);
-    } else {
+    if (!view?.visible) {
       remove();
+      return;
     }
+    // Mounting before the stylesheet applies flashes the rail unstyled and skips its slide-in.
+    await whenStylesLoaded();
+    // A later refresh may have hidden it meanwhile.
+    if (view?.visible) render(view);
   };
 
   const toggleHere = async () => {

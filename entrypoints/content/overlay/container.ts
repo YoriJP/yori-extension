@@ -1,7 +1,9 @@
 import { CONTAINER_ID, INNER_ID } from './constants';
 
+const TAILWIND_LINK_SELECTOR = 'link[data-yori-style="tailwind"]';
+
 function applyShadowStyles(shadow: ShadowRoot) {
-  if (!shadow.querySelector('link[data-yori-style="tailwind"]')) {
+  if (!shadow.querySelector(TAILWIND_LINK_SELECTOR)) {
     const tailwindLink = document.createElement('link');
     tailwindLink.rel = 'stylesheet';
     tailwindLink.dataset.yoriStyle = 'tailwind';
@@ -40,9 +42,12 @@ export function getContainer(): HTMLDivElement {
 
   const inner = document.createElement('div');
   inner.id = INNER_ID;
+  // The stylesheet loads after the overlay first renders; until then everything would flash unstyled.
+  inner.style.visibility = 'hidden';
   shadow.appendChild(inner);
 
   document.body.appendChild(container);
+  whenStylesLoaded().then(() => inner.style.removeProperty('visibility'));
 
   // Keep page handlers (e.g. YouTube's "k"/"f" shortcuts) from reacting to input inside the overlay.
   const stopEvents = [
@@ -64,6 +69,16 @@ export function getContainer(): HTMLDivElement {
   }
 
   return container;
+}
+
+/** Resolves once the overlay's stylesheet has loaded, or failed to. */
+export function whenStylesLoaded(): Promise<void> {
+  const link = getContainer().shadowRoot?.querySelector<HTMLLinkElement>(TAILWIND_LINK_SELECTOR);
+  if (!link || link.sheet) return Promise.resolve();
+  return new Promise((resolve) => {
+    link.addEventListener('load', () => resolve(), { once: true });
+    link.addEventListener('error', () => resolve(), { once: true });
+  });
 }
 
 export function getInnerContainer(): HTMLDivElement {
