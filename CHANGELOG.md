@@ -3,6 +3,13 @@
 Each release publishes its section below as the GitHub release notes. Write for testers: what they
 can do or will notice, not how the code changed.
 
+## Unreleased
+
+- The edge tab no longer flashes dark and open for a moment when a page loads. It slides in from the
+  edge instead.
+- The tab picks its light or dark look more reliably. It no longer depends on how fast the page
+  loads, and it updates within a second when what's under it changes.
+
 ## 0.11.0-beta
 
 - Yori now has a light theme. Pick System, Light, or Dark under Settings → Preferences →

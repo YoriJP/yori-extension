@@ -40,6 +40,8 @@ const DRAG_THRESHOLD_PX = 4;
 const OPEN_DELAY_MS = 120;
 const CLOSE_DELAY_MS = 350;
 const THEME_SAMPLE_DELAY_MS = 150;
+// Catches what no event reports, like content that renders late or panels that open under the rail.
+const THEME_POLL_MS = 1000;
 
 const surfaceClass =
   'border border-r-0 border-border bg-background/95 text-foreground shadow-[0_4px_16px_-4px_rgba(0,0,0,0.25)] backdrop-blur-md';
@@ -384,7 +386,7 @@ const clamp = (value: number, min: number, max: number) => Math.min(Math.max(val
 
 /**
  * The look of the page right under the rail, so it blends in on light and dark sites and sections.
- * Re-sampled as the page scrolls or switches theme.
+ * Re-sampled as the page scrolls, switches theme, or changes under the rail.
  */
 function usePageTheme(y: number, overlayHost: Element | null, enabled: boolean): ColorTheme {
   const [theme, setTheme] = useState<ColorTheme>(() => samplePageTheme(y, overlayHost));
@@ -402,6 +404,9 @@ function usePageTheme(y: number, overlayHost: Element | null, enabled: boolean):
     };
 
     sample();
+    const poll = window.setInterval(() => {
+      if (document.visibilityState === 'visible') sample();
+    }, THEME_POLL_MS);
     const observer = new MutationObserver(sampleSoon);
     for (const element of [document.documentElement, document.body]) {
       observer.observe(element, { attributes: true });
@@ -412,6 +417,7 @@ function usePageTheme(y: number, overlayHost: Element | null, enabled: boolean):
 
     return () => {
       window.clearTimeout(timer);
+      window.clearInterval(poll);
       observer.disconnect();
       colorScheme.removeEventListener('change', sampleSoon);
       window.removeEventListener('scroll', sampleSoon, { capture: true });
@@ -428,9 +434,10 @@ function usePageTheme(y: number, overlayHost: Element | null, enabled: boolean):
 
 function samplePageTheme(y: number, overlayHost: Element | null): ColorTheme {
   const x = window.innerWidth - TAB_WIDTH_OPEN / 2;
-  const pageElement = document.elementsFromPoint(x, y).find((element) => element !== overlayHost);
-
-  for (let element = pageElement ?? null; element; element = element.parentElement) {
+  // Everything painted at the point, topmost first. Walking up from the topmost element instead would
+  // read a transparent overlay's parent rather than what shows through it.
+  for (const element of document.elementsFromPoint(x, y)) {
+    if (element === overlayHost) continue;
     const theme = themeOfRgba(readRgba(getComputedStyle(element).backgroundColor));
     if (theme) return theme;
   }

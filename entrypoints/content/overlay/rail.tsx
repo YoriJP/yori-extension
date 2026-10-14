@@ -8,7 +8,7 @@ import {
 } from '@/lib/rail';
 import ReactDOM from 'react-dom/client';
 import { CONTAINER_ID, RAIL_WRAPPER_ID } from './constants';
-import { getInnerContainer } from './container';
+import { getInnerContainer, whenStylesLoaded } from './container';
 
 export interface RailControllerOptions {
   onSummarize: () => void;
@@ -40,10 +40,13 @@ export function createRailController({
   let root: ReactDOM.Root | null = null;
   let view: RailView | null = null;
   let isSteppedAside = false;
+  // Bumped on removal, so a refresh still waiting on styles doesn't bring the rail back.
+  let generation = 0;
 
   const findWrapper = () => getInnerContainer().querySelector<HTMLElement>(`#${RAIL_WRAPPER_ID}`);
 
   const remove = () => {
+    generation++;
     root?.unmount();
     root = null;
     findWrapper()?.remove();
@@ -83,11 +86,14 @@ export function createRailController({
     } catch {
       return;
     }
-    if (view?.visible) {
-      render(view);
-    } else {
+    if (!view?.visible) {
       remove();
+      return;
     }
+    // Mounting before the stylesheet applies flashes the rail unstyled and skips its slide-in.
+    const current = generation;
+    await whenStylesLoaded();
+    if (current === generation) render(view);
   };
 
   const toggleHere = async () => {
