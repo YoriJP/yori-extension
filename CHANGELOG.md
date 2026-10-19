@@ -11,6 +11,7 @@ can do or will notice, not how the code changed.
   loads, and it updates within a second when what's under it changes.
 - Words written only in kanji, like 魅力 or 電車, now read as Japanese if you're learning or speak
   Japanese but not Chinese, and as Chinese if you have Chinese but not Japanese.
+- Translating a single word now shows example sentences with their translations under the result.
 
 ## 0.11.0-beta
 

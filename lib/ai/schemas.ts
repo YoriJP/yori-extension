@@ -1,9 +1,16 @@
 import { z } from 'zod';
 
+const examplesSchema = z.array(
+  z.object({
+    sentence: z.string().describe('Example sentence using the word'),
+    translation: z.string().describe('Translation of the example'),
+  }),
+);
+
 export const wordTranslateSchema = z.object({
   translation: z.string().describe('Natural translation'),
   pronunciation: z.string().describe('Pronunciation of the learning language word'),
-  examples: z.array(z.string()).optional().describe('Bilingual example sentences'),
+  examples: examplesSchema.optional().describe('1-2 bilingual example sentences'),
   insights: z.array(z.string()).optional().describe('Learning points in the explanation language'),
 });
 
@@ -53,15 +60,7 @@ export const contextWordSchema = z.object({
     )
     .optional()
     .describe('Other meanings in different contexts'),
-  examples: z
-    .array(
-      z.object({
-        sentence: z.string().describe('Example sentence in the source language'),
-        translation: z.string().describe('Translation of the example'),
-      }),
-    )
-    .optional()
-    .describe('2-3 bilingual example sentences'),
+  examples: examplesSchema.optional().describe('2-3 bilingual example sentences'),
   insights: z.array(z.string()).optional().describe('Learning points in the explanation language'),
 });
 
