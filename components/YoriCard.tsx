@@ -81,20 +81,13 @@ function getContextOtherMeanings(
   return (result as ContextWordResult).otherMeanings;
 }
 
-function getContextExamples(
-  result: TranslateResult | null,
-): Array<{ sentence: string; translation: string }> | undefined {
-  if (!result || !('examples' in result)) return undefined;
-  const examples = (result as ContextWordResult).examples;
-  if (
-    examples &&
-    examples.length > 0 &&
-    typeof examples[0] === 'object' &&
-    'sentence' in examples[0]
-  ) {
-    return examples as Array<{ sentence: string; translation: string }>;
-  }
-  return undefined;
+type Example = { sentence: string; translation: string };
+
+// While streaming, the last example can arrive as an empty object or without its translation yet.
+function getExamples(result: TranslateResult | null): Example[] {
+  if (!result || !('examples' in result)) return [];
+  const examples = (result.examples ?? []) as Partial<Example>[];
+  return examples.filter((ex): ex is Example => !!ex?.sentence);
 }
 
 // Matches the popover's max-h-80 content area plus padding.
@@ -160,7 +153,7 @@ function SelectionPopover({
   const role = getContextRole(result);
   const idiom = getContextIdiom(result);
   const otherMeanings = getContextOtherMeanings(result);
-  const contextExamples = getContextExamples(result);
+  const examples = getExamples(result);
   const insights = getInsights(result);
   const mainText = meaning || getMainText(result);
 
@@ -237,12 +230,12 @@ function SelectionPopover({
               </div>
             )}
 
-            {contextExamples && contextExamples.length > 0 && (
+            {examples.length > 0 && (
               <div className="space-y-1.5 pt-2 border-t border-border">
                 <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
                   {t('card.examples')}
                 </div>
-                {contextExamples.slice(0, 2).map((ex) => (
+                {examples.slice(0, 2).map((ex) => (
                   <div key={ex.sentence} className="text-xs space-y-0.5">
                     <div className="text-foreground/90">{ex.sentence}</div>
                     <div className="text-muted-foreground">{ex.translation}</div>
@@ -390,6 +383,7 @@ export function YoriCard({
 
   const mainText = getMainText(displayResult);
   const pronunciation = getPronunciation(displayResult);
+  const examples = getExamples(displayResult);
   const insights = getInsights(displayResult);
   const hasResult = displayResult && mainText;
 
@@ -899,6 +893,20 @@ export function YoriCard({
                             </div>
                           )}
                         </div>
+
+                        {examples.length > 0 && (
+                          <div className="space-y-2">
+                            <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
+                              {t('card.examples')}
+                            </div>
+                            {examples.map((ex) => (
+                              <div key={ex.sentence} className="text-sm space-y-0.5 select-text">
+                                <div className="text-foreground/90">{ex.sentence}</div>
+                                <div className="text-muted-foreground">{ex.translation}</div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
 
                         {insights && insights.length > 0 && (
                           <ul className="space-y-1.5">
