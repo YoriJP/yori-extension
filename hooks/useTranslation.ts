@@ -66,13 +66,14 @@ export function useTranslation({
   const [text, setTextState] = useState(initialText);
   const [mode, setModeState] = useState<TranslateMode>(initialMode);
 
-  // Source language: auto-detected from text
-  const [sourceLang, setSourceLangState] = useState<LangCode>(() => {
-    if (initialText) {
-      return detectLanguage(initialText);
-    }
-    return nativeLang;
-  });
+  // Source language override: null = auto-detect, non-null = user's explicit choice.
+  // Detection follows the current settings, which load after the first render.
+  const [sourceLangOverride, setSourceLangOverride] = useState<LangCode | null>(null);
+  const detectedLang = useMemo(
+    () => (text.trim() ? detectLanguage(text, [nativeLang, learningLang]) : nativeLang),
+    [text, nativeLang, learningLang],
+  );
+  const sourceLang = sourceLangOverride ?? detectedLang;
 
   // Target language override: null = auto-calculate, non-null = user's explicit choice
   const [targetLangOverride, setTargetLangOverride] = useState<LangCode | null>(null);
@@ -84,8 +85,6 @@ export function useTranslation({
   const [isWordMode, setIsWordMode] = useState(false);
   const [isContextMode, setIsContextMode] = useState(false);
 
-  // Previous detected language for family change detection
-  const prevDetectedRef = useRef<LangCode | null>(initialText ? detectLanguage(initialText) : null);
   // Request tracking
   const requestIdRef = useRef(0);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -184,28 +183,21 @@ export function useTranslation({
         return;
       }
 
-      const detected = detectLanguage(newText);
-      const prev = prevDetectedRef.current;
-      prevDetectedRef.current = detected;
-
-      // Only update sourceLang if the detected language actually changed
-      // This prevents unnecessary re-renders and translation triggers on every keystroke
-      if (detected !== sourceLang) {
-        setSourceLangState(detected);
-      }
+      setSourceLangOverride(null); // Back to auto-detect
 
       // Reset to auto-target if language family changed
-      if (prev && !isSameLangFamily(detected, prev)) {
+      const detected = detectLanguage(newText, [nativeLang, learningLang]);
+      if (!isSameLangFamily(detected, detectedLang)) {
         setTargetLangOverride(null); // Back to auto-calculate
       }
     },
-    [sourceLang, cancelInFlight],
+    [nativeLang, learningLang, detectedLang, cancelInFlight],
   );
 
   const setSourceLang = useCallback(
     (lang: LangCode) => {
       if (lang === sourceLang) return;
-      setSourceLangState(lang);
+      setSourceLangOverride(lang);
       setManualLangChangeVersion((v) => v + 1);
 
       // Avoid showing stale output with mismatched language labels.
@@ -251,9 +243,8 @@ export function useTranslation({
     const newText = outputText;
 
     setTextState(newText);
-    setSourceLangState(newSource);
+    setSourceLangOverride(newSource);
     setTargetLangOverride(newTarget); // Explicit choice after swap
-    prevDetectedRef.current = detectLanguage(newText);
 
     // Clear old result
     setResult(null);
@@ -273,11 +264,10 @@ export function useTranslation({
     setResult(null);
     setPartialResult(null);
     setError(null);
-    setSourceLangState(nativeLang);
+    setSourceLangOverride(null); // Back to auto-detect
     setTargetLangOverride(null); // Back to auto-calculate
-    prevDetectedRef.current = null;
     hasAutoTranslatedRef.current = false;
-  }, [nativeLang, cancelInFlight]);
+  }, [cancelInFlight]);
 
   // Auto-translate on initial mount when text comes from page selection
   useEffect(() => {

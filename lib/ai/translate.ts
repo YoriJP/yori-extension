@@ -52,7 +52,8 @@ export async function translate(options: TranslateOptions): Promise<TranslateOut
     throw new LocalizedError('error.setupIncomplete');
   }
 
-  const sourceLang = options.sourceLang || detectLanguage(text);
+  const userLangs = [nativeLanguage, learningLanguage];
+  const sourceLang = options.sourceLang || detectLanguage(text, userLangs);
 
   let targetLang = options.targetLang;
   if (!targetLang) {
@@ -70,7 +71,8 @@ export async function translate(options: TranslateOptions): Promise<TranslateOut
     context.length > text.length;
 
   const isWordMode = mode === 'translate' && !isContextMode && isSingleWord(text);
-  const contextLang = options.contextLang || (isContextMode ? detectLanguage(context) : sourceLang);
+  const contextLang =
+    options.contextLang || (isContextMode ? detectLanguage(context, userLangs) : sourceLang);
   const explainInLang = options.explainInLang || nativeLanguage;
 
   const systemPrompt = getSystemPrompt(

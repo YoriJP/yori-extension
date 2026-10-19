@@ -41,10 +41,28 @@ const langCodeMap: Record<string, LangCode> = {
   et: 'et',
 };
 
-export function detectLanguage(text: string): LangCode {
+/**
+ * Detect the language of `text`. Kanji-only text reads the same in Japanese and Chinese, so for
+ * Han text without kana or hangul, `userLangs` breaks the tie when it holds only one of the two.
+ */
+export function detectLanguage(text: string, userLangs: LangCode[] = []): LangCode {
   const cleanText = text.trim();
   if (!cleanText) return 'en';
 
+  const detected = detectFromText(cleanText);
+  const isHanOnly =
+    /\p{Script=Han}/u.test(cleanText) &&
+    !/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(cleanText);
+  if (!isHanOnly || (detected !== 'ja' && !detected.startsWith('zh'))) return detected;
+
+  const knowsJapanese = userLangs.includes('ja');
+  const knowsChinese = userLangs.some((lang) => lang.startsWith('zh'));
+  if (knowsJapanese && !knowsChinese) return 'ja';
+  if (knowsChinese && !knowsJapanese) return detectZhLangCode(cleanText);
+  return detected;
+}
+
+function detectFromText(cleanText: string): LangCode {
   const detected = tinyldDetect(cleanText);
 
   if (detected === 'zh') {
