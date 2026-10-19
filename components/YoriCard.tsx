@@ -743,7 +743,7 @@ export function YoriCard({
                   </div>
 
                   {((summaryResult || summaryPartialResult)?.content || summarizeError) && (
-                    <div className="flex items-center justify-end gap-1 pt-2.5 border-t border-border/40">
+                    <div className="flex items-center justify-end gap-1 pt-2.5">
                       {(summaryResult || summaryPartialResult)?.content && (
                         <CopyButton
                           getText={() => (summaryResult || summaryPartialResult)?.content || ''}
@@ -918,7 +918,7 @@ export function YoriCard({
                   </div>
 
                   {hasResult && (
-                    <div className="flex items-center justify-end gap-1.5 pt-2.5 border-t border-border/50">
+                    <div className="flex items-center justify-end gap-1.5 pt-2.5">
                       {speechError && settings.ttsEnabled && lastSpeechTarget === 'output' && (
                         <span className="mr-auto text-xs text-destructive">
                           {describeError(speechError, t)}
