@@ -1,0 +1,8 @@
+{
+  "extName": {
+    "message": "Yori：AI 翻訳・推敲・要約"
+  },
+  "extDescription": {
+    "message": "選択したテキストを AI で翻訳・推敲・要約。Google AI、OpenAI、OpenRouter の自分の API キーで使えます。"
+  }
+}
