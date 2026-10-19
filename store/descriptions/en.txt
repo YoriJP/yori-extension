@@ -2,7 +2,7 @@ Select text on any page and Yori translates it, with short notes on the grammar 
 
 TRANSLATE
 • Select text and click the Yori icon, press Alt+Shift+Y (Option+Shift+Y on Mac), or right-click and choose Translate with Yori.
-• Select a single word to get its meaning and reading, with a note on how it's used.
+• Select a single word to get its meaning and reading, with example sentences.
 • Select a word inside a translation to see what it means in that sentence.
 
 POLISH
