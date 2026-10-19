@@ -21,6 +21,38 @@ describe('detectLanguage', () => {
     expect(detectLanguage('汉字')).toBe('zh-Hans');
     expect(detectLanguage('漢字')).toBe('zh-Hant');
   });
+
+  describe('kanji-only text', () => {
+    const kanjiWords = ['魅力', '勉強', '電車'];
+
+    it('reads as Japanese for a Japanese learner or speaker without Chinese', () => {
+      for (const word of kanjiWords) {
+        expect(detectLanguage(word, ['en', 'ja'])).toBe('ja');
+        expect(detectLanguage(word, ['ja', 'en'])).toBe('ja');
+      }
+    });
+
+    it('reads as Chinese for a Chinese speaker or learner without Japanese', () => {
+      expect(detectLanguage('漢字', ['zh-Hant', 'en'])).toBe('zh-Hant');
+      expect(detectLanguage('汉字', ['zh-Hans', 'en'])).toBe('zh-Hans');
+      expect(detectLanguage('電車', ['zh-Hant', 'en'])).toBe('zh-Hant');
+      expect(detectLanguage('电车', ['en', 'zh-Hans'])).toBe('zh-Hans');
+    });
+
+    it('keeps the detected language when the user knows both', () => {
+      expect(detectLanguage('漢字', ['zh-Hant', 'ja'])).toBe('zh-Hant');
+      expect(detectLanguage('汉字', ['ja', 'zh-Hans'])).toBe('zh-Hans');
+    });
+
+    it('stays Chinese for users without Japanese', () => {
+      expect(detectLanguage('漢字', ['en', 'fr'])).toBe('zh-Hant');
+    });
+  });
+
+  it('keeps text with kana or hangul in its own language', () => {
+    expect(detectLanguage('何気ない', ['zh-Hant', 'en'])).toBe('ja');
+    expect(detectLanguage('안녕하세요', ['en', 'ja'])).toBe('ko');
+  });
 });
 
 describe('isSingleWord', () => {
