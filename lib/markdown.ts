@@ -19,9 +19,15 @@ export type MarkdownBlock =
 interface OpenList {
   list: MarkdownList;
   indent: number;
-  /** Where a sibling list of a different type at this indent belongs */
+  /** Where a sibling list of a different type at this level belongs */
   siblings: MarkdownList[] | null;
 }
+
+/**
+ * Columns past the parent's marker an item needs to nest. Smaller offsets are the optional
+ * leading spaces Markdown allows before a marker, so they stay at the parent's level.
+ */
+const NEST_INDENT = 2;
 
 function indentWidth(line: string): number {
   let width = 0;
@@ -56,30 +62,26 @@ export function parseMarkdown(text: string): MarkdownBlock[] {
   };
 
   const addListItem = (indent: number, ordered: boolean, start: number, content: string) => {
-    while (openLists.length > 0 && openLists[openLists.length - 1].indent > indent) {
+    while (openLists.length > 1 && indent < openLists[openLists.length - 2].indent + NEST_INDENT) {
       openLists.pop();
     }
 
     const item: MarkdownListItem = { content, children: [] };
     const top = openLists.at(-1);
 
-    if (top && top.indent === indent && top.list.ordered === ordered) {
+    if (top && indent >= top.indent + NEST_INDENT) {
+      const list: MarkdownList = { type: 'list', ordered, start, items: [item] };
+      const parent = top.list.items[top.list.items.length - 1];
+      parent.children.push(list);
+      openLists.push({ list, indent, siblings: parent.children });
+    } else if (top && top.list.ordered === ordered) {
       top.list.items.push(item);
     } else {
       const list: MarkdownList = { type: 'list', ordered, start, items: [item] };
-      if (top && top.indent === indent) {
-        openLists.pop();
-        if (top.siblings) top.siblings.push(list);
-        else blocks.push(list);
-        openLists.push({ list, indent, siblings: top.siblings });
-      } else if (top) {
-        const parent = top.list.items[top.list.items.length - 1];
-        parent.children.push(list);
-        openLists.push({ list, indent, siblings: parent.children });
-      } else {
-        blocks.push(list);
-        openLists.push({ list, indent, siblings: null });
-      }
+      if (top) openLists.pop();
+      if (top?.siblings) top.siblings.push(list);
+      else blocks.push(list);
+      openLists.push({ list, indent: top?.indent ?? indent, siblings: top?.siblings ?? null });
     }
 
     lastItem = item;

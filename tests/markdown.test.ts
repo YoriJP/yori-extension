@@ -63,6 +63,22 @@ describe('parseMarkdown lists', () => {
     ]);
   });
 
+  it('keeps items with a stray leading space at the same level', () => {
+    expect(parseMarkdown('- one\n - two\n- three\n  - child\n   - sibling of child')).toEqual([
+      list([
+        item('one'),
+        item('two'),
+        item('three', [list([item('child'), item('sibling of child')])]),
+      ]),
+    ]);
+  });
+
+  it('returns to the level an outdented item fits under', () => {
+    expect(parseMarkdown('- a\n    - deep\n   - still under a\n- b')).toEqual([
+      list([item('a', [list([item('deep'), item('still under a')])]), item('b')]),
+    ]);
+  });
+
   it('ends the list at a paragraph after a blank line', () => {
     expect(parseMarkdown('- a\n\nAfter.\n- b')).toEqual([
       list([item('a')]),
