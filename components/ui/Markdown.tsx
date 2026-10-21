@@ -1,4 +1,10 @@
 import { isExtensionContext, seekYouTubeVideo } from '@/lib/content';
+import {
+  type MarkdownBlock,
+  type MarkdownList,
+  type MarkdownListItem,
+  parseMarkdown,
+} from '@/lib/markdown';
 import { cn } from '@/lib/utils';
 import { type ReactNode, forwardRef, useCallback, useMemo } from 'react';
 
@@ -111,192 +117,91 @@ function processInline(text: string, onTimestampClick?: (seconds: number) => voi
   return result.length > 0 ? result : [text];
 }
 
-interface ParsedBlock {
-  type: 'paragraph' | 'heading' | 'list-item' | 'ordered-list-item' | 'blockquote';
-  content: string;
-  level?: number; // For headings (1-3) or list nesting
-  index?: number; // For ordered lists
-}
+const BULLET_STYLES = ['list-disc', 'list-[circle]', 'list-[square]'];
 
-/**
- * Parse markdown text into blocks
- */
-function parseBlocks(text: string): ParsedBlock[] {
-  const lines = text.split('\n');
-  const blocks: ParsedBlock[] = [];
-  let currentParagraph: string[] = [];
-
-  const flushParagraph = () => {
-    if (currentParagraph.length > 0) {
-      blocks.push({ type: 'paragraph', content: currentParagraph.join(' ') });
-      currentParagraph = [];
-    }
-  };
-
-  for (const line of lines) {
-    const trimmed = line.trim();
-
-    // Empty line - flush paragraph
-    if (!trimmed) {
-      flushParagraph();
-      continue;
-    }
-
-    // Heading: # ## ###
-    const headingMatch = trimmed.match(/^(#{1,3})\s+(.+)$/);
-    if (headingMatch) {
-      flushParagraph();
-      blocks.push({
-        type: 'heading',
-        level: headingMatch[1].length,
-        content: headingMatch[2],
-      });
-      continue;
-    }
-
-    // Unordered list: - item or * item
-    const ulMatch = trimmed.match(/^[-*]\s+(.+)$/);
-    if (ulMatch) {
-      flushParagraph();
-      blocks.push({ type: 'list-item', content: ulMatch[1] });
-      continue;
-    }
-
-    // Ordered list: 1. item
-    const olMatch = trimmed.match(/^(\d+)\.\s+(.+)$/);
-    if (olMatch) {
-      flushParagraph();
-      blocks.push({
-        type: 'ordered-list-item',
-        index: Number.parseInt(olMatch[1], 10),
-        content: olMatch[2],
-      });
-      continue;
-    }
-
-    // Blockquote: > text
-    const bqMatch = trimmed.match(/^>\s*(.*)$/);
-    if (bqMatch) {
-      flushParagraph();
-      blocks.push({ type: 'blockquote', content: bqMatch[1] });
-      continue;
-    }
-
-    // Regular text - add to paragraph
-    currentParagraph.push(trimmed);
-  }
-
-  flushParagraph();
-  return blocks;
-}
-
-/**
- * Render parsed blocks to React elements
- */
-function renderBlocks(
-  blocks: ParsedBlock[],
+function renderList(
+  list: MarkdownList,
+  key: number,
+  depth: number,
   onTimestampClick?: (seconds: number) => void,
-): ReactNode[] {
-  const result: ReactNode[] = [];
-  let listItems: ReactNode[] = [];
-  let listType: 'ul' | 'ol' | null = null;
+): ReactNode {
+  const ListTag = list.ordered ? 'ol' : 'ul';
+  const markerClass = list.ordered
+    ? 'list-decimal'
+    : BULLET_STYLES[Math.min(depth, BULLET_STYLES.length - 1)];
 
-  const flushList = () => {
-    if (listItems.length > 0) {
-      if (listType === 'ul') {
-        result.push(
-          <ul
-            key={result.length}
-            className="list-disc list-inside space-y-1.5 my-2 text-sm text-foreground/90"
-          >
-            {listItems}
-          </ul>,
-        );
-      } else {
-        result.push(
-          <ol
-            key={result.length}
-            className="list-decimal list-inside space-y-1.5 my-2 text-sm text-foreground/90"
-          >
-            {listItems}
-          </ol>,
-        );
-      }
-      listItems = [];
-      listType = null;
-    }
-  };
+  return (
+    <ListTag
+      key={key}
+      start={list.ordered && list.start !== 1 ? list.start : undefined}
+      className={cn(
+        'list-outside pl-5 space-y-1.5 text-sm text-foreground/90 marker:text-muted-foreground',
+        markerClass,
+        depth === 0 ? 'my-2' : 'mt-1.5',
+      )}
+    >
+      {list.items.map((item, i) => renderListItem(item, i, depth, onTimestampClick))}
+    </ListTag>
+  );
+}
 
-  for (let i = 0; i < blocks.length; i++) {
-    const block = blocks[i];
+function renderListItem(
+  item: MarkdownListItem,
+  key: number,
+  depth: number,
+  onTimestampClick?: (seconds: number) => void,
+): ReactNode {
+  return (
+    <li key={key} className="pl-0.5">
+      {processInline(item.content, onTimestampClick)}
+      {item.children.map((child, i) => renderList(child, i, depth + 1, onTimestampClick))}
+    </li>
+  );
+}
 
-    if (block.type === 'list-item') {
-      if (listType !== 'ul') {
-        flushList();
-        listType = 'ul';
-      }
-      listItems.push(
-        <li key={listItems.length}>{processInline(block.content, onTimestampClick)}</li>,
-      );
-      continue;
-    }
+const HEADING_CLASSES = {
+  h1: 'text-lg font-semibold text-foreground mt-4 mb-2 first:mt-0',
+  h2: 'text-base font-semibold text-foreground mt-3 mb-1.5 first:mt-0',
+  h3: 'text-sm font-semibold text-foreground mt-2 mb-1 first:mt-0',
+};
 
-    if (block.type === 'ordered-list-item') {
-      if (listType !== 'ol') {
-        flushList();
-        listType = 'ol';
-      }
-      listItems.push(
-        <li key={listItems.length}>{processInline(block.content, onTimestampClick)}</li>,
-      );
-      continue;
-    }
-
-    // Not a list item - flush any pending list
-    flushList();
-
-    if (block.type === 'heading') {
-      const HeadingTag = `h${block.level}` as 'h1' | 'h2' | 'h3';
-      const headingClasses = {
-        h1: 'text-lg font-semibold text-foreground mt-4 mb-2 first:mt-0',
-        h2: 'text-base font-semibold text-foreground mt-3 mb-1.5 first:mt-0',
-        h3: 'text-sm font-semibold text-foreground mt-2 mb-1 first:mt-0',
-      };
-      result.push(
-        <HeadingTag key={i} className={headingClasses[HeadingTag]}>
+function renderBlock(
+  block: MarkdownBlock,
+  key: number,
+  onTimestampClick?: (seconds: number) => void,
+): ReactNode {
+  switch (block.type) {
+    case 'list':
+      return renderList(block, key, 0, onTimestampClick);
+    case 'heading': {
+      const HeadingTag = `h${block.level}` as const;
+      return (
+        <HeadingTag key={key} className={HEADING_CLASSES[HeadingTag]}>
           {processInline(block.content, onTimestampClick)}
-        </HeadingTag>,
+        </HeadingTag>
       );
-      continue;
     }
-
-    if (block.type === 'blockquote') {
-      result.push(
+    case 'blockquote':
+      return (
         <blockquote
-          key={i}
+          key={key}
           className="border-l-2 border-accent/50 pl-3 my-2 text-muted-foreground italic"
         >
           {processInline(block.content, onTimestampClick)}
-        </blockquote>,
+        </blockquote>
       );
-      continue;
-    }
-
-    // Paragraph
-    result.push(
-      <p key={i} className="text-sm text-foreground/90 leading-relaxed mb-2 last:mb-0">
-        {processInline(block.content, onTimestampClick)}
-      </p>,
-    );
+    case 'paragraph':
+      return (
+        <p key={key} className="text-sm text-foreground/90 leading-relaxed mb-2 last:mb-0">
+          {processInline(block.content, onTimestampClick)}
+        </p>
+      );
   }
-
-  flushList();
-  return result;
 }
 
 /**
  * Lightweight markdown renderer component
- * Supports: headings, bold, italic, lists, blockquotes, inline code, timestamps
+ * Supports: headings, bold, italic, nested lists, blockquotes, inline code, timestamps
  */
 export const Markdown = forwardRef<HTMLDivElement, MarkdownProps>(function Markdown(
   { children, className, enableTimestampLinks = false },
@@ -307,8 +212,8 @@ export const Markdown = forwardRef<HTMLDivElement, MarkdownProps>(function Markd
   }, []);
 
   const rendered = useMemo(() => {
-    const blocks = parseBlocks(children);
-    return renderBlocks(blocks, enableTimestampLinks ? handleTimestampClick : undefined);
+    const onTimestampClick = enableTimestampLinks ? handleTimestampClick : undefined;
+    return parseMarkdown(children).map((block, i) => renderBlock(block, i, onTimestampClick));
   }, [children, enableTimestampLinks, handleTimestampClick]);
 
   return (
