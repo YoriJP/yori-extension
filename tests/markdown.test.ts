@@ -79,6 +79,17 @@ describe('parseMarkdown lists', () => {
     ]);
   });
 
+  it('nests under an outdented sibling relative to its own marker', () => {
+    expect(parseMarkdown('- a\n    - b\n  - c\n    - d\n  1. e\n    - f')).toEqual([
+      list([
+        item('a', [
+          list([item('b'), item('c', [list([item('d')])])]),
+          list([item('e', [list([item('f')])])], true),
+        ]),
+      ]),
+    ]);
+  });
+
   it('ends the list at a paragraph after a blank line', () => {
     expect(parseMarkdown('- a\n\nAfter.\n- b')).toEqual([
       list([item('a')]),

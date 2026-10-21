@@ -18,6 +18,7 @@ export type MarkdownBlock =
 
 interface OpenList {
   list: MarkdownList;
+  /** Marker indent of the latest item at this level, which children nest relative to */
   indent: number;
   /** Where a sibling list of a different type at this level belongs */
   siblings: MarkdownList[] | null;
@@ -76,12 +77,13 @@ export function parseMarkdown(text: string): MarkdownBlock[] {
       openLists.push({ list, indent, siblings: parent.children });
     } else if (top && top.list.ordered === ordered) {
       top.list.items.push(item);
+      top.indent = indent;
     } else {
       const list: MarkdownList = { type: 'list', ordered, start, items: [item] };
       if (top) openLists.pop();
       if (top?.siblings) top.siblings.push(list);
       else blocks.push(list);
-      openLists.push({ list, indent: top?.indent ?? indent, siblings: top?.siblings ?? null });
+      openLists.push({ list, indent, siblings: top?.siblings ?? null });
     }
 
     lastItem = item;
