@@ -738,12 +738,6 @@ export function YoriCard({
 
                   {((summaryResult || summaryPartialResult)?.content || summarizeError) && (
                     <div className="flex items-center justify-end gap-1 pt-2.5">
-                      {(summaryResult || summaryPartialResult)?.content && (
-                        <CopyButton
-                          getText={() => (summaryResult || summaryPartialResult)?.content || ''}
-                          getHtml={() => summaryMarkdownRef.current?.innerHTML || ''}
-                        />
-                      )}
                       {!isSummarizing && (
                         <button
                           type="button"
@@ -753,6 +747,12 @@ export function YoriCard({
                         >
                           <RotateCcw className="w-4 h-4" />
                         </button>
+                      )}
+                      {(summaryResult || summaryPartialResult)?.content && (
+                        <CopyButton
+                          getText={() => (summaryResult || summaryPartialResult)?.content || ''}
+                          getHtml={() => summaryMarkdownRef.current?.innerHTML || ''}
+                        />
                       )}
                     </div>
                   )}
@@ -932,6 +932,16 @@ export function YoriCard({
                           {describeError(speechError, t)}
                         </span>
                       )}
+                      {!translation.isLoading && (
+                        <button
+                          type="button"
+                          onClick={() => translation.translate()}
+                          className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+                          title={t('common.retry')}
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                       {mainText && settings.ttsEnabled && (
                         <button
                           type="button"
@@ -969,16 +979,6 @@ export function YoriCard({
                         </button>
                       )}
                       <CopyButton getText={() => mainText} />
-                      {!translation.isLoading && (
-                        <button
-                          type="button"
-                          onClick={() => translation.translate()}
-                          className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-                          title={t('common.retry')}
-                        >
-                          <RotateCcw className="w-3.5 h-3.5" />
-                        </button>
-                      )}
                     </div>
                   )}
                 </div>
