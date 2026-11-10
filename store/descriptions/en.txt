@@ -1,0 +1,25 @@
+Select text on any page and Yori translates it, with short notes on the grammar and nuance worth learning. It works with your own AI key, and there is no Yori server in between.
+
+TRANSLATE
+• Select text and click the Yori icon, press Alt+Shift+Y (Option+Shift+Y on Mac), or right-click and choose Translate with Yori.
+• Select a single word to get its meaning and reading, with example sentences.
+• Select a word inside a translation to see what it means in that sentence.
+
+POLISH
+• Fix grammar and wording in your own writing, from the toolbar or with Alt+Shift+P.
+• See exactly what changed, and why.
+
+SUMMARIZE
+• Summarize an article from the tab on the edge of the page, or with Alt+Shift+U.
+• Summarize a YouTube video from its transcript.
+
+LISTEN
+• Hear the original text or the translation read aloud.
+
+YOUR KEY, YOUR PROVIDER
+• Use Google AI (free tier available), OpenAI, or OpenRouter.
+• Your text goes straight from your browser to the provider you pick. Yori has no server, no analytics, and no account.
+
+Yori's interface comes in English, 繁體中文, 简体中文, and 日本語, with light and dark themes.
+
+Setup takes a minute: choose the language you speak and the one you're learning, then paste an API key. You can get a free key from Google AI Studio at https://aistudio.google.com/apikey.

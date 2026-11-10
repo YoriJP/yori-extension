@@ -1,0 +1,8 @@
+{
+  "extName": {
+    "message": "Yori：AI 翻译、润色与摘要"
+  },
+  "extDescription": {
+    "message": "在任何网页上用 AI 翻译、润色和摘要文本。使用你自己的 Google AI、OpenAI 或 OpenRouter API 密钥。"
+  }
+}

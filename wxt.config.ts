@@ -62,8 +62,12 @@ export default defineConfig({
   outDir: 'dist',
   modules: ['@wxt-dev/module-react'],
   manifest: ({ browser }) => ({
-    name: 'Yori',
-    description: 'AI-powered translation at your fingertips',
+    // Name and description are the store listing's title and summary, translated in public/_locales.
+    name: '__MSG_extName__',
+    short_name: 'Yori',
+    description: '__MSG_extDescription__',
+    default_locale: 'en',
+    action: { default_title: 'Yori' },
     // Firefox has no tts API; Yori falls back to the browser's speech synthesis there.
     // unlimitedStorage keeps the browser from evicting the IndexedDB that holds API keys.
     permissions: [
