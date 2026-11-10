@@ -16,8 +16,7 @@ here when a permission or data flow changes.
 The screenshots show the real extension on made-up pages, with the AI provider's replies mocked.
 They sit on Yori's own dark background token in a plain browser frame, at the UI's real size.
 When the cards change visibly, run `bun run store:screenshots` to rebuild every image here (run
-`bunx playwright install chromium` once first). It opens a browser window, because headless Chromium
-does not load extensions.
+`bunx playwright install chromium` once first).
 
 ## Store listing tab
 
@@ -71,9 +70,11 @@ extension calls the AI providers' HTTP APIs but never runs code it downloads.)
 - **Authentication information**: the user's API key, sent only to its provider.
 - **Website content**: the text the user selects or the page they summarize, sent to their
   provider.
+- **Personal communications**: an email or chat message the user translates or polishes, sent to
+  their provider.
 
-Leave the rest unchecked. Yori never collects personal communications, location, web history,
-user activity, health, financial, or personally identifiable information.
+Leave the rest unchecked. Yori never collects location, web history, user activity, health,
+financial, or personally identifiable information.
 
 Check all three certifications: no selling or transferring data to third parties outside the
 approved use cases, no use unrelated to the single purpose, no use for creditworthiness or lending.

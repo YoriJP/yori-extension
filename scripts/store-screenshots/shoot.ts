@@ -206,8 +206,8 @@ async function capture(scheme: 'light' | 'dark', scenes: string[]) {
     fetch: (req) => new Response(Bun.file(join(SITE, new URL(req.url).pathname))),
   });
   const context = await chromium.launchPersistentContext('', {
-    // Headless Chromium does not load extensions.
-    headless: false,
+    // Full Chromium, not the default headless shell, which cannot load extensions.
+    channel: 'chromium',
     viewport: VIEWPORT,
     deviceScaleFactor: 2,
     colorScheme: scheme,
