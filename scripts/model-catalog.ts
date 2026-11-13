@@ -4,9 +4,10 @@ export const MODELS_DEV_URL = 'https://models.dev/api.json';
 
 // The selector shows the newest text model of each family, in this order. The first
 // Google model is the default, and the first model of each provider is where settings
-// land when a saved model leaves the catalog.
+// land when a saved model leaves the catalog. Gemini 4 Hydrogen succeeds the Flash family;
+// gemini-flash stays listed so saved Flash selections don't fall back to Flash Lite.
 export const MODEL_FAMILIES: Record<string, string[]> = {
-  google: ['gemini-flash-lite', 'gemini-flash', 'gemini-pro'],
+  google: ['gemini-flash-lite', 'gemini-hydrogen', 'gemini-flash', 'gemini-pro'],
   openai: ['gpt-astra', 'gpt-sol', 'gpt-luna'],
 };
 
@@ -66,7 +67,7 @@ export function buildModelCatalog(source: ModelsDevCatalog, today = new Date()):
     const candidates = Object.values(source[provider]?.models ?? {}).filter(isTextModel);
 
     for (const family of families) {
-      const model = newestModel(candidates.filter((candidate) => candidate.family === family));
+      const model = newestModel(candidates.filter((candidate) => familyOf(candidate) === family));
       if (!model) throw new Error(`models.dev has no current text model in ${provider}/${family}`);
       models[model.id] = toModelConfig(provider, model);
     }
@@ -75,12 +76,15 @@ export function buildModelCatalog(source: ModelsDevCatalog, today = new Date()):
     cutoff.setDate(cutoff.getDate() - NEW_FAMILY_WINDOW_DAYS);
     const known = new Set([...families, ...(IGNORED_FAMILIES[provider] ?? [])]);
     const otherFamilies = new Set(
-      candidates.flatMap((candidate) => (candidate.family ? [candidate.family] : [])),
+      candidates.flatMap((candidate) => {
+        const family = familyOf(candidate);
+        return family ? [family] : [];
+      }),
     );
 
     for (const family of otherFamilies) {
       if (known.has(family)) continue;
-      const model = newestModel(candidates.filter((candidate) => candidate.family === family));
+      const model = newestModel(candidates.filter((candidate) => familyOf(candidate) === family));
       if (model && new Date(model.release_date) >= cutoff) {
         unlistedFamilies.push({ provider, family, modelId: model.id });
       }
@@ -88,6 +92,13 @@ export function buildModelCatalog(source: ModelsDevCatalog, today = new Date()):
   }
 
   return { models, unlistedFamilies };
+}
+
+// models.dev files Gemini 4 models under the generic `gemini` family, so their family comes
+// from the ID instead: gemini-4-hydrogen belongs to gemini-hydrogen.
+function familyOf(model: ModelsDevModel): string | undefined {
+  const named = model.family === 'gemini' ? /^gemini-\d+(?:\.\d+)?-([a-z]+)$/.exec(model.id) : null;
+  return named ? `gemini-${named[1]}` : model.family;
 }
 
 function isTextModel(model: ModelsDevModel): boolean {

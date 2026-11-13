@@ -31,6 +31,7 @@ const effort = (...values: string[]) => [{ type: 'effort', values }];
 const currentFamilies: ModelsDevCatalog = {
   ...catalogOf('google', [
     model('gemini-lite', 'gemini-flash-lite', '2026-01-01'),
+    model('gemini-4-hydrogen', 'gemini', '2026-01-01'),
     model('gemini-flash', 'gemini-flash', '2026-01-01'),
     model('gemini-pro', 'gemini-pro', '2026-01-01'),
   ]),
@@ -103,6 +104,7 @@ describe('model catalog refresh', () => {
 
     expect(Object.keys(picked)).toEqual([
       'gemini-lite',
+      'gemini-4-hydrogen',
       'gemini-flash',
       'gemini-pro',
       'gpt-astra',
@@ -129,7 +131,25 @@ describe('model catalog refresh', () => {
 
     expect(picked).toHaveProperty('gemini-flash-new');
     expect(picked).not.toHaveProperty('gemini-flash');
-    expect(Object.keys(picked)).toHaveLength(6);
+    expect(Object.keys(picked)).toHaveLength(7);
+  });
+
+  it('reads Gemini 4 families from the model ID', () => {
+    const { models: picked, unlistedFamilies } = buildModelCatalog(
+      withGoogle([
+        model('gemini-4.5-hydrogen', 'gemini', '2026-05-01'),
+        model('gemini-4.5-hydrogen-customtools', 'gemini', '2026-05-01'),
+        model('gemini-4-argon', 'gemini', '2026-05-01'),
+        model('gemini-embedding-2', 'gemini', '2026-05-01'),
+      ]),
+      new Date('2026-06-01'),
+    );
+
+    expect(picked).toHaveProperty(['gemini-4.5-hydrogen']);
+    expect(picked).not.toHaveProperty('gemini-4-hydrogen');
+    expect(unlistedFamilies).toEqual([
+      { provider: 'google', family: 'gemini-argon', modelId: 'gemini-4-argon' },
+    ]);
   });
 
   it('maps effort levels to thinking levels', () => {
@@ -138,6 +158,9 @@ describe('model catalog refresh', () => {
       ...catalogOf('google', [
         model('gemini-lite', 'gemini-flash-lite', '2026-01-01', {
           reasoning_options: effort('minimal', 'low', 'medium', 'high'),
+        }),
+        model('gemini-4-hydrogen', 'gemini', '2026-01-01', {
+          reasoning_options: effort('low', 'medium', 'high', 'xhigh'),
         }),
         model('gemini-flash', 'gemini-flash', '2026-01-01', {
           reasoning_options: [{ type: 'budget_tokens' }],
@@ -156,6 +179,12 @@ describe('model catalog refresh', () => {
     expect(picked['gemini-lite']?.thinking).toEqual({
       type: 'thinkingLevel',
       minimal: 'minimal',
+      low: 'low',
+      medium: 'medium',
+      high: 'high',
+    });
+    expect(picked['gemini-4-hydrogen']?.thinking).toEqual({
+      type: 'thinkingLevel',
       low: 'low',
       medium: 'medium',
       high: 'high',

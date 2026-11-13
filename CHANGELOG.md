@@ -5,6 +5,8 @@ can do or will notice, not how the code changed.
 
 ## Unreleased
 
+- Gemini 4 Hydrogen, Google's new fast model, is in the model list. Gemini 3.8 Flash is still there
+  if you prefer it.
 - The edge tab no longer flashes dark and open for a moment when a page loads. It slides in from the
   edge instead.
 - The tab picks its light or dark look more reliably. It no longer depends on how fast the page
