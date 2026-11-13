@@ -30,5 +30,8 @@ for (const { provider, family } of unlistedFamilies) {
   console.log(`::warning::Unlisted model family ${provider}/${family}`);
 }
 if (process.env.GITHUB_OUTPUT) {
-  await appendFile(process.env.GITHUB_OUTPUT, `summary<<EOF\n${summary}\nEOF\n`);
+  await appendFile(
+    process.env.GITHUB_OUTPUT,
+    `summary<<EOF\n${summary}\nEOF\nunlisted=${unlistedFamilies.length > 0}\n`,
+  );
 }
