@@ -1,37 +1,24 @@
 import { appendFile } from 'node:fs/promises';
 import { buildModelCatalog, fetchModelsDev } from './model-catalog';
 
-const { models, unlistedFamilies } = buildModelCatalog(await fetchModelsDev());
+const source = await fetchModelsDev();
+const models = buildModelCatalog(source);
 
 await Bun.write(
   new URL('../lib/ai/models.json', import.meta.url),
   `${JSON.stringify(models, null, 2)}\n`,
 );
 
-const lines = [
-  'Models picked from [models.dev](https://models.dev):',
+const summary = [
+  'One model per price level, picked from [models.dev](https://models.dev). Prices are USD per million tokens, in / out.',
   '',
-  ...Object.entries(models).map(([id, config]) => `- ${config.provider}: \`${id}\``),
-];
-if (unlistedFamilies.length > 0) {
-  lines.push(
-    '',
-    'Model families not in `scripts/model-catalog.ts`. Add each to `MODEL_FAMILIES` or `IGNORED_FAMILIES`:',
-    '',
-    ...unlistedFamilies.map(
-      ({ provider, family, modelId }) => `- ${provider}: \`${family}\` (newest: \`${modelId}\`)`,
-    ),
-  );
-}
-const summary = lines.join('\n');
+  ...Object.entries(models).map(([id, config]) => {
+    const cost = source[config.provider]?.models[id]?.cost;
+    return `- ${config.provider}: \`${id}\` ($${cost?.input} / $${cost?.output})`;
+  }),
+].join('\n');
 console.log(summary);
 
-for (const { provider, family } of unlistedFamilies) {
-  console.log(`::warning::Unlisted model family ${provider}/${family}`);
-}
 if (process.env.GITHUB_OUTPUT) {
-  await appendFile(
-    process.env.GITHUB_OUTPUT,
-    `summary<<EOF\n${summary}\nEOF\nunlisted=${unlistedFamilies.length > 0}\n`,
-  );
+  await appendFile(process.env.GITHUB_OUTPUT, `summary<<EOF\n${summary}\nEOF\n`);
 }
