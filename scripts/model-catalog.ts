@@ -94,7 +94,9 @@ function pickModels(provider: string, models: ModelsDevModel[], today: Date): Mo
   const current = lines.filter(
     (model) =>
       model.release_date >= cutoff.slice(0, 10) ||
-      !lines.some((other) => other.release_date > model.release_date && price(other) < price(model)),
+      !lines.some(
+        (other) => other.release_date > model.release_date && price(other) < price(model),
+      ),
   );
 
   return newestBy(current, priceLevel).toSorted((a, b) => price(a) - price(b));
@@ -103,7 +105,9 @@ function pickModels(provider: string, models: ModelsDevModel[], today: Date): Mo
 // An alias, such as gemini-pro-latest or gpt-5.6, serves another model, so it could change under
 // the catalog without a refresh.
 function isAlias(provider: string, model: ModelsDevModel): boolean {
-  return Boolean(model.canonical_model_id) && model.canonical_model_id !== `${provider}/${model.id}`;
+  return (
+    Boolean(model.canonical_model_id) && model.canonical_model_id !== `${provider}/${model.id}`
+  );
 }
 
 // Yori asks every model for schema-constrained output. Free models, such as Gemma on Google's free
