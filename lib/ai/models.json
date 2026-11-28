@@ -2,6 +2,7 @@
   "gemini-3.5-flash-lite": {
     "name": "Gemini 3.5 Flash Lite",
     "provider": "google",
+    "price": 2.8,
     "thinking": {
       "type": "thinkingLevel",
       "minimal": "minimal",
@@ -13,6 +14,7 @@
   "gemini-3.8-flash": {
     "name": "Gemini 3.8 Flash",
     "provider": "google",
+    "price": 4.5,
     "thinking": {
       "type": "thinkingLevel",
       "low": "low",
@@ -23,6 +25,7 @@
   "gemini-4-hydrogen": {
     "name": "Gemini 4 Hydrogen",
     "provider": "google",
+    "price": 9,
     "thinking": {
       "type": "thinkingLevel",
       "low": "low",
@@ -33,19 +36,21 @@
   "gemini-4-neon": {
     "name": "Gemini 4 Neon",
     "provider": "google",
+    "price": 18,
     "thinking": {
       "type": "thinkingLevel",
       "low": "low",
       "medium": "medium",
       "high": "high"
     },
-    "replaces": [
-      "gemini-3.1-pro-preview"
-    ]
+    "replaces": {
+      "gemini-3.1-pro-preview": 14
+    }
   },
   "gpt-6-luna": {
     "name": "GPT-6 Luna",
     "provider": "openai",
+    "price": 0.6,
     "thinking": {
       "type": "reasoningEffort",
       "off": "none",
@@ -57,6 +62,7 @@
   "gpt-6.1-terra": {
     "name": "GPT-6.1 Terra",
     "provider": "openai",
+    "price": 6,
     "thinking": {
       "type": "reasoningEffort",
       "off": "none",
@@ -68,27 +74,29 @@
   "gpt-6.2-sol": {
     "name": "GPT-6.2 Sol",
     "provider": "openai",
+    "price": 12,
     "thinking": {
       "type": "reasoningEffort",
       "low": "low",
       "medium": "medium",
       "high": "high"
     },
-    "replaces": [
-      "gpt-6.1-sol"
-    ]
+    "replaces": {
+      "gpt-6.1-sol": 12
+    }
   },
   "gpt-6.2-astra": {
     "name": "GPT-6.2 Astra",
     "provider": "openai",
+    "price": 48,
     "thinking": {
       "type": "reasoningEffort",
       "low": "low",
       "medium": "medium",
       "high": "high"
     },
-    "replaces": [
-      "gpt-6-astra"
-    ]
+    "replaces": {
+      "gpt-6-astra": 60
+    }
   }
 }

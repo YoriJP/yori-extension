@@ -82,19 +82,15 @@ describe('shipped model catalog', () => {
   });
 
   it('moves a model that left the catalog to the model that replaced it', () => {
-    const [heir, config] =
-      Object.entries(models as Record<string, ModelConfig>).find(([_, entry]) => entry.replaces) ??
-      [];
-    const departed = config?.replaces?.[0];
-
-    expect(departed).toBeDefined();
-    expect(
-      normalizeSettings({
-        ...defaultSettings,
-        provider: config?.provider ?? '',
-        model: departed ?? '',
-      }).model,
-    ).toBe(heir ?? '');
+    for (const [heir, config] of Object.entries(models as Record<string, ModelConfig>)) {
+      for (const departed of Object.keys(config.replaces ?? {})) {
+        expect(models).not.toHaveProperty([departed]);
+        expect(
+          normalizeSettings({ ...defaultSettings, provider: config.provider, model: departed })
+            .model,
+        ).toBe(heir);
+      }
+    }
   });
 
   it('preserves custom providers with a custom baseUrl', () => {
@@ -187,23 +183,26 @@ describe('model catalog refresh', () => {
     ).toEqual(['gemini-3-lite', 'gemini-4-hydrogen']);
   });
 
-  it('hands models that leave to the pick closest in price', () => {
+  it('hands each model that left to the pick closest to its last price', () => {
     const previous: Record<string, ModelConfig> = {
-      'gemini-4-argon': { name: 'Argon', provider: 'google', replaces: ['gemini-3.1-pro'] },
-      'gemini-4-hydrogen': { name: 'Hydrogen', provider: 'google', replaces: ['gemini-4-carbon'] },
+      'gemini-4-neon': {
+        name: 'Neon',
+        provider: 'google',
+        price: 18,
+        replaces: { 'gemini-3.1-pro-preview': 14, 'gemini-3.5-flash-lite': 2.8 },
+      },
+      'gemini-4-hydrogen': { name: 'Hydrogen', provider: 'google', price: 9 },
     };
     const catalog = refresh(
       [
         model('gemini-3.5-flash-lite', '2026-07-21', [0.3, 2.5]),
-        model('gemini-4-argon', '2026-10-13', [4, 20]),
-        model('gemini-4-carbon', '2026-11-01', [4, 20]),
         model('gemini-5-xenon', '2026-11-20', [5, 22]),
       ],
       previous,
     );
 
-    expect(catalog['gemini-5-xenon']?.replaces).toEqual(['gemini-4-argon', 'gemini-3.1-pro']);
-    expect(catalog['gemini-4-hydrogen']?.replaces).toEqual(['gemini-4-carbon']);
+    expect(catalog['gemini-5-xenon']?.replaces).toEqual({ 'gemini-4-neon': 18 });
+    expect(catalog['gemini-4-hydrogen']?.replaces).toEqual({ 'gemini-3.1-pro-preview': 14 });
     expect(catalog['gemini-3.5-flash-lite']?.replaces).toBeUndefined();
   });
 

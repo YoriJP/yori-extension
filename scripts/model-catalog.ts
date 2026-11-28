@@ -52,8 +52,8 @@ export async function fetchModelsDev(): Promise<ModelsDevCatalog> {
 // chat model at that level. The first Google model is the default.
 //
 // A saved model that leaves the catalog should land on a model at a similar price, not on the
-// cheapest one. So each pick lists in `replaces` the models it took over from `previous`, the
-// catalog being refreshed.
+// cheapest one. So every model that has left `previous`, the catalog being refreshed, keeps its
+// last price and goes to the closest pick's `replaces`.
 export function buildModelCatalog(
   source: ModelsDevCatalog,
   today = new Date(),
@@ -67,16 +67,19 @@ export function buildModelCatalog(
     if (picks.length === 0) throw new Error(`models.dev has no current chat model for ${provider}`);
     for (const model of picks) catalog[model.id] = toModelConfig(provider, model);
 
+    const retired = new Map<string, number>();
     for (const [id, config] of Object.entries(previous)) {
       if (config.provider !== provider) continue;
-      const left = models[id];
-      const heir = catalog[id] ? id : left && price(left) > 0 && closestInPrice(left, picks).id;
-      if (!heir) continue;
-      const moved = [id, ...(config.replaces ?? [])].filter((oldId) => !catalog[oldId]);
-      const heirConfig = catalog[heir];
-      if (heirConfig && moved.length > 0) {
-        heirConfig.replaces = [...new Set([...(heirConfig.replaces ?? []), ...moved])];
+      for (const [oldId, oldPrice] of Object.entries(config.replaces ?? {})) {
+        retired.set(oldId, oldPrice);
       }
+      const lastPrice = config.price ?? price(models[id]);
+      if (lastPrice > 0) retired.set(id, lastPrice);
+    }
+    for (const [id, lastPrice] of retired) {
+      if (catalog[id]) continue;
+      const heir = catalog[closestInPrice(lastPrice, picks).id];
+      if (heir) heir.replaces = { ...heir.replaces, [id]: lastPrice };
     }
   }
 
@@ -145,12 +148,12 @@ function priceLevel(model: ModelsDevModel): number {
   return Math.floor(Math.log2(price(model)));
 }
 
-function price(model: ModelsDevModel): number {
-  return (model.cost?.input ?? 0) + (model.cost?.output ?? 0);
+function price(model: ModelsDevModel | undefined): number {
+  return (model?.cost?.input ?? 0) + (model?.cost?.output ?? 0);
 }
 
-function closestInPrice(model: ModelsDevModel, picks: ModelsDevModel[]): ModelsDevModel {
-  const distance = (pick: ModelsDevModel) => Math.abs(Math.log2(price(pick) / price(model)));
+function closestInPrice(target: number, picks: ModelsDevModel[]): ModelsDevModel {
+  const distance = (pick: ModelsDevModel) => Math.abs(Math.log2(price(pick) / target));
   return picks.reduce((best, pick) => (distance(pick) < distance(best) ? pick : best));
 }
 
@@ -171,7 +174,7 @@ function newestBy<K>(models: ModelsDevModel[], keyOf: (model: ModelsDevModel) =>
 }
 
 function toModelConfig(provider: string, model: ModelsDevModel): ModelConfig {
-  const config: ModelConfig = { name: model.name, provider };
+  const config: ModelConfig = { name: model.name, provider, price: price(model) };
 
   const effort = model.reasoning_options?.find((option) => option.type === 'effort');
   const levels = (effort?.values ?? []).filter((value) => EFFORT_LEVELS[value]);
