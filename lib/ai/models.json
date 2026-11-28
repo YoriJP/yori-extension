@@ -38,7 +38,10 @@
       "low": "low",
       "medium": "medium",
       "high": "high"
-    }
+    },
+    "replaces": [
+      "gemini-3.1-pro-preview"
+    ]
   },
   "gpt-6-luna": {
     "name": "GPT-6 Luna",
@@ -70,18 +73,10 @@
       "low": "low",
       "medium": "medium",
       "high": "high"
-    }
-  },
-  "gpt-5.6": {
-    "name": "GPT-5.6",
-    "provider": "openai",
-    "thinking": {
-      "type": "reasoningEffort",
-      "off": "none",
-      "low": "low",
-      "medium": "medium",
-      "high": "high"
-    }
+    },
+    "replaces": [
+      "gpt-6.1-sol"
+    ]
   },
   "gpt-6.2-astra": {
     "name": "GPT-6.2 Astra",
@@ -91,6 +86,9 @@
       "low": "low",
       "medium": "medium",
       "high": "high"
-    }
+    },
+    "replaces": [
+      "gpt-6-astra"
+    ]
   }
 }

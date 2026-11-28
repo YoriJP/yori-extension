@@ -5,6 +5,7 @@
         "id": "deep-research-max-preview-04-2026",
         "name": "Deep Research Max Preview (Apr-21-2026)",
         "release_date": "2026-04-21",
+        "canonical_model_id": "google/deep-research-max-preview-04-2026",
         "modalities": {
           "input": ["text", "image", "video", "audio", "pdf"],
           "output": ["text", "image"]
@@ -19,6 +20,7 @@
         "id": "deep-research-preview-04-2026",
         "name": "Deep Research Preview (Apr-21-2026)",
         "release_date": "2026-04-21",
+        "canonical_model_id": "google/deep-research-preview-04-2026",
         "modalities": {
           "input": ["text", "image", "video", "audio", "pdf"],
           "output": ["text", "image"]
@@ -34,6 +36,8 @@
         "name": "Gemini 2.5 Flash",
         "release_date": "2025-06-17",
         "status": "deprecated",
+        "canonical_model_id": "google/gemini-2.5-flash",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "audio", "video", "pdf"],
           "output": ["text"]
@@ -59,6 +63,7 @@
         "release_date": "2025-10-02",
         "type": "image",
         "status": "deprecated",
+        "canonical_model_id": "google/gemini-2.5-flash-image",
         "modalities": {
           "input": ["text", "image"],
           "output": ["text", "image"]
@@ -72,6 +77,7 @@
         "id": "gemini-2.5-flash-lite",
         "name": "Gemini 2.5 Flash-Lite",
         "release_date": "2025-07-22",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "audio", "video", "pdf"],
           "output": ["text"]
@@ -111,6 +117,8 @@
         "name": "Gemini 2.5 Pro",
         "release_date": "2025-06-17",
         "status": "deprecated",
+        "canonical_model_id": "google/gemini-2.5-pro",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "audio", "video", "pdf"],
           "output": ["text"]
@@ -146,6 +154,7 @@
         "id": "gemini-3-flash-preview",
         "name": "Gemini 3 Flash Preview",
         "release_date": "2025-12-17",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "video", "audio", "pdf"],
           "output": ["text"]
@@ -166,6 +175,7 @@
         "name": "Nano Banana Pro",
         "release_date": "2026-05-28",
         "type": "image",
+        "canonical_model_id": "google/gemini-3-pro-image",
         "modalities": {
           "input": ["text", "image"],
           "output": ["text", "image"]
@@ -187,6 +197,7 @@
         "release_date": "2026-05-28",
         "type": "image",
         "status": "deprecated",
+        "canonical_model_id": "google/gemini-3.1-flash-image",
         "modalities": {
           "input": ["text", "image", "video", "pdf"],
           "output": ["text", "image"]
@@ -207,6 +218,7 @@
         "name": "Gemini 3.1 Flash Lite",
         "release_date": "2026-05-07",
         "status": "deprecated",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "video", "audio", "pdf"],
           "output": ["text"]
@@ -227,6 +239,8 @@
         "name": "Nano Banana 2 Lite",
         "release_date": "2026-06-30",
         "type": "image",
+        "canonical_model_id": "google/gemini-3.1-flash-lite-image",
+        "structured_output": false,
         "modalities": {
           "input": ["text", "image", "video", "pdf"],
           "output": ["text", "image"]
@@ -247,6 +261,8 @@
         "name": "Gemini 3.1 Flash Live Preview",
         "release_date": "2026-03-26",
         "type": "realtime",
+        "canonical_model_id": "google/gemini-3.1-flash-live-preview",
+        "structured_output": false,
         "modalities": {
           "input": ["text", "image", "video", "audio"],
           "output": ["text", "audio"]
@@ -268,6 +284,7 @@
         "release_date": "2026-04-15",
         "type": "speech",
         "status": "deprecated",
+        "canonical_model_id": "google/gemini-3.1-flash-tts-preview",
         "modalities": {
           "input": ["text"],
           "output": ["audio"]
@@ -282,6 +299,7 @@
         "id": "gemini-3.1-pro-preview",
         "name": "Gemini 3.1 Pro Preview",
         "release_date": "2026-02-19",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "video", "audio", "pdf"],
           "output": ["text"]
@@ -301,6 +319,7 @@
         "id": "gemini-3.1-pro-preview-customtools",
         "name": "Gemini 3.1 Pro Preview Custom Tools",
         "release_date": "2026-02-19",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "video", "audio", "pdf"],
           "output": ["text"]
@@ -321,6 +340,7 @@
         "name": "Gemini 3.5 Flash",
         "release_date": "2026-05-19",
         "status": "deprecated",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "video", "audio", "pdf"],
           "output": ["text"]
@@ -340,6 +360,8 @@
         "id": "gemini-3.5-flash-lite",
         "name": "Gemini 3.5 Flash Lite",
         "release_date": "2026-07-21",
+        "canonical_model_id": "google/gemini-3.5-flash-lite",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "video", "audio", "pdf"],
           "output": ["text"]
@@ -360,6 +382,7 @@
         "name": "Gemini 3.5 Live Translate Preview",
         "release_date": "2026-06-09",
         "type": "realtime",
+        "canonical_model_id": "google/gemini-3.5-live-translate-preview",
         "modalities": {
           "input": ["audio"],
           "output": ["audio", "text"]
@@ -373,6 +396,8 @@
         "id": "gemini-3.6-flash",
         "name": "Gemini 3.6 Flash",
         "release_date": "2026-07-21",
+        "canonical_model_id": "google/gemini-3.6-flash",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "video", "audio", "pdf"],
           "output": ["text"]
@@ -393,6 +418,8 @@
         "name": "Gemini 3.7 Flash",
         "release_date": "2026-08-13",
         "status": "deprecated",
+        "canonical_model_id": "google/gemini-3.7-flash",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "video", "audio", "pdf"],
           "output": ["text"]
@@ -412,6 +439,8 @@
         "id": "gemini-3.8-flash",
         "name": "Gemini 3.8 Flash",
         "release_date": "2026-09-02",
+        "canonical_model_id": "google/gemini-3.8-flash",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "video", "audio", "pdf"],
           "output": ["text"]
@@ -431,6 +460,8 @@
         "id": "gemini-4-argon",
         "name": "Gemini 4 Argon",
         "release_date": "2026-10-13",
+        "canonical_model_id": "google/gemini-4-argon",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "video", "audio", "pdf"],
           "output": ["text"]
@@ -450,6 +481,8 @@
         "id": "gemini-4-carbon",
         "name": "Gemini 4 Carbon",
         "release_date": "2026-11-10",
+        "canonical_model_id": "google/gemini-4-carbon",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "video", "audio", "pdf"],
           "output": ["text"]
@@ -469,6 +502,8 @@
         "id": "gemini-4-hydrogen",
         "name": "Gemini 4 Hydrogen",
         "release_date": "2026-11-12",
+        "canonical_model_id": "google/gemini-4-hydrogen",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "video", "audio", "pdf"],
           "output": ["text"]
@@ -488,6 +523,8 @@
         "id": "gemini-4-neon",
         "name": "Gemini 4 Neon",
         "release_date": "2026-11-18",
+        "canonical_model_id": "google/gemini-4-neon",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "video", "audio", "pdf"],
           "output": ["text"]
@@ -523,6 +560,7 @@
         "name": "Gemini Embedding 2",
         "release_date": "2026-04-22",
         "type": "embedding",
+        "canonical_model_id": "google/gemini-embedding-2",
         "modalities": {
           "input": ["text", "image", "audio", "video", "pdf"],
           "output": ["text"]
@@ -536,6 +574,7 @@
         "id": "gemini-flash-latest",
         "name": "Gemini Flash Latest",
         "release_date": "2026-09-02",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "video", "audio", "pdf"],
           "output": ["text"]
@@ -555,6 +594,7 @@
         "id": "gemini-flash-lite-latest",
         "name": "Gemini Flash-Lite Latest",
         "release_date": "2026-07-21",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "video", "audio", "pdf"],
           "output": ["text"]
@@ -574,6 +614,8 @@
         "id": "gemini-pro-latest",
         "name": "Gemini Pro Latest",
         "release_date": "2026-02-19",
+        "canonical_model_id": "google/gemini-3.1-pro-preview",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "video", "audio", "pdf"],
           "output": ["text"]
@@ -593,6 +635,7 @@
         "id": "gemma-4-26b-a4b-it",
         "name": "Gemma 4 26B A4B IT",
         "release_date": "2026-04-02",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image"],
           "output": ["text"]
@@ -611,6 +654,7 @@
         "id": "gemma-4-31b-it",
         "name": "Gemma 4 31B IT",
         "release_date": "2026-04-02",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image"],
           "output": ["text"]
@@ -629,6 +673,8 @@
         "id": "lyria-3-clip-preview",
         "name": "Lyria 3 Clip Preview",
         "release_date": "2026-03-25",
+        "canonical_model_id": "google/lyria-3-clip-preview",
+        "structured_output": false,
         "modalities": {
           "input": ["text", "image"],
           "output": ["text", "audio"]
@@ -638,6 +684,8 @@
         "id": "lyria-3-pro-preview",
         "name": "Lyria 3 Pro Preview",
         "release_date": "2026-03-25",
+        "canonical_model_id": "google/lyria-3-pro-preview",
+        "structured_output": false,
         "modalities": {
           "input": ["text", "image"],
           "output": ["text", "audio"]
@@ -667,6 +715,7 @@
         "name": "GPT-4.1",
         "release_date": "2025-04-14",
         "status": "deprecated",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "pdf"],
           "output": ["text"]
@@ -681,6 +730,7 @@
         "name": "GPT-4.1 mini",
         "release_date": "2025-04-14",
         "status": "deprecated",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "pdf"],
           "output": ["text"]
@@ -695,6 +745,7 @@
         "name": "GPT-4o",
         "release_date": "2024-05-13",
         "status": "deprecated",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "pdf"],
           "output": ["text"]
@@ -709,6 +760,7 @@
         "name": "GPT-4o (2024-08-06)",
         "release_date": "2024-08-06",
         "status": "deprecated",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image"],
           "output": ["text"]
@@ -723,6 +775,7 @@
         "name": "GPT-4o (2024-11-20)",
         "release_date": "2024-11-20",
         "status": "deprecated",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image"],
           "output": ["text"]
@@ -737,6 +790,7 @@
         "name": "GPT-4o mini",
         "release_date": "2024-07-18",
         "status": "deprecated",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "pdf"],
           "output": ["text"]
@@ -751,6 +805,8 @@
         "name": "GPT-5",
         "release_date": "2025-08-07",
         "status": "deprecated",
+        "canonical_model_id": "openai/gpt-5",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image"],
           "output": ["text"]
@@ -771,6 +827,7 @@
         "name": "GPT-5 Mini",
         "release_date": "2025-08-07",
         "status": "deprecated",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image"],
           "output": ["text"]
@@ -791,6 +848,7 @@
         "name": "GPT-5 Nano",
         "release_date": "2025-08-07",
         "status": "deprecated",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image"],
           "output": ["text"]
@@ -811,6 +869,7 @@
         "name": "GPT-5 Pro",
         "release_date": "2025-10-06",
         "status": "deprecated",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image"],
           "output": ["text"]
@@ -831,6 +890,7 @@
         "name": "GPT-5.1",
         "release_date": "2025-11-13",
         "status": "deprecated",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image"],
           "output": ["text"]
@@ -850,6 +910,7 @@
         "id": "gpt-5.2",
         "name": "GPT-5.2",
         "release_date": "2025-12-11",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image"],
           "output": ["text"]
@@ -869,6 +930,7 @@
         "id": "gpt-5.2-pro",
         "name": "GPT-5.2 Pro",
         "release_date": "2025-12-11",
+        "structured_output": false,
         "modalities": {
           "input": ["text", "image"],
           "output": ["text"]
@@ -889,6 +951,7 @@
         "name": "GPT-5.3 Codex",
         "release_date": "2026-02-05",
         "status": "deprecated",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "pdf"],
           "output": ["text"]
@@ -908,6 +971,7 @@
         "id": "gpt-5.4",
         "name": "GPT-5.4",
         "release_date": "2026-03-05",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "pdf"],
           "output": ["text"]
@@ -927,6 +991,7 @@
         "id": "gpt-5.4-mini",
         "name": "GPT-5.4 mini",
         "release_date": "2026-03-17",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image"],
           "output": ["text"]
@@ -947,6 +1012,7 @@
         "name": "GPT-5.4 nano",
         "release_date": "2026-03-17",
         "status": "deprecated",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image"],
           "output": ["text"]
@@ -966,6 +1032,7 @@
         "id": "gpt-5.4-pro",
         "name": "GPT-5.4 Pro",
         "release_date": "2026-03-05",
+        "structured_output": false,
         "modalities": {
           "input": ["text", "image"],
           "output": ["text"]
@@ -985,6 +1052,7 @@
         "id": "gpt-5.5",
         "name": "GPT-5.5",
         "release_date": "2026-04-23",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "pdf"],
           "output": ["text"]
@@ -1004,6 +1072,7 @@
         "id": "gpt-5.5-pro",
         "name": "GPT-5.5 Pro",
         "release_date": "2026-04-23",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "pdf"],
           "output": ["text"]
@@ -1023,6 +1092,8 @@
         "id": "gpt-5.6",
         "name": "GPT-5.6",
         "release_date": "2026-07-09",
+        "canonical_model_id": "openai/gpt-5.6-sol",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "pdf"],
           "output": ["text"]
@@ -1042,6 +1113,8 @@
         "id": "gpt-5.6-luna",
         "name": "GPT-5.6 Luna",
         "release_date": "2026-07-09",
+        "canonical_model_id": "openai/gpt-5.6-luna",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "pdf"],
           "output": ["text"]
@@ -1061,6 +1134,8 @@
         "id": "gpt-5.6-sol",
         "name": "GPT-5.6 Sol",
         "release_date": "2026-07-09",
+        "canonical_model_id": "openai/gpt-5.6-sol",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "pdf"],
           "output": ["text"]
@@ -1080,6 +1155,8 @@
         "id": "gpt-5.6-terra",
         "name": "GPT-5.6 Terra",
         "release_date": "2026-07-09",
+        "canonical_model_id": "openai/gpt-5.6-terra",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "pdf"],
           "output": ["text"]
@@ -1099,6 +1176,8 @@
         "id": "gpt-6-astra",
         "name": "GPT-6 Astra",
         "release_date": "2026-09-04",
+        "canonical_model_id": "openai/gpt-6-astra",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "pdf"],
           "output": ["text"]
@@ -1118,6 +1197,8 @@
         "id": "gpt-6-astra-healthcare",
         "name": "GPT-6 Astra Healthcare",
         "release_date": "2026-11-24",
+        "canonical_model_id": "openai/gpt-6-astra-healthcare",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "pdf"],
           "output": ["text"]
@@ -1137,6 +1218,8 @@
         "id": "gpt-6-luna",
         "name": "GPT-6 Luna",
         "release_date": "2026-09-22",
+        "canonical_model_id": "openai/gpt-6-luna",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "pdf"],
           "output": ["text"]
@@ -1156,6 +1239,8 @@
         "id": "gpt-6-sol",
         "name": "GPT-6 Sol",
         "release_date": "2026-09-22",
+        "canonical_model_id": "openai/gpt-6-sol",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "pdf"],
           "output": ["text"]
@@ -1175,6 +1260,8 @@
         "id": "gpt-6.1-sol",
         "name": "GPT-6.1 Sol",
         "release_date": "2026-09-29",
+        "canonical_model_id": "openai/gpt-6.1-sol",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "pdf"],
           "output": ["text"]
@@ -1194,6 +1281,8 @@
         "id": "gpt-6.1-sol-healthcare",
         "name": "GPT-6.1 Sol Healthcare",
         "release_date": "2026-11-24",
+        "canonical_model_id": "openai/gpt-6.1-sol-healthcare",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "pdf"],
           "output": ["text"]
@@ -1213,6 +1302,8 @@
         "id": "gpt-6.1-terra",
         "name": "GPT-6.1 Terra",
         "release_date": "2026-10-26",
+        "canonical_model_id": "openai/gpt-6.1-terra",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "pdf"],
           "output": ["text"]
@@ -1232,6 +1323,8 @@
         "id": "gpt-6.2-astra",
         "name": "GPT-6.2 Astra",
         "release_date": "2026-11-17",
+        "canonical_model_id": "openai/gpt-6.2-astra",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "pdf"],
           "output": ["text"]
@@ -1251,6 +1344,8 @@
         "id": "gpt-6.2-astra-healthcare",
         "name": "GPT-6.2 Astra Healthcare",
         "release_date": "2026-11-24",
+        "canonical_model_id": "openai/gpt-6.2-astra-healthcare",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "pdf"],
           "output": ["text"]
@@ -1270,6 +1365,8 @@
         "id": "gpt-6.2-sol",
         "name": "GPT-6.2 Sol",
         "release_date": "2026-11-17",
+        "canonical_model_id": "openai/gpt-6.2-sol",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "pdf"],
           "output": ["text"]
@@ -1289,6 +1386,8 @@
         "id": "gpt-6.2-sol-healthcare",
         "name": "GPT-6.2 Sol Healthcare",
         "release_date": "2026-11-24",
+        "canonical_model_id": "openai/gpt-6.2-sol-healthcare",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "pdf"],
           "output": ["text"]
@@ -1308,6 +1407,8 @@
         "id": "gpt-daybreak-blue-latest",
         "name": "Daybreak Blue",
         "release_date": "2026-08-07",
+        "canonical_model_id": "openai/gpt-5.6-sol",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "pdf"],
           "output": ["text"]
@@ -1327,6 +1428,8 @@
         "id": "gpt-daybreak-red-latest",
         "name": "Daybreak Red",
         "release_date": "2026-08-07",
+        "canonical_model_id": "openai/gpt-5.6-cyber",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image"],
           "output": ["text"]
@@ -1359,6 +1462,7 @@
         "release_date": "2025-11-25",
         "type": "image",
         "status": "deprecated",
+        "canonical_model_id": "openai/gpt-image-1.5",
         "modalities": {
           "input": ["text", "image"],
           "output": ["text", "image"]
@@ -1374,6 +1478,7 @@
         "release_date": "2026-04-21",
         "type": "image",
         "status": "deprecated",
+        "canonical_model_id": "openai/gpt-image-2",
         "modalities": {
           "input": ["text", "image"],
           "output": ["image"]
@@ -1384,6 +1489,7 @@
         "name": "o3",
         "release_date": "2025-04-16",
         "status": "deprecated",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image", "pdf"],
           "output": ["text"]
@@ -1404,6 +1510,7 @@
         "name": "o3-pro",
         "release_date": "2025-06-10",
         "status": "deprecated",
+        "structured_output": true,
         "modalities": {
           "input": ["text", "image"],
           "output": ["text"]

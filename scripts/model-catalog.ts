@@ -8,8 +8,8 @@ const THINKING_TYPES: Record<string, ModelThinkingConfig['type']> = {
   openai: 'reasoningEffort',
 };
 
-// A line with no new version in this long is treated as abandoned, even when nothing newer
-// costs the same.
+// A line with no new version in this long is retired once something newer costs less. Until then
+// it stays, so an old model that is still the cheapest way in isn't lost.
 const STALE_AFTER_DAYS = 180;
 
 // Provider effort values mapped to our ThinkingLevel keys. Levels above high are not offered.
@@ -28,6 +28,9 @@ export interface ModelsDevModel {
   /** Set only on models that aren't chat models, such as `embedding`, `image`, or `speech`. */
   type?: string;
   status?: string;
+  /** `provider/id` of the model this one serves; another model's ID makes this one an alias. */
+  canonical_model_id?: string | null;
+  structured_output?: boolean;
   modalities: { input: string[]; output: string[] };
   reasoning_options?: Array<{ type: string; values?: string[] }> | null;
   /** USD per million tokens. */
@@ -46,44 +49,71 @@ export async function fetchModelsDev(): Promise<ModelsDevCatalog> {
 
 // Model names no longer say how fast or capable a model is (Gemini 4 Neon, GPT-6 Sol), but prices
 // still do. So each provider gets one model per price level, cheapest first: the newest current
-// chat model at that level. The first Google model is the default, and the first model of each
-// provider is where settings land when a saved model leaves the catalog.
+// chat model at that level. The first Google model is the default.
+//
+// A saved model that leaves the catalog should land on a model at a similar price, not on the
+// cheapest one. So each pick lists in `replaces` the models it took over from `previous`, the
+// catalog being refreshed.
 export function buildModelCatalog(
   source: ModelsDevCatalog,
   today = new Date(),
+  previous: Record<string, ModelConfig> = {},
 ): Record<string, ModelConfig> {
   const catalog: Record<string, ModelConfig> = {};
 
   for (const provider of Object.keys(THINKING_TYPES)) {
-    const picks = pickModels(Object.values(source[provider]?.models ?? {}), today);
+    const models = source[provider]?.models ?? {};
+    const picks = pickModels(provider, Object.values(models), today);
     if (picks.length === 0) throw new Error(`models.dev has no current chat model for ${provider}`);
     for (const model of picks) catalog[model.id] = toModelConfig(provider, model);
+
+    for (const [id, config] of Object.entries(previous)) {
+      if (config.provider !== provider) continue;
+      const left = models[id];
+      const heir = catalog[id] ? id : left && price(left) > 0 && closestInPrice(left, picks).id;
+      if (!heir) continue;
+      const moved = [id, ...(config.replaces ?? [])].filter((oldId) => !catalog[oldId]);
+      const heirConfig = catalog[heir];
+      if (heirConfig && moved.length > 0) {
+        heirConfig.replaces = [...new Set([...(heirConfig.replaces ?? []), ...moved])];
+      }
+    }
   }
 
   return catalog;
 }
 
-function pickModels(models: ModelsDevModel[], today: Date): ModelsDevModel[] {
-  const chat = models.filter(isChatModel);
+function pickModels(provider: string, models: ModelsDevModel[], today: Date): ModelsDevModel[] {
+  const named = models.filter((model) => !isAlias(provider, model));
   const lines = newestBy(
-    chat.filter((model) => !isVariant(model, chat)),
+    named.filter((model) => isChatModel(model) && !isVariant(model, named)),
     lineOf,
   );
 
-  const cutoff = new Date(today);
-  cutoff.setDate(cutoff.getDate() - STALE_AFTER_DAYS);
-  const current = lines.filter((model) => new Date(model.release_date) >= cutoff);
+  const cutoff = new Date(today.getTime() - STALE_AFTER_DAYS * 86_400_000).toISOString();
+  const current = lines.filter(
+    (model) =>
+      model.release_date >= cutoff.slice(0, 10) ||
+      !lines.some((other) => other.release_date > model.release_date && price(other) < price(model)),
+  );
 
   return newestBy(current, priceLevel).toSorted((a, b) => price(a) - price(b));
 }
 
-// `-latest` aliases can move to another model without a catalog change. Free models, such as Gemma
-// on Google's free tier, have no price to place them by.
+// An alias, such as gemini-pro-latest or gpt-5.6, serves another model, so it could change under
+// the catalog without a refresh.
+function isAlias(provider: string, model: ModelsDevModel): boolean {
+  return Boolean(model.canonical_model_id) && model.canonical_model_id !== `${provider}/${model.id}`;
+}
+
+// Yori asks every model for schema-constrained output. Free models, such as Gemma on Google's free
+// tier, have no price to place them by.
 function isChatModel(model: ModelsDevModel): boolean {
   return (
     (!model.type || model.type === 'chat') &&
     model.status !== 'deprecated' &&
     !model.id.endsWith('-latest') &&
+    model.structured_output === true &&
     model.modalities.input.includes('text') &&
     model.modalities.output.length === 1 &&
     model.modalities.output[0] === 'text' &&
@@ -92,24 +122,32 @@ function isChatModel(model: ModelsDevModel): boolean {
 }
 
 // A variant, such as gpt-6.2-sol-healthcare or gemini-3.1-pro-preview-customtools, is another
-// model's ID plus a suffix, at the same price.
+// model's ID plus a suffix, at the same price level. It stays out even after its base is deprecated.
 function isVariant(model: ModelsDevModel, models: ModelsDevModel[]): boolean {
-  return models.some((base) => model.id.startsWith(`${base.id}-`) && price(base) === price(model));
+  return models.some(
+    (base) => model.id.startsWith(`${base.id}-`) && priceLevel(base) === priceLevel(model),
+  );
 }
 
-// A line is a model ID without its version: gpt-5.6-luna and gpt-6-luna are both gpt-luna. A new
-// version replaces the old one even when its price changed.
+// A line is a model ID without its version or `-preview`: gpt-5.6-luna and gpt-6-luna are both
+// gpt-luna, and gemini-3.1-pro-preview is gemini-pro. A new version replaces the old one even when
+// its price changed.
 function lineOf(model: ModelsDevModel): string {
-  return model.id.replace(/-\d+(?:\.\d+)?(?=-|$)/, '');
+  return model.id.replace(/-\d+(?:\.\d+)?(?=-|$)/, '').replace(/-preview$/, '');
 }
 
-// Prices within a factor of two share a level.
+// Prices in the same power of two share a level: $8 to $15.99 per million tokens in and out is one.
 function priceLevel(model: ModelsDevModel): number {
   return Math.floor(Math.log2(price(model)));
 }
 
 function price(model: ModelsDevModel): number {
   return (model.cost?.input ?? 0) + (model.cost?.output ?? 0);
+}
+
+function closestInPrice(model: ModelsDevModel, picks: ModelsDevModel[]): ModelsDevModel {
+  const distance = (pick: ModelsDevModel) => Math.abs(Math.log2(price(pick) / price(model)));
+  return picks.reduce((best, pick) => (distance(pick) < distance(best) ? pick : best));
 }
 
 function newestBy<K>(models: ModelsDevModel[], keyOf: (model: ModelsDevModel) => K) {

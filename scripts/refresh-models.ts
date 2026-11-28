@@ -1,8 +1,10 @@
 import { appendFile } from 'node:fs/promises';
+import previous from '../lib/ai/models.json';
+import type { ModelConfig } from '../lib/types';
 import { buildModelCatalog, fetchModelsDev } from './model-catalog';
 
 const source = await fetchModelsDev();
-const models = buildModelCatalog(source);
+const models = buildModelCatalog(source, new Date(), previous as Record<string, ModelConfig>);
 
 await Bun.write(
   new URL('../lib/ai/models.json', import.meta.url),

@@ -60,6 +60,8 @@ export interface ModelConfig {
   provider: string;
   thinking?: ModelThinkingConfig;
   providerOptions?: Record<string, unknown>;
+  /** Models that left the catalog; a setting saved with one of them moves to this model. */
+  replaces?: string[];
 }
 
 export type ResponseStyle = 'educational' | 'simple';

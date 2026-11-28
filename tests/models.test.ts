@@ -3,7 +3,7 @@ import models from '../lib/ai/models.json';
 import { getModelsForProvider } from '../lib/ai/providers';
 import providers from '../lib/ai/providers.json';
 import { normalizeSettings } from '../lib/storage';
-import { defaultSettings } from '../lib/types';
+import { type ModelConfig, defaultSettings } from '../lib/types';
 import {
   type ModelsDevCatalog,
   type ModelsDevModel,
@@ -24,6 +24,7 @@ function model(
     name: id,
     release_date,
     modalities: { input: ['text', 'image'], output: ['text'] },
+    structured_output: true,
     cost: { input, output },
     ...extra,
   };
@@ -34,13 +35,17 @@ const baseline = [
   model('gpt-6-luna', '2026-09-22', [0.1, 0.5]),
 ];
 
-/** IDs the catalog offers for a provider, given models.dev listing `baseline` plus `extra`. */
-function pick(provider: string, extra: ModelsDevModel[]): string[] {
+/** The catalog built when models.dev lists `baseline` plus `extra`. */
+function refresh(extra: ModelsDevModel[], previous: Record<string, ModelConfig> = {}) {
   const source: ModelsDevCatalog = { google: { models: {} }, openai: { models: {} } };
   for (const entry of [...baseline, ...extra]) {
     source[entry.id.startsWith('gpt') ? 'openai' : 'google'].models[entry.id] = entry;
   }
-  const catalog = buildModelCatalog(source, TODAY);
+  return buildModelCatalog(source, TODAY, previous);
+}
+
+function pick(provider: string, extra: ModelsDevModel[]): string[] {
+  const catalog = refresh(extra);
   return Object.keys(catalog).filter((id) => catalog[id]?.provider === provider);
 }
 
@@ -76,6 +81,22 @@ describe('shipped model catalog', () => {
     ).toBe(getModelsForProvider('openai')[0]?.id);
   });
 
+  it('moves a model that left the catalog to the model that replaced it', () => {
+    const [heir, config] =
+      Object.entries(models as Record<string, ModelConfig>).find(([_, entry]) => entry.replaces) ??
+      [];
+    const departed = config?.replaces?.[0];
+
+    expect(departed).toBeDefined();
+    expect(
+      normalizeSettings({
+        ...defaultSettings,
+        provider: config?.provider ?? '',
+        model: departed ?? '',
+      }).model,
+    ).toBe(heir ?? '');
+  });
+
   it('preserves custom providers with a custom baseUrl', () => {
     const normalized = normalizeSettings({
       ...defaultSettings,
@@ -102,7 +123,6 @@ describe('model catalog refresh', () => {
       'gpt-6-luna',
       'gpt-6.1-terra',
       'gpt-6.2-sol',
-      'gpt-5.6',
       'gpt-6.2-astra',
     ]);
   });
@@ -128,11 +148,26 @@ describe('model catalog refresh', () => {
     expect(pick('openai', [model('gpt-7-luna', '2026-11-20', [0.4, 2])])).toEqual(['gpt-7-luna']);
   });
 
+  it('replaces a preview with its release, even at a new price', () => {
+    expect(
+      pick('google', [
+        model('gemini-4-neon-preview', '2026-10-01', [2, 10]),
+        model('gemini-4-neon', '2026-11-18', [3, 15]),
+      ]),
+    ).toEqual(['gemini-4-hydrogen', 'gemini-4-neon']);
+  });
+
   it('skips variants, aliases, deprecated, free, and non-chat models', () => {
     expect(
       pick('google', [
         model('gemini-4-hydrogen-customtools', '2026-11-20', [1.5, 7.5]),
+        model('gemini-4.1-hydrogen', '2026-11-20', [1.5, 7.5], { status: 'deprecated' }),
+        model('gemini-4.1-hydrogen-healthcare', '2026-11-21', [1.6, 8]),
         model('gemini-pro-latest', '2026-11-20', [3, 15]),
+        model('gemini-4.5', '2026-11-20', [3, 15], {
+          canonical_model_id: 'google/gemini-4-neon-preview',
+        }),
+        model('gemini-4-ultra', '2026-11-20', [3, 15], { structured_output: false }),
         model('gemini-4-neon', '2026-11-20', [3, 15], { status: 'deprecated' }),
         model('gemma-5', '2026-11-20', [0, 0]),
         model('gemini-embedding-3', '2026-11-20', [0.15, 0], { type: 'embedding' }),
@@ -143,10 +178,33 @@ describe('model catalog refresh', () => {
     ).toEqual(['gemini-4-hydrogen']);
   });
 
-  it('drops a model whose line has had no new version in six months', () => {
-    expect(pick('google', [model('gemini-3-ultra', '2026-04-01', [10, 50])])).toEqual([
-      'gemini-4-hydrogen',
-    ]);
+  it('retires a line with no new version in six months once something newer costs less', () => {
+    expect(
+      pick('google', [
+        model('gemini-3-ultra', '2026-04-01', [10, 50]),
+        model('gemini-3-lite', '2026-04-01', [0.1, 0.4]),
+      ]),
+    ).toEqual(['gemini-3-lite', 'gemini-4-hydrogen']);
+  });
+
+  it('hands models that leave to the pick closest in price', () => {
+    const previous: Record<string, ModelConfig> = {
+      'gemini-4-argon': { name: 'Argon', provider: 'google', replaces: ['gemini-3.1-pro'] },
+      'gemini-4-hydrogen': { name: 'Hydrogen', provider: 'google', replaces: ['gemini-4-carbon'] },
+    };
+    const catalog = refresh(
+      [
+        model('gemini-3.5-flash-lite', '2026-07-21', [0.3, 2.5]),
+        model('gemini-4-argon', '2026-10-13', [4, 20]),
+        model('gemini-4-carbon', '2026-11-01', [4, 20]),
+        model('gemini-5-xenon', '2026-11-20', [5, 22]),
+      ],
+      previous,
+    );
+
+    expect(catalog['gemini-5-xenon']?.replaces).toEqual(['gemini-4-argon', 'gemini-3.1-pro']);
+    expect(catalog['gemini-4-hydrogen']?.replaces).toEqual(['gemini-4-carbon']);
+    expect(catalog['gemini-3.5-flash-lite']?.replaces).toBeUndefined();
   });
 
   it('maps effort levels to thinking levels', () => {
