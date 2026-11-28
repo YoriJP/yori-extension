@@ -1,6 +1,6 @@
 name: refresh-models
 
-# Picks the newest model of each family in scripts/model-catalog.ts from models.dev, checks the picks
+# Picks one model per price level from models.dev (see scripts/model-catalog.ts), checks the picks
 # against the provider APIs, and opens a PR when the catalog changes.
 
 on:
@@ -45,20 +45,6 @@ jobs:
           body: ${{ steps.refresh.outputs.summary }}
           branch: chore/refresh-model-catalog
           delete-branch: true
-
-      # The PR body lists unlisted families only when the catalog changed, so they also get an issue.
-      - name: Report unlisted model families
-        if: steps.refresh.outputs.unlisted == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          SUMMARY: ${{ steps.refresh.outputs.summary }}
-        run: |
-          title='New model families need review'
-          number=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
-          if [ -z "$number" ]; then
-            gh issue create --title "$title" --body "$SUMMARY"
-          fi
 
       - name: Report failure
         if: failure()

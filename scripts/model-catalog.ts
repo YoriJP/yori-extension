@@ -2,28 +2,15 @@ import type { ModelConfig, ModelThinkingConfig } from '../lib/types';
 
 export const MODELS_DEV_URL = 'https://models.dev/api.json';
 
-// The selector shows the newest text model of each family, in this order. The first
-// Google model is the default, and the first model of each provider is where settings
-// land when a saved model leaves the catalog. Gemini 4 Hydrogen succeeds the Flash family;
-// gemini-flash stays listed so saved Flash selections don't fall back to Flash Lite.
-export const MODEL_FAMILIES: Record<string, string[]> = {
-  google: ['gemini-flash-lite', 'gemini-hydrogen', 'gemini-flash', 'gemini-pro'],
-  openai: ['gpt-astra', 'gpt-sol', 'gpt-luna'],
-};
-
-// Families we decided not to offer. Any other family with a recent text model is
-// reported so someone decides whether to list or ignore it.
-export const IGNORED_FAMILIES: Record<string, string[]> = {
-  google: ['gemini', 'gemma'],
-  openai: ['gpt', 'gpt-codex', 'gpt-codex-spark', 'gpt-mini', 'gpt-nano', 'gpt-pro', 'gpt-terra'],
-};
-
-const NEW_FAMILY_WINDOW_DAYS = 120;
-
+// The providers the catalog lists, and how each one sets a thinking level.
 const THINKING_TYPES: Record<string, ModelThinkingConfig['type']> = {
   google: 'thinkingLevel',
   openai: 'reasoningEffort',
 };
+
+// A line with no new version in this long is retired once something newer costs less. Until then
+// it stays, so an old model that is still the cheapest way in isn't lost.
+const STALE_AFTER_DAYS = 180;
 
 // Provider effort values mapped to our ThinkingLevel keys. Levels above high are not offered.
 const EFFORT_LEVELS: Record<string, string> = {
@@ -37,19 +24,20 @@ const EFFORT_LEVELS: Record<string, string> = {
 export interface ModelsDevModel {
   id: string;
   name: string;
-  family?: string;
   release_date: string;
+  /** Set only on models that aren't chat models, such as `embedding`, `image`, or `speech`. */
+  type?: string;
   status?: string;
+  /** `provider/id` of the model this one serves; another model's ID makes this one an alias. */
+  canonical_model_id?: string | null;
+  structured_output?: boolean;
   modalities: { input: string[]; output: string[] };
   reasoning_options?: Array<{ type: string; values?: string[] }> | null;
+  /** USD per million tokens. */
+  cost?: { input: number; output: number };
 }
 
 export type ModelsDevCatalog = Record<string, { models: Record<string, ModelsDevModel> }>;
-
-export interface ModelCatalog {
-  models: Record<string, ModelConfig>;
-  unlistedFamilies: Array<{ provider: string; family: string; modelId: string }>;
-}
 
 export async function fetchModelsDev(): Promise<ModelsDevCatalog> {
   const response = await fetch(MODELS_DEV_URL);
@@ -59,67 +47,134 @@ export async function fetchModelsDev(): Promise<ModelsDevCatalog> {
   return (await response.json()) as ModelsDevCatalog;
 }
 
-export function buildModelCatalog(source: ModelsDevCatalog, today = new Date()): ModelCatalog {
-  const models: Record<string, ModelConfig> = {};
-  const unlistedFamilies: ModelCatalog['unlistedFamilies'] = [];
+// Model names no longer say how fast or capable a model is (Gemini 4 Neon, GPT-6 Sol), but prices
+// still do. So each provider gets one model per price level, cheapest first: the newest current
+// chat model at that level. The first Google model is the default.
+//
+// A saved model that leaves the catalog should land on a model at a similar price, not on the
+// cheapest one. So every model that has left `previous`, the catalog being refreshed, keeps its
+// last price and goes to the closest pick's `replaces`.
+export function buildModelCatalog(
+  source: ModelsDevCatalog,
+  today = new Date(),
+  previous: Record<string, ModelConfig> = {},
+): Record<string, ModelConfig> {
+  const catalog: Record<string, ModelConfig> = {};
 
-  for (const [provider, families] of Object.entries(MODEL_FAMILIES)) {
-    const candidates = Object.values(source[provider]?.models ?? {}).filter(isTextModel);
+  for (const provider of Object.keys(THINKING_TYPES)) {
+    const models = source[provider]?.models ?? {};
+    const picks = pickModels(provider, Object.values(models), today);
+    if (picks.length === 0) throw new Error(`models.dev has no current chat model for ${provider}`);
+    for (const model of picks) catalog[model.id] = toModelConfig(provider, model);
 
-    for (const family of families) {
-      const model = newestModel(candidates.filter((candidate) => familyOf(candidate) === family));
-      if (!model) throw new Error(`models.dev has no current text model in ${provider}/${family}`);
-      models[model.id] = toModelConfig(provider, model);
-    }
-
-    const cutoff = new Date(today);
-    cutoff.setDate(cutoff.getDate() - NEW_FAMILY_WINDOW_DAYS);
-    const known = new Set([...families, ...(IGNORED_FAMILIES[provider] ?? [])]);
-    const otherFamilies = new Set(
-      candidates.flatMap((candidate) => {
-        const family = familyOf(candidate);
-        return family ? [family] : [];
-      }),
-    );
-
-    for (const family of otherFamilies) {
-      if (known.has(family)) continue;
-      const model = newestModel(candidates.filter((candidate) => familyOf(candidate) === family));
-      if (model && new Date(model.release_date) >= cutoff) {
-        unlistedFamilies.push({ provider, family, modelId: model.id });
+    const retired = new Map<string, number>();
+    for (const [id, config] of Object.entries(previous)) {
+      if (config.provider !== provider) continue;
+      for (const [oldId, oldPrice] of Object.entries(config.replaces ?? {})) {
+        retired.set(oldId, oldPrice);
       }
+      const lastPrice = config.price ?? price(models[id]);
+      if (lastPrice > 0) retired.set(id, lastPrice);
+    }
+    for (const [id, lastPrice] of retired) {
+      if (catalog[id]) continue;
+      const heir = catalog[closestInPrice(lastPrice, picks).id];
+      if (heir) heir.replaces = { ...heir.replaces, [id]: lastPrice };
     }
   }
 
-  return { models, unlistedFamilies };
+  return catalog;
 }
 
-// models.dev files Gemini 4 models under the generic `gemini` family, so their family comes
-// from the ID instead: gemini-4-hydrogen belongs to gemini-hydrogen.
-function familyOf(model: ModelsDevModel): string | undefined {
-  const named = model.family === 'gemini' ? /^gemini-\d+(?:\.\d+)?-([a-z]+)$/.exec(model.id) : null;
-  return named ? `gemini-${named[1]}` : model.family;
+function pickModels(provider: string, models: ModelsDevModel[], today: Date): ModelsDevModel[] {
+  const named = models.filter((model) => !isAlias(provider, model));
+  const lines = newestBy(
+    named.filter((model) => isChatModel(model) && !isVariant(model, named)),
+    lineOf,
+  );
+
+  const cutoff = new Date(today.getTime() - STALE_AFTER_DAYS * 86_400_000).toISOString();
+  const current = lines.filter(
+    (model) =>
+      model.release_date >= cutoff.slice(0, 10) ||
+      !lines.some(
+        (other) => other.release_date > model.release_date && price(other) < price(model),
+      ),
+  );
+
+  return newestBy(current, priceLevel).toSorted((a, b) => price(a) - price(b));
 }
 
-function isTextModel(model: ModelsDevModel): boolean {
+// An alias, such as gemini-pro-latest or gpt-5.6, serves another model, so it could change under
+// the catalog without a refresh.
+function isAlias(provider: string, model: ModelsDevModel): boolean {
   return (
-    model.status !== 'deprecated' &&
-    !model.id.endsWith('-latest') &&
-    model.modalities.input.includes('text') &&
-    model.modalities.output.length === 1 &&
-    model.modalities.output[0] === 'text'
+    Boolean(model.canonical_model_id) && model.canonical_model_id !== `${provider}/${model.id}`
   );
 }
 
-// Same-day releases of a family are variants such as "-customtools"; the shortest ID is the base model.
-function newestModel(models: ModelsDevModel[]): ModelsDevModel | undefined {
-  return models.toSorted(
-    (a, b) => b.release_date.localeCompare(a.release_date) || a.id.length - b.id.length,
-  )[0];
+// Yori asks every model for schema-constrained output. Free models, such as Gemma on Google's free
+// tier, have no price to place them by.
+function isChatModel(model: ModelsDevModel): boolean {
+  return (
+    (!model.type || model.type === 'chat') &&
+    model.status !== 'deprecated' &&
+    !model.id.endsWith('-latest') &&
+    model.structured_output === true &&
+    model.modalities.input.includes('text') &&
+    model.modalities.output.length === 1 &&
+    model.modalities.output[0] === 'text' &&
+    price(model) > 0
+  );
+}
+
+// A variant, such as gpt-6.2-sol-healthcare or gemini-3.1-pro-preview-customtools, is another
+// model's ID plus a suffix, at the same price level. It stays out even after its base is deprecated.
+function isVariant(model: ModelsDevModel, models: ModelsDevModel[]): boolean {
+  return models.some(
+    (base) => model.id.startsWith(`${base.id}-`) && priceLevel(base) === priceLevel(model),
+  );
+}
+
+// A line is a model ID without its version or `-preview`: gpt-5.6-luna and gpt-6-luna are both
+// gpt-luna, and gemini-3.1-pro-preview is gemini-pro. A new version replaces the old one even when
+// its price changed.
+function lineOf(model: ModelsDevModel): string {
+  return model.id.replace(/-\d+(?:\.\d+)?(?=-|$)/, '').replace(/-preview$/, '');
+}
+
+// Prices in the same power of two share a level: $8 to $15.99 per million tokens in and out is one.
+function priceLevel(model: ModelsDevModel): number {
+  return Math.floor(Math.log2(price(model)));
+}
+
+function price(model: ModelsDevModel | undefined): number {
+  return (model?.cost?.input ?? 0) + (model?.cost?.output ?? 0);
+}
+
+function closestInPrice(target: number, picks: ModelsDevModel[]): ModelsDevModel {
+  const distance = (pick: ModelsDevModel) => Math.abs(Math.log2(price(pick) / target));
+  return picks.reduce((best, pick) => (distance(pick) < distance(best) ? pick : best));
+}
+
+function newestBy<K>(models: ModelsDevModel[], keyOf: (model: ModelsDevModel) => K) {
+  const newest = new Map<K, ModelsDevModel>();
+  for (const model of models) {
+    const key = keyOf(model);
+    const current = newest.get(key);
+    if (
+      !current ||
+      model.release_date > current.release_date ||
+      (model.release_date === current.release_date && model.id < current.id)
+    ) {
+      newest.set(key, model);
+    }
+  }
+  return [...newest.values()];
 }
 
 function toModelConfig(provider: string, model: ModelsDevModel): ModelConfig {
-  const config: ModelConfig = { name: model.name, provider };
+  const config: ModelConfig = { name: model.name, provider, price: price(model) };
 
   const effort = model.reasoning_options?.find((option) => option.type === 'effort');
   const levels = (effort?.values ?? []).filter((value) => EFFORT_LEVELS[value]);

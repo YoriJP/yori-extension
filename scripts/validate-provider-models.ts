@@ -76,7 +76,9 @@ async function validateLiveModels(
 }
 
 async function fetchGoogleModelIds(apiKey: string): Promise<Set<string>> {
-  const response = await fetch(`${GOOGLE_MODELS_ENDPOINT}?key=${encodeURIComponent(apiKey)}`);
+  const response = await fetch(
+    `${GOOGLE_MODELS_ENDPOINT}?pageSize=1000&key=${encodeURIComponent(apiKey)}`,
+  );
   if (!response.ok) {
     throw new Error(`Google models API request failed: ${response.status} ${response.statusText}`);
   }

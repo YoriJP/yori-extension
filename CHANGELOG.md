@@ -5,8 +5,10 @@ can do or will notice, not how the code changed.
 
 ## Unreleased
 
-- Gemini 4 Hydrogen, Google's new fast model, is in the model list. Gemini 3.8 Flash is still there
-  if you prefer it.
+- The model list now runs from cheapest to priciest, with the newest model at each price. For
+  Google, that's Gemini 3.5 Flash Lite, 3.8 Flash, 4 Hydrogen, and 4 Neon. For OpenAI, that's GPT-6
+  Luna, 6.1 Terra, 6.2 Sol, and 6.2 Astra. If your model left the list, Yori switches you to the one
+  closest in price, so Gemini 3.1 Pro Preview becomes 4 Neon.
 - The edge tab no longer flashes dark and open for a moment when a page loads. It slides in from the
   edge instead.
 - The tab picks its light or dark look more reliably. It no longer depends on how fast the page

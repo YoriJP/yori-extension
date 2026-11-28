@@ -60,6 +60,10 @@ export interface ModelConfig {
   provider: string;
   thinking?: ModelThinkingConfig;
   providerOptions?: Record<string, unknown>;
+  /** USD per million tokens, input plus output. */
+  price?: number;
+  /** Models that left the catalog, with their last price. A setting saved with one moves here. */
+  replaces?: Record<string, number>;
 }
 
 export type ResponseStyle = 'educational' | 'simple';

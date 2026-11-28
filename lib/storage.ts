@@ -184,8 +184,9 @@ export function normalizeSettings(settings: Settings): Settings {
   const hasKnownModel = providerModels.some(([modelId]) => modelId === settings.model);
   if (hasKnownModel) return settings;
 
-  return {
-    ...settings,
-    model: providerModels[0]?.[0] ?? defaultSettings.model,
-  };
+  const [heir] =
+    providerModels.find(([_, config]) => Object.hasOwn(config.replaces ?? {}, settings.model)) ??
+    providerModels[0] ??
+    [];
+  return { ...settings, model: heir ?? defaultSettings.model };
 }
