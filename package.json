@@ -3,7 +3,7 @@
   "description": "AI-powered translation at your fingertips",
   "private": true,
   "license": "MIT",
-  "version": "0.11.0-beta",
+  "version": "0.12.0-beta",
   "type": "module",
   "scripts": {
     "dev": "wxt",
