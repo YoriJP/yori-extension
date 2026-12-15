@@ -20,7 +20,15 @@ export function useSettings(): UseSettingsReturn {
       setIsLoading(false);
     });
 
-    const unwatch = watchSettings(setSettings);
+    const unwatch = watchSettings((next) => {
+      // Key fields reset when `apiKeys` changes, so keep the same object while the keys are the
+      // same. Otherwise a model list update would clear a key that's being typed.
+      setSettings((previous) =>
+        JSON.stringify(next.apiKeys) === JSON.stringify(previous.apiKeys)
+          ? { ...next, apiKeys: previous.apiKeys }
+          : next,
+      );
+    });
     return () => unwatch();
   }, []);
 

@@ -86,6 +86,57 @@ export function buildModelCatalog(
   return catalog;
 }
 
+// A user pays for their own requests, so an update shouldn't move them to a much pricier model unseen.
+const MAX_PRICE_RATIO = 1.5;
+
+/** Reasons the owner should look at an update before it reaches users; none if it can publish. */
+export function findReviewReasons(
+  previous: Record<string, ModelConfig>,
+  next: Record<string, ModelConfig>,
+): string[] {
+  const reasons: string[] = [];
+  const idsFor = (catalog: Record<string, ModelConfig>, provider: string) =>
+    Object.keys(catalog).filter((id) => catalog[id]?.provider === provider);
+
+  const [oldDefault] = idsFor(previous, 'google');
+  const [newDefault] = idsFor(next, 'google');
+  if (oldDefault !== newDefault) {
+    reasons.push(`The default model changes from ${oldDefault} to ${newDefault}.`);
+  }
+
+  for (const [heir, config] of Object.entries(next)) {
+    for (const [id, lastPrice] of Object.entries(config.replaces ?? {})) {
+      // Someone who had a model that left earlier already pays for the one that replaced it.
+      const current =
+        previous[id] ?? Object.values(previous).find((model) => model.replaces?.[id] !== undefined);
+      const currentPrice = current?.price ?? lastPrice;
+      if ((config.price ?? 0) > currentPrice * MAX_PRICE_RATIO) {
+        reasons.push(`${id} ($${currentPrice}) moves to ${heir} ($${config.price}).`);
+      }
+    }
+  }
+
+  for (const provider of Object.keys(THINKING_TYPES)) {
+    const before = idsFor(previous, provider);
+    const removed = before.filter((id) => !next[id]);
+    if (removed.length > before.length / 2) {
+      reasons.push(`${removed.length} of ${before.length} ${provider} models are removed at once.`);
+    }
+  }
+
+  return reasons;
+}
+
+/** Models users haven't had before, or whose thinking levels changed. */
+export function findChangedModels(
+  previous: Record<string, ModelConfig>,
+  next: Record<string, ModelConfig>,
+): string[] {
+  return Object.keys(next).filter(
+    (id) => !Bun.deepEquals(previous[id]?.thinking, next[id]?.thinking) || !previous[id],
+  );
+}
+
 function pickModels(provider: string, models: ModelsDevModel[], today: Date): ModelsDevModel[] {
   const named = models.filter((model) => !isAlias(provider, model));
   const lines = newestBy(

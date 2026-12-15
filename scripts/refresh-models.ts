@@ -1,4 +1,3 @@
-import { appendFile } from 'node:fs/promises';
 import previous from '../lib/ai/models.json';
 import type { ModelConfig } from '../lib/types';
 import { buildModelCatalog, fetchModelsDev } from './model-catalog';
@@ -20,7 +19,3 @@ const summary = [
   }),
 ].join('\n');
 console.log(summary);
-
-if (process.env.GITHUB_OUTPUT) {
-  await appendFile(process.env.GITHUB_OUTPUT, `summary<<EOF\n${summary}\nEOF\n`);
-}

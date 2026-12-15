@@ -8,6 +8,8 @@ import {
   type ModelsDevCatalog,
   type ModelsDevModel,
   buildModelCatalog,
+  findChangedModels,
+  findReviewReasons,
 } from '../scripts/model-catalog';
 import snapshot from './fixtures/models-dev-2026-11-27.json';
 
@@ -257,5 +259,69 @@ describe('model catalog refresh', () => {
         TODAY,
       ),
     ).toThrow('openai');
+  });
+});
+
+describe('model catalog update checks', () => {
+  const google = (price: number, extra: Partial<ModelConfig> = {}): ModelConfig => ({
+    name: 'Gemini',
+    provider: 'google',
+    price,
+    ...extra,
+  });
+  const published = { lite: google(2), flash: google(5), pro: google(18) };
+
+  it('publishes a new version at a similar price', () => {
+    const next = {
+      lite: google(2),
+      flash: google(5),
+      'pro-2': google(20, { replaces: { pro: 18 } }),
+    };
+    expect(findReviewReasons(published, next)).toEqual([]);
+  });
+
+  it('holds an update that moves users to a much pricier model', () => {
+    const next = {
+      lite: google(2),
+      flash: google(5),
+      'pro-2': google(30, { replaces: { pro: 18 } }),
+    };
+    expect(findReviewReasons(published, next)).toEqual(['pro ($18) moves to pro-2 ($30).']);
+
+    // Once approved, the same move doesn't hold later updates.
+    const later = {
+      lite: google(2),
+      flash: google(5),
+      'pro-3': google(28, { replaces: { pro: 18, 'pro-2': 30 } }),
+    };
+    expect(findReviewReasons(next, next)).toEqual([]);
+    expect(findReviewReasons(next, later)).toEqual([]);
+  });
+
+  it('holds an update that changes the default model', () => {
+    const next = {
+      'lite-2': google(2, { replaces: { lite: 2 } }),
+      flash: google(5),
+      pro: google(18),
+    };
+    expect(findReviewReasons(published, next)).toEqual([
+      'The default model changes from lite to lite-2.',
+    ]);
+  });
+
+  it('holds an update that removes most of a provider', () => {
+    const next = { lite: google(2, { replaces: { flash: 5, pro: 18 } }) };
+    expect(findReviewReasons(published, next)).toEqual([
+      '2 of 3 google models are removed at once.',
+    ]);
+  });
+
+  it('tests models that are new or have new thinking levels, not new prices', () => {
+    const next = {
+      lite: google(3),
+      flash: google(5, { thinking: { type: 'thinkingLevel', low: 'low' } }),
+      'pro-2': google(18),
+    };
+    expect(findChangedModels(published, next)).toEqual(['flash', 'pro-2']);
   });
 });

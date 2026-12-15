@@ -1,25 +1,34 @@
 name: refresh-models
 
-# Picks one model per price level from models.dev (see scripts/model-catalog.ts), checks the picks
-# against the provider APIs, and opens a PR when the catalog changes.
+# Picks one model per price level from models.dev (see scripts/model-catalog.ts), tests what changed,
+# and publishes the list to YoriJP/yori-models, where installed copies of Yori read it. If a check
+# fails or a change needs approval, nothing is published and an issue says why.
 
 on:
   schedule:
-    - cron: '0 6 * * 1'
+    - cron: '0 6 * * *'
   workflow_dispatch:
+    inputs:
+      approve:
+        description: Publish even if the change needs approval
+        type: boolean
+        default: false
+
+concurrency: refresh-models
 
 jobs:
   refresh:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
       issues: write
-    env:
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: YoriJP/yori-models
+          ssh-key: ${{ secrets.MODELS_DEPLOY_KEY }}
+          path: published
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
@@ -27,36 +36,59 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      # Starts from the published list, so models that left it keep their replacement.
       - name: Refresh model catalog
-        id: refresh
-        run: bun run refresh:models
-
-      # Only checks that each model ID is listed, which is free. Generating with each model needs a
-      # paid balance, and a lapsed balance blocked every refresh from August to October 2026.
-      - name: Validate model catalog
         run: |
-          bun run validate:models
-          bun test
+          cp published/v1/models.json lib/ai/models.json
+          bun run refresh:models
 
-      - uses: peter-evans/create-pull-request@v7
-        with:
-          commit-message: 'chore(models): refresh model catalog'
-          title: 'Refresh model catalog'
-          body: ${{ steps.refresh.outputs.summary }}
-          branch: chore/refresh-model-catalog
-          delete-branch: true
+      - name: Test
+        run: bun test
 
-      - name: Report failure
-        if: failure()
+      # Only new or changed models generate anything, so most runs cost nothing.
+      - name: Validate the update
+        id: validate
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          APPROVED: ${{ inputs.approve }}
+        run: bun run validate:models published/v1/models.json
+
+      - name: Publish
+        run: |
+          cp lib/ai/models.json published/v1/models.json
+          cd published
+          if git diff --quiet; then
+            echo 'No changes'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit --all --message 'Update models'
+          git push
+
+      - name: Report the result
+        if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          ISSUE_TITLE: Model catalog refresh is failing
+          FAILED: ${{ job.status != 'success' }}
+          PROBLEMS: ${{ steps.validate.outputs.problems }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          title='Model catalog refresh is failing'
-          number=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
+          number=$(gh issue list --state open --search "in:title \"$ISSUE_TITLE\"" --json number --jq '.[0].number')
+          if [ "$FAILED" = false ]; then
+            if [ -n "$number" ]; then
+              gh issue close "$number" --comment "The refresh works again: $RUN_URL"
+            fi
+            exit 0
+          fi
+
+          # A daily failure updates the open issue instead of adding a comment every day.
+          body=$(printf 'The last model update was not published. Users keep the current list.\n\n%s\n\nRun: %s' "$PROBLEMS" "$RUN_URL")
           if [ -n "$number" ]; then
-            gh issue comment "$number" --body "Failed again: $RUN_URL"
+            gh issue edit "$number" --body "$body"
           else
-            gh issue create --title "$title" --body "The model catalog refresh failed, so the model list is no longer updating: $RUN_URL"
+            gh issue create --title "$ISSUE_TITLE" --body "$body"
           fi

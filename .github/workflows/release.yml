@@ -49,6 +49,12 @@ jobs:
           printf '\nInstall steps: https://github.com/%s#install-the-beta\n' "${{ github.repository }}" \
             >> release-notes.md
 
+      # The build starts from this list until it reads the published one itself.
+      - name: Bundle the published model list
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/YoriJP/yori-models/main/v1/models.json \
+            -o lib/ai/models.json
+
       - name: Verify
         run: |
           bun run compile
