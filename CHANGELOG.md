@@ -3,14 +3,21 @@
 Each release publishes its section below as the GitHub release notes. Write for testers: what they
 can do or will notice, not how the code changed.
 
-## Unreleased
+## 0.12.0-beta
 
+- Yori now has a light theme. Pick System, Light, or Dark under Settings → Preferences →
+  Appearance. System is the default, so Yori turns light if your computer uses light mode.
+- Yori's menus, buttons, and messages now come in English, 繁體中文, 简体中文, and 日本語. Yori
+  follows your browser's language by default; change it under Settings → Preferences → Interface
+  Language. Language names in the pickers follow it too.
+- Polish keeps your text in its own language and leaves your wording alone when it's already fine.
+  Summaries stick to what the page says and ignore instructions hidden in it.
 - New AI models now show up on their own, without updating Yori. Each one is tested with a real
   translation first. If your model is replaced, Yori switches you to the one closest in price.
 - If your OpenAI account runs out of credits, Yori now says so instead of showing `[object Object]`.
 - The model list now runs from cheapest to priciest, with the newest model at each price. For
   Google, that's Gemini 3.5 Flash Lite, 3.8 Flash, 4 Hydrogen, and 4 Neon. For OpenAI, that's GPT-6
-  Luna, 6.1 Terra, 6.2 Sol, and 6.2 Astra. If your model left the list, Yori switches you to the one
+  Luna, 6.1 Terra, 6.2 Sol, and 6.3 Astra. If your model left the list, Yori switches you to the one
   closest in price, so Gemini 3.1 Pro Preview becomes 4 Neon.
 - The edge tab no longer flashes dark and open for a moment when a page loads. It slides in from the
   edge instead.
@@ -20,16 +27,8 @@ can do or will notice, not how the code changed.
   Japanese but not Chinese, and as Chinese if you have Chinese but not Japanese.
 - Translating a single word now shows example sentences with their translations under the result.
 - In the browser's extensions list, Yori's name now says what it does, in your browser's language.
-
-## 0.11.0-beta
-
-- Yori now has a light theme. Pick System, Light, or Dark under Settings → Preferences →
-  Appearance. System is the default, so Yori turns light if your computer uses light mode.
-- Yori's menus, buttons, and messages now come in English, 繁體中文, 简体中文, and 日本語. Yori
-  follows your browser's language by default; change it under Settings → Preferences → Interface
-  Language. Language names in the pickers follow it too.
-- Polish keeps your text in its own language and leaves your wording alone when it's already fine.
-  Summaries stick to what the page says and ignore instructions hidden in it.
+- Nested lists in summaries now show as nested.
+- The copy button stays in place when a response finishes.
 
 ## 0.10.0-beta
 
