@@ -1,3 +1,4 @@
+import { updateModelCatalog } from '@/lib/ai/catalog-update';
 import { handleAiPort } from '@/lib/ai/server';
 import { LOCALE_CHANGED_MESSAGE, type MessageKey, createTranslator } from '@/lib/i18n';
 import {
@@ -128,6 +129,12 @@ export default defineBackground(() => {
   });
 
   browser.runtime.onConnect.addListener(handleAiPort);
+
+  // Every use of Yori connects or sends a message. Firefox's background never restarts on its own,
+  // so checking only on start would leave it on an old list.
+  updateModelCatalog();
+  browser.runtime.onConnect.addListener(() => void updateModelCatalog());
+  browser.runtime.onMessage.addListener(() => void updateModelCatalog());
 
   // Menus outlive the worker, so relabel them on start too: 'auto' follows the browser language.
   localizeMenus();

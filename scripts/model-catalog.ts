@@ -86,6 +86,74 @@ export function buildModelCatalog(
   return catalog;
 }
 
+// A user pays for their own requests, so an update shouldn't move them to a much pricier model unseen.
+const MAX_PRICE_RATIO = 1.5;
+
+// Testing a model costs a few requests, so an unusually large update waits for approval first.
+const MAX_TESTED_MODELS = 3;
+
+/** Reasons the owner should look at an update before it reaches users; none if it can publish. */
+export function findReviewReasons(
+  previous: Record<string, ModelConfig>,
+  next: Record<string, ModelConfig>,
+): string[] {
+  const reasons: string[] = [];
+  const idsFor = (catalog: Record<string, ModelConfig>, provider: string) =>
+    Object.keys(catalog).filter((id) => catalog[id]?.provider === provider);
+
+  const [oldDefault] = idsFor(previous, 'google');
+  const [newDefault] = idsFor(next, 'google');
+  if (oldDefault !== newDefault) {
+    reasons.push(`The default model changes from ${oldDefault} to ${newDefault}.`);
+  }
+
+  // Saved settings can hold any model that was ever listed, including one that left and came back.
+  const known = [previous, next].flatMap((catalog) =>
+    Object.entries(catalog).flatMap(([id, config]) => [id, ...Object.keys(config.replaces ?? {})]),
+  );
+  for (const id of new Set(known)) {
+    const from = servedBy(previous, id);
+    const to = servedBy(next, id);
+    if (!from || !to || from === to) continue;
+    const oldPrice = previous[from]?.price ?? 0;
+    const newPrice = next[to]?.price ?? 0;
+    if (newPrice > oldPrice * MAX_PRICE_RATIO) {
+      reasons.push(`${id} moves from ${from} ($${oldPrice}) to ${to} ($${newPrice}).`);
+    }
+  }
+
+  for (const provider of Object.keys(THINKING_TYPES)) {
+    const before = idsFor(previous, provider);
+    const removed = before.filter((id) => !next[id]);
+    if (removed.length > before.length / 2) {
+      reasons.push(`${removed.length} of ${before.length} ${provider} models are removed at once.`);
+    }
+  }
+
+  const untested = findChangedModels(previous, next);
+  if (untested.length > MAX_TESTED_MODELS) {
+    reasons.push(`${untested.length} models need paid tests: ${untested.join(', ')}.`);
+  }
+
+  return reasons;
+}
+
+/** The model someone who saved `id` uses. */
+function servedBy(catalog: Record<string, ModelConfig>, id: string): string | undefined {
+  if (catalog[id]) return id;
+  return Object.keys(catalog).find((heir) => catalog[heir]?.replaces?.[id] !== undefined);
+}
+
+/** Models users haven't had before, or whose thinking levels changed. */
+export function findChangedModels(
+  previous: Record<string, ModelConfig>,
+  next: Record<string, ModelConfig>,
+): string[] {
+  return Object.keys(next).filter(
+    (id) => !Bun.deepEquals(previous[id]?.thinking, next[id]?.thinking) || !previous[id],
+  );
+}
+
 function pickModels(provider: string, models: ModelsDevModel[], today: Date): ModelsDevModel[] {
   const named = models.filter((model) => !isAlias(provider, model));
   const lines = newestBy(

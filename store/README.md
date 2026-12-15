@@ -63,7 +63,8 @@ Yori helps users understand and write text in other languages: it translates, po
 | Host permission (content script on all sites) | Yori works on whatever page the user is reading: it shows the translate icon next to selected text, the translation card, and the summarize tab on the page's edge. It reads page text only when the user asks to translate or summarize it. |
 
 **Remote code:** No, I am not using remote code. (All JavaScript ships in the package. The
-extension calls the AI providers' HTTP APIs but never runs code it downloads.)
+extension calls the AI providers' HTTP APIs and downloads a JSON list of model names and settings, but
+never runs code it downloads.)
 
 **Data usage.** Check these, because the user's text and key leave the browser for the AI provider:
 

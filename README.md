@@ -42,7 +42,9 @@ AI translation and summaries in your browser, with your own API key.
 ## Privacy
 
 Yori has no server. Text you translate or summarize goes straight from your browser to the AI
-provider you pick, with your key. Your key and settings stay in your browser.
+provider you pick, with your key. Your key and settings stay in your browser. Yori also downloads its
+model list from this GitHub repo, at most once an hour. That request carries no text, key, or
+settings.
 
 ## Tech Stack
 
@@ -70,6 +72,21 @@ bun run dev
 | `bun run validate:models` | Check the model lists against the providers (needs their API keys) |
 
 Architecture and code style: [AGENTS.md](./AGENTS.md).
+
+## Model updates
+
+The `refresh-models` workflow looks for new models once a day. It tests each new or changed model with
+a real translation at every thinking level, then publishes the list to the `models` branch. Installed
+copies pick it up within an hour of use, without a new release. Unchanged models aren't tested, and a
+failed one is retested weekly, to save credit.
+
+An update waits for approval if it changes the default model, moves users to a model that costs over
+1.5 times as much, removes most of a provider's models, or needs more than three models tested. An
+issue explains why and gives a code for that exact update. To publish it, run the workflow with the
+code.
+
+To undo an update, revert its commit on `models` and disable the workflow until the cause is fixed.
+Otherwise the next run publishes it again.
 
 ## Releasing
 

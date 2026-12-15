@@ -1,14 +1,13 @@
 import { storage } from '@wxt-dev/storage';
-import bundledModels from './ai/models.json';
+import { MODEL_CATALOG_KEY, getModelCatalog, loadModelCatalog } from './ai/catalog';
 import bundledProviders from './ai/providers.json';
-import type { ModelConfig, ProviderConfig } from './types';
+import type { ProviderConfig } from './types';
 import { type Settings, defaultSettings } from './types';
 
 const SETTINGS_KEY = 'local:settings';
 // Changing a key keeps its "saved" marker, so other open views watch this to reload keys.
 const API_KEYS_REVISION_KEY = 'local:apiKeysRevision';
 const PROVIDERS = bundledProviders as Record<string, ProviderConfig>;
-const MODELS = bundledModels as Record<string, ModelConfig>;
 
 export const GET_SETTINGS_MESSAGE = 'get-settings';
 export const GET_API_KEYS_MESSAGE = 'get-api-keys';
@@ -51,8 +50,12 @@ function redactApiKeys(apiKeys: ApiKeys | undefined): ApiKeys {
 }
 
 async function readStoredSettings(): Promise<Settings> {
-  const stored = await storage.getItem<Partial<Settings>>(SETTINGS_KEY);
-  return normalizeSettings({ ...defaultSettings, ...(stored ?? {}) });
+  const [stored] = await Promise.all([
+    storage.getItem<Partial<Settings>>(SETTINGS_KEY),
+    loadModelCatalog(),
+  ]);
+  const model = firstModel(defaultSettings.provider);
+  return normalizeSettings({ ...defaultSettings, model, ...(stored ?? {}) });
 }
 
 async function readSettings(): Promise<Settings> {
@@ -161,32 +164,32 @@ export function watchSettings(callback: (settings: Settings) => void): () => voi
   };
   const unwatchSettings = storage.watch(SETTINGS_KEY, reload);
   const unwatchKeys = storage.watch(API_KEYS_REVISION_KEY, reload);
+  const unwatchModels = storage.watch(MODEL_CATALOG_KEY, reload);
   return () => {
     unwatchSettings();
     unwatchKeys();
+    unwatchModels();
   };
 }
 
 export function normalizeSettings(settings: Settings): Settings {
-  if (!PROVIDERS[settings.provider] && !settings.baseUrl) {
-    return {
-      ...settings,
-      provider: defaultSettings.provider,
-      model: defaultSettings.model,
-    };
+  const provider =
+    PROVIDERS[settings.provider] || settings.baseUrl ? settings.provider : defaultSettings.provider;
+
+  const models = Object.entries(getModelCatalog()).filter(
+    ([_, config]) => config.provider === provider,
+  );
+  if (models.length === 0 || models.some(([modelId]) => modelId === settings.model)) {
+    return { ...settings, provider };
   }
 
-  const providerModels = Object.entries(MODELS).filter(
-    ([_, config]) => config.provider === settings.provider,
+  const heir = models.find(([_, config]) => Object.hasOwn(config.replaces ?? {}, settings.model));
+  return { ...settings, provider, model: heir?.[0] ?? firstModel(provider) };
+}
+
+function firstModel(provider: string): string {
+  const first = Object.entries(getModelCatalog()).find(
+    ([_, config]) => config.provider === provider,
   );
-  if (providerModels.length === 0) return settings;
-
-  const hasKnownModel = providerModels.some(([modelId]) => modelId === settings.model);
-  if (hasKnownModel) return settings;
-
-  const [heir] =
-    providerModels.find(([_, config]) => Object.hasOwn(config.replaces ?? {}, settings.model)) ??
-    providerModels[0] ??
-    [];
-  return { ...settings, model: heir ?? defaultSettings.model };
+  return first?.[0] ?? defaultSettings.model;
 }

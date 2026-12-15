@@ -18,7 +18,7 @@
     "check": "biome check .",
     "test": "bun test",
     "refresh:models": "bun scripts/refresh-models.ts",
-    "validate:models": "bun scripts/validate-provider-models.ts",
+    "validate:models": "bun --preload ./tests/setup.ts scripts/validate-provider-models.ts",
     "store:screenshots": "wxt build && bun scripts/store-screenshots/shoot.ts",
     "postinstall": "wxt prepare"
   },

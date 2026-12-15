@@ -49,6 +49,12 @@ jobs:
           printf '\nInstall steps: https://github.com/%s#install-the-beta\n' "${{ github.repository }}" \
             >> release-notes.md
 
+      # The build starts from this list until it reads the published one itself.
+      - name: Bundle the published model list
+        run: |
+          git fetch --depth 1 origin models
+          git show FETCH_HEAD:v1/models.json > lib/ai/models.json
+
       - name: Verify
         run: |
           bun run compile

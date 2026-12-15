@@ -3,6 +3,7 @@ import { createOpenAI } from '@ai-sdk/openai';
 import { generateText, streamObject } from 'ai';
 import type { z } from 'zod';
 import type { ProviderId, Settings } from '../types';
+import { toStreamError } from './errors';
 import { buildThinkingOptions } from './providers';
 
 export function getModel(
@@ -54,11 +55,14 @@ export async function streamStructured<T>(options: StreamStructuredOptions<T>): 
     ...(thinkingOptions && { providerOptions: thinkingOptions }),
   } as Parameters<typeof streamObject>[0]);
 
+  // When the stream fails, the loop below reports it; `object` rejects too, with nobody awaiting it.
+  object.catch(() => {});
+
   for await (const part of fullStream) {
     if (part.type === 'object') {
       onPartialResult?.(part.object as Partial<T>);
     } else if (part.type === 'error') {
-      throw part.error instanceof Error ? part.error : new Error(String(part.error));
+      throw toStreamError(part.error);
     }
   }
 

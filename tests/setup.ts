@@ -4,3 +4,5 @@ import { fakeBrowser } from '@webext-core/fake-browser';
 const globals = globalThis as Record<string, unknown>;
 globals.browser = fakeBrowser;
 globals.chrome = fakeBrowser;
+
+fakeBrowser.runtime.getManifest = () => ({ manifest_version: 3, name: 'Yori', version: '1.0.0' });

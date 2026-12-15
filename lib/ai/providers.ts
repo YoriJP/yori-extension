@@ -1,9 +1,8 @@
 import type { ModelConfig, ProviderConfig, ThinkingLevel } from '../types';
-import bundledModels from './models.json';
+import { getModelCatalog } from './catalog';
 import bundledProviders from './providers.json';
 
 const PROVIDERS = bundledProviders as Record<string, ProviderConfig>;
-const MODELS = bundledModels as Record<string, ModelConfig>;
 
 export function getAllProviders(): Record<string, ProviderConfig> {
   return PROVIDERS;
@@ -14,18 +13,19 @@ export function getProviderConfig(providerId: string): ProviderConfig | null {
 }
 
 export function getModelConfig(modelId: string): ModelConfig | null {
-  if (MODELS[modelId]) return MODELS[modelId];
+  const models = getModelCatalog();
+  if (models[modelId]) return models[modelId];
 
-  const sortedPrefixes = Object.keys(MODELS).sort((a, b) => b.length - a.length);
+  const sortedPrefixes = Object.keys(models).sort((a, b) => b.length - a.length);
   for (const prefix of sortedPrefixes) {
-    if (modelId.startsWith(prefix)) return MODELS[prefix];
+    if (modelId.startsWith(prefix)) return models[prefix];
   }
 
   return null;
 }
 
 export function getModelsForProvider(providerId: string): Array<{ id: string; name: string }> {
-  return Object.entries(MODELS)
+  return Object.entries(getModelCatalog())
     .filter(([_, config]) => config.provider === providerId)
     .map(([id, config]) => ({ id, name: config.name }));
 }

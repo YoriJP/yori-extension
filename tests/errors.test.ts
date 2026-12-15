@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, spyOn } from 'bun:test';
 import { APICallError, RetryError } from 'ai';
 import { describeAiError } from '../lib/ai/errors';
+import { summarySchema } from '../lib/ai/schemas';
+import { streamStructured } from '../lib/ai/stream';
+import { defaultSettings } from '../lib/types';
 
 function apiError(
   statusCode: number | undefined,
@@ -59,5 +62,50 @@ describe('describeAiError', () => {
   it('keeps other messages as they are', () => {
     expect(describeAiError(apiError(400, 'Prompt too long')).message).toBe('Prompt too long');
     expect(describeAiError(new Error('Something else')).message).toBe('Something else');
+  });
+});
+
+describe('streamStructured', () => {
+  async function failWith(error: Record<string, unknown>) {
+    const event = { type: 'error', sequence_number: 2, error: { param: null, ...error } };
+    const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(
+      (async () =>
+        new Response(`data: ${JSON.stringify(event)}\n\n`, {
+          headers: { 'content-type': 'text/event-stream' },
+        })) as never,
+    );
+    const consoleSpy = spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await streamStructured({
+        settings: {
+          ...defaultSettings,
+          provider: 'openai',
+          model: 'gpt-test',
+          apiKeys: { openai: 'key' },
+        },
+        schema: summarySchema,
+        system: 'Summarize.',
+        prompt: 'Text',
+      });
+      return null;
+    } catch (err) {
+      return describeAiError(err).message;
+    } finally {
+      fetchSpy.mockRestore();
+      consoleSpy.mockRestore();
+    }
+  }
+
+  it('explains failures OpenAI reports inside the stream', async () => {
+    expect(
+      await failWith({
+        type: 'insufficient_quota',
+        code: 'credit_balance_exhausted',
+        message: 'You have no credits remaining.',
+      }),
+    ).toContain('out of credits');
+    expect(
+      await failWith({ type: 'server_error', code: 'server_error', message: 'Model overloaded' }),
+    ).toBe('Model overloaded');
   });
 });
