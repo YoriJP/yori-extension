@@ -11,6 +11,15 @@ function localized(messageKey: MessageKey): AiErrorMessage {
   return { message: new LocalizedError(messageKey).message, messageKey };
 }
 
+/** OpenAI reports some failures, like an empty balance, inside the stream as a plain object. */
+export function toStreamError(value: unknown): Error {
+  if (value instanceof Error) return value;
+  const { type, message } =
+    (value as { error?: { type?: string; message?: string } } | null)?.error ?? {};
+  if (type === 'insufficient_quota') return new LocalizedError('error.noCredits');
+  return new Error(message ?? String(value));
+}
+
 /** Turns a provider or SDK failure into a short message a user can act on. */
 export function describeAiError(err: unknown): AiErrorMessage {
   const error = RetryError.isInstance(err) ? err.lastError : err;

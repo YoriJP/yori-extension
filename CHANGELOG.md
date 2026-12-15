@@ -7,6 +7,7 @@ can do or will notice, not how the code changed.
 
 - New AI models now show up on their own, without updating Yori. Each one is tested with a real
   translation first. If your model is replaced, Yori switches you to the one closest in price.
+- If your OpenAI account runs out of credits, Yori now says so instead of showing `[object Object]`.
 - The model list now runs from cheapest to priciest, with the newest model at each price. For
   Google, that's Gemini 3.5 Flash Lite, 3.8 Flash, 4 Hydrogen, and 4 Neon. For OpenAI, that's GPT-6
   Luna, 6.1 Terra, 6.2 Sol, and 6.2 Astra. If your model left the list, Yori switches you to the one
