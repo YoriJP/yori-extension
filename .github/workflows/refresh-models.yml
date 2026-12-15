@@ -9,10 +9,9 @@ on:
     - cron: '0 6 * * *'
   workflow_dispatch:
     inputs:
-      approve:
-        description: Publish even if the change needs approval
-        type: boolean
-        default: false
+      approval_code:
+        description: To approve an update, the code from its issue
+        type: string
 
 concurrency: refresh-models
 
@@ -67,7 +66,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          APPROVED: ${{ inputs.approve }}
+          APPROVAL_CODE: ${{ inputs.approval_code }}
           LAST_PROBLEMS: ${{ steps.last.outputs.problems }}
         run: bun run validate:models published/v1/models.json
 

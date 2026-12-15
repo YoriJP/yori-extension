@@ -81,8 +81,9 @@ copies pick it up within an hour of use, without a new release. Unchanged models
 failed one is retested weekly, to save credit.
 
 An update waits for approval if it changes the default model, moves users to a model that costs over
-1.5 times as much, or removes most of a provider's models. An issue explains why. To publish it, run
-the workflow with **approve** on.
+1.5 times as much, removes most of a provider's models, or needs more than three models tested. An
+issue explains why and gives a code for that exact update. To publish it, run the workflow with the
+code.
 
 To undo an update, revert its commit on `models` and disable the workflow until the cause is fixed.
 Otherwise the next run publishes it again.

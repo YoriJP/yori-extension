@@ -8,7 +8,8 @@ interface SavedCatalog {
   checkedAt: number;
   /** The Yori version that saved it. A new version starts over from the list it ships with. */
   version: string;
-  models?: ModelCatalog;
+  /** JSON, because Chrome's storage sorts object keys and the order sets the default model. */
+  models?: string;
 }
 
 export const MODEL_CATALOG_KEY = 'local:modelCatalog';
@@ -21,16 +22,20 @@ export function getModelCatalog(): ModelCatalog {
   return current;
 }
 
-export async function readSavedCatalog(): Promise<SavedCatalog | null> {
+export async function readSavedCatalog(): Promise<{
+  checkedAt: number;
+  models?: ModelCatalog;
+} | null> {
   const saved = await storage.getItem<SavedCatalog>(MODEL_CATALOG_KEY);
-  return saved?.version === browser.runtime.getManifest().version ? saved : null;
+  if (saved?.version !== browser.runtime.getManifest().version) return null;
+  return { checkedAt: saved.checkedAt, models: saved.models && JSON.parse(saved.models) };
 }
 
 export async function saveCatalog(models: ModelCatalog | undefined): Promise<void> {
   await storage.setItem<SavedCatalog>(MODEL_CATALOG_KEY, {
     checkedAt: Date.now(),
     version: browser.runtime.getManifest().version,
-    models,
+    models: models && JSON.stringify(models),
   });
 }
 

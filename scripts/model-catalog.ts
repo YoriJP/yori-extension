@@ -89,6 +89,9 @@ export function buildModelCatalog(
 // A user pays for their own requests, so an update shouldn't move them to a much pricier model unseen.
 const MAX_PRICE_RATIO = 1.5;
 
+// Testing a model costs a few requests, so an unusually large update waits for approval first.
+const MAX_TESTED_MODELS = 3;
+
 /** Reasons the owner should look at an update before it reaches users; none if it can publish. */
 export function findReviewReasons(
   previous: Record<string, ModelConfig>,
@@ -104,15 +107,18 @@ export function findReviewReasons(
     reasons.push(`The default model changes from ${oldDefault} to ${newDefault}.`);
   }
 
-  for (const [heir, config] of Object.entries(next)) {
-    for (const [id, lastPrice] of Object.entries(config.replaces ?? {})) {
-      // Someone who had a model that left earlier already pays for the one that replaced it.
-      const current =
-        previous[id] ?? Object.values(previous).find((model) => model.replaces?.[id] !== undefined);
-      const currentPrice = current?.price ?? lastPrice;
-      if ((config.price ?? 0) > currentPrice * MAX_PRICE_RATIO) {
-        reasons.push(`${id} ($${currentPrice}) moves to ${heir} ($${config.price}).`);
-      }
+  // Saved settings can hold any model that was ever listed, including one that left and came back.
+  const known = [previous, next].flatMap((catalog) =>
+    Object.entries(catalog).flatMap(([id, config]) => [id, ...Object.keys(config.replaces ?? {})]),
+  );
+  for (const id of new Set(known)) {
+    const from = servedBy(previous, id);
+    const to = servedBy(next, id);
+    if (!from || !to || from === to) continue;
+    const oldPrice = previous[from]?.price ?? 0;
+    const newPrice = next[to]?.price ?? 0;
+    if (newPrice > oldPrice * MAX_PRICE_RATIO) {
+      reasons.push(`${id} moves from ${from} ($${oldPrice}) to ${to} ($${newPrice}).`);
     }
   }
 
@@ -124,7 +130,18 @@ export function findReviewReasons(
     }
   }
 
+  const untested = findChangedModels(previous, next);
+  if (untested.length > MAX_TESTED_MODELS) {
+    reasons.push(`${untested.length} models need paid tests: ${untested.join(', ')}.`);
+  }
+
   return reasons;
+}
+
+/** The model someone who saved `id` uses. */
+function servedBy(catalog: Record<string, ModelConfig>, id: string): string | undefined {
+  if (catalog[id]) return id;
+  return Object.keys(catalog).find((heir) => catalog[heir]?.replaces?.[id] !== undefined);
 }
 
 /** Models users haven't had before, or whose thinking levels changed. */

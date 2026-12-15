@@ -1,6 +1,6 @@
 // Checks lib/ai/models.json against the providers. Pass the published list to also check the update
 // from it: each new or changed model translates a word at every thinking level it offers, and
-// changes that need the owner's approval fail unless APPROVED=true.
+// changes that need the owner's approval fail unless APPROVAL_CODE matches this exact update.
 import { appendFile } from 'node:fs/promises';
 import type { ModelCatalog } from '../lib/ai/catalog';
 import { parseModelCatalog } from '../lib/ai/catalog-update';
@@ -47,8 +47,12 @@ async function findProblems(): Promise<string[]> {
 
   const published = (await Bun.file(publishedPath).json()) as ModelCatalog;
   const reasons = findReviewReasons(published, catalog);
-  if (reasons.length > 0 && process.env.APPROVED !== 'true') {
-    return [...reasons, 'To publish it anyway, run the refresh-models workflow with "approve" on.'];
+  const code = new Bun.CryptoHasher('sha256')
+    .update(JSON.stringify([published, catalog]))
+    .digest('hex')
+    .slice(0, 8);
+  if (reasons.length > 0 && process.env.APPROVAL_CODE !== code) {
+    return [...reasons, `To publish it anyway, run the workflow with approval code ${code}.`];
   }
 
   const changed = findChangedModels(published, catalog);

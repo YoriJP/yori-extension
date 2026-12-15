@@ -71,6 +71,23 @@ describe('published model list', () => {
     expect((await getSettings()).model).toBe('gemini-9-lite');
   });
 
+  it('keeps its order in Chrome, whose storage sorts object keys', async () => {
+    const sortKeys = (value: unknown): unknown =>
+      value && typeof value === 'object'
+        ? Object.fromEntries(
+            Object.entries(value)
+              .sort(([a], [b]) => (a < b ? -1 : 1))
+              .map(([key, item]) => [key, sortKeys(item)]),
+          )
+        : value;
+    serve({ 'gemini-9-zinc': published['gemini-9-lite'], ...published });
+    await updateModelCatalog();
+    const stored = await fakeBrowser.storage.local.get();
+    await fakeBrowser.storage.local.set(sortKeys(stored) as Record<string, unknown>);
+
+    expect((await getSettings()).model).toBe('gemini-9-zinc');
+  });
+
   it('updates open settings pages', async () => {
     serve(published);
     const changed = new Promise((resolve) => watchSettings(resolve));

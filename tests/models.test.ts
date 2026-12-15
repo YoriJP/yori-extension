@@ -286,7 +286,9 @@ describe('model catalog update checks', () => {
       flash: google(5),
       'pro-2': google(30, { replaces: { pro: 18 } }),
     };
-    expect(findReviewReasons(published, next)).toEqual(['pro ($18) moves to pro-2 ($30).']);
+    expect(findReviewReasons(published, next)).toEqual([
+      'pro moves from pro ($18) to pro-2 ($30).',
+    ]);
 
     // Once approved, the same move doesn't hold later updates.
     const later = {
@@ -296,6 +298,17 @@ describe('model catalog update checks', () => {
     };
     expect(findReviewReasons(next, next)).toEqual([]);
     expect(findReviewReasons(next, later)).toEqual([]);
+  });
+
+  it('holds an update that brings back a model much pricier than its replacement', () => {
+    const before = { lite: google(2), mid: google(5, { replaces: { pro: 12 } }) };
+    const next = { lite: google(2), mid: google(5), pro: google(12) };
+    expect(findReviewReasons(before, next)).toEqual(['pro moves from mid ($5) to pro ($12).']);
+  });
+
+  it('holds an update that needs many paid tests', () => {
+    const next = { ...published, a: google(30), b: google(60), c: google(120), d: google(240) };
+    expect(findReviewReasons(published, next)).toEqual(['4 models need paid tests: a, b, c, d.']);
   });
 
   it('holds an update that changes the default model', () => {
