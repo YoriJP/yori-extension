@@ -52,8 +52,8 @@ jobs:
       # The build starts from this list until it reads the published one itself.
       - name: Bundle the published model list
         run: |
-          curl -fsSL https://raw.githubusercontent.com/YoriJP/yori-models/main/v1/models.json \
-            -o lib/ai/models.json
+          git fetch --depth 1 origin models
+          git show FETCH_HEAD:v1/models.json > lib/ai/models.json
 
       - name: Verify
         run: |

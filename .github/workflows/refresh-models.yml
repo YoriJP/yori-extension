@@ -1,7 +1,7 @@
 name: refresh-models
 
 # Picks one model per price level from models.dev (see scripts/model-catalog.ts), tests what changed,
-# and publishes the list to YoriJP/yori-models, where installed copies of Yori read it. If a check
+# and publishes the list to the `models` branch, where installed copies of Yori read it. If a check
 # fails or a change needs approval, nothing is published and an issue says why.
 
 on:
@@ -20,14 +20,13 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
       issues: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          repository: YoriJP/yori-models
-          ssh-key: ${{ secrets.MODELS_DEPLOY_KEY }}
+          ref: models
           path: published
       - uses: oven-sh/setup-bun@v2
         with:

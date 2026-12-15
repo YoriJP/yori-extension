@@ -43,8 +43,8 @@ AI translation and summaries in your browser, with your own API key.
 
 Yori has no server. Text you translate or summarize goes straight from your browser to the AI
 provider you pick, with your key. Your key and settings stay in your browser. Yori also downloads its
-model list from a [public GitHub repo](https://github.com/YoriJP/yori-models), at most once an hour.
-That request carries no text, key, or settings.
+model list from this GitHub repo, at most once an hour. That request carries no text, key, or
+settings.
 
 ## Tech Stack
 
@@ -76,15 +76,14 @@ Architecture and code style: [AGENTS.md](./AGENTS.md).
 ## Model updates
 
 The `refresh-models` workflow looks for new models once a day. It tests each new or changed model with
-a real translation at every thinking level, then publishes the list to
-[yori-models](https://github.com/YoriJP/yori-models). Installed copies pick it up within an hour of
-use, without a new release.
+a real translation at every thinking level, then publishes the list to the `models` branch. Installed
+copies pick it up within an hour of use, without a new release.
 
 An update waits for approval if it changes the default model, moves users to a model that costs over
 1.5 times as much, or removes most of a provider's models. An issue explains why. To publish it, run
 the workflow with **approve** on.
 
-To undo an update, revert its commit in yori-models and disable the workflow until the cause is fixed.
+To undo an update, revert its commit on `models` and disable the workflow until the cause is fixed.
 Otherwise the next run publishes it again.
 
 ## Releasing

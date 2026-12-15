@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import { type ModelCatalog, bundledCatalog, readSavedCatalog, saveCatalog } from './catalog';
 
-// The refresh-models workflow publishes here after testing every new model. Installed copies keep
+// The refresh-models workflow publishes to the `models` branch after testing every new model. Installed copies keep
 // reading v1, so a format they can't parse needs a new folder.
 export const MODEL_CATALOG_URL =
-  'https://raw.githubusercontent.com/YoriJP/yori-models/main/v1/models.json';
+  'https://raw.githubusercontent.com/YoriJP/yori-extension/models/v1/models.json';
 
 const CHECK_INTERVAL_MS = 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 10_000;
