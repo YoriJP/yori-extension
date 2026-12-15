@@ -85,8 +85,8 @@
       "gpt-6.1-sol": 12
     }
   },
-  "gpt-6.2-astra": {
-    "name": "GPT-6.2 Astra",
+  "gpt-6.3-astra": {
+    "name": "GPT-6.3 Astra",
     "provider": "openai",
     "price": 48,
     "thinking": {
@@ -96,7 +96,8 @@
       "high": "high"
     },
     "replaces": {
-      "gpt-6-astra": 60
+      "gpt-6-astra": 60,
+      "gpt-6.2-astra": 48
     }
   }
 }
