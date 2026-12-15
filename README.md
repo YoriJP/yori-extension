@@ -77,7 +77,8 @@ Architecture and code style: [AGENTS.md](./AGENTS.md).
 
 The `refresh-models` workflow looks for new models once a day. It tests each new or changed model with
 a real translation at every thinking level, then publishes the list to the `models` branch. Installed
-copies pick it up within an hour of use, without a new release.
+copies pick it up within an hour of use, without a new release. Unchanged models aren't tested, and a
+failed one is retested weekly, to save credit.
 
 An update waits for approval if it changes the default model, moves users to a model that costs over
 1.5 times as much, or removes most of a provider's models. An issue explains why. To publish it, run

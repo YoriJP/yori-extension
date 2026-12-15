@@ -16,6 +16,9 @@ on:
 
 concurrency: refresh-models
 
+env:
+  ISSUE_TITLE: Model catalog refresh is failing
+
 jobs:
   refresh:
     runs-on: ubuntu-latest
@@ -44,6 +47,20 @@ jobs:
       - name: Test
         run: bun test
 
+      # A model that failed is tested again on Mondays or by hand, not every day, to save credit.
+      - name: Read the last failure
+        id: last
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(date -u +%u)" = 1 ]; then exit 0; fi
+          {
+            echo 'problems<<END_PROBLEMS'
+            gh issue list --state open --author app/github-actions --search "in:title \"$ISSUE_TITLE\"" --json body --jq '.[0].body // ""'
+            echo 'END_PROBLEMS'
+          } >> "$GITHUB_OUTPUT"
+
       # Only new or changed models generate anything, so most runs cost nothing.
       - name: Validate the update
         id: validate
@@ -51,6 +68,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           APPROVED: ${{ inputs.approve }}
+          LAST_PROBLEMS: ${{ steps.last.outputs.problems }}
         run: bun run validate:models published/v1/models.json
 
       - name: Publish
@@ -71,12 +89,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          ISSUE_TITLE: Model catalog refresh is failing
           FAILED: ${{ job.status != 'success' }}
           PROBLEMS: ${{ steps.validate.outputs.problems }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          number=$(gh issue list --state open --search "in:title \"$ISSUE_TITLE\"" --json number --jq '.[0].number')
+          number=$(gh issue list --state open --author app/github-actions --search "in:title \"$ISSUE_TITLE\"" --json number --jq '.[0].number')
           if [ "$FAILED" = false ]; then
             if [ -n "$number" ]; then
               gh issue close "$number" --comment "The refresh works again: $RUN_URL"

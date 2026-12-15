@@ -12,7 +12,7 @@ import { findChangedModels, findReviewReasons } from './model-catalog';
 
 const GOOGLE_MODELS_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
 const OPENAI_MODELS_ENDPOINT = 'https://api.openai.com/v1/models';
-const TRANSLATE_TIMEOUT_MS = 120_000;
+const TRANSLATE_TIMEOUT_MS = 60_000;
 
 const PROVIDERS: Record<
   string,
@@ -51,11 +51,18 @@ async function findProblems(): Promise<string[]> {
     return [...reasons, 'To publish it anyway, run the refresh-models workflow with "approve" on.'];
   }
 
-  const failures: string[] = [];
-  for (const modelId of findChangedModels(published, catalog)) {
-    failures.push(...(await findTranslationFailures(modelId)));
+  const changed = findChangedModels(published, catalog);
+  const knownFailures = (process.env.LAST_PROBLEMS ?? '')
+    .split('\n')
+    .filter((line) => changed.some((id) => line.startsWith(`- ${id} failed`)));
+  if (knownFailures.length > 0) return knownFailures.map((line) => line.slice(2));
+
+  // Translations cost money and one failure blocks the update, so stop there.
+  for (const modelId of changed) {
+    const failure = await findTranslationFailure(modelId);
+    if (failure) return [failure];
   }
-  return failures;
+  return [];
 }
 
 async function findUnavailableModels(): Promise<string[]> {
@@ -80,12 +87,11 @@ async function findUnavailableModels(): Promise<string[]> {
 }
 
 /** Translates through the same code as the extension, with settings in the fake browser's storage. */
-async function findTranslationFailures(modelId: string): Promise<string[]> {
+async function findTranslationFailure(modelId: string): Promise<string | null> {
   const { provider = '', thinking } = catalog[modelId] ?? {};
   const apiKeys = { [provider]: PROVIDERS[provider]?.apiKey ?? '' };
   setApiKeyStore({ read: async () => apiKeys, write: async () => {} });
 
-  const failures: string[] = [];
   const levels = Object.keys(thinking ?? {}).filter((key) => key !== 'type') as ThinkingLevel[];
   for (const thinkingLevel of ['default' as const, ...levels]) {
     try {
@@ -106,10 +112,10 @@ async function findTranslationFailures(modelId: string): Promise<string[]> {
       }
       console.log(`${modelId} translates at thinking level ${thinkingLevel}`);
     } catch (err) {
-      failures.push(`${modelId} failed at thinking level ${thinkingLevel}: ${describe(err)}`);
+      return `${modelId} failed at thinking level ${thinkingLevel}: ${describe(err)}`;
     }
   }
-  return failures;
+  return null;
 }
 
 function describe(err: unknown): string {
