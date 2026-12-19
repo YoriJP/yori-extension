@@ -22,15 +22,19 @@
       "high": "high"
     }
   },
-  "gemini-4-hydrogen": {
-    "name": "Gemini 4 Hydrogen",
+  "gemini-helium": {
+    "name": "Gemini Helium",
     "provider": "google",
     "price": 9,
     "thinking": {
       "type": "thinkingLevel",
+      "minimal": "minimal",
       "low": "low",
       "medium": "medium",
       "high": "high"
+    },
+    "replaces": {
+      "gemini-4-hydrogen": 9
     }
   },
   "gemini-4-neon": {
