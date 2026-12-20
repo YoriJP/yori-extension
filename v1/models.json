@@ -9,17 +9,9 @@
       "low": "low",
       "medium": "medium",
       "high": "high"
-    }
-  },
-  "gemini-3.8-flash": {
-    "name": "Gemini 3.8 Flash",
-    "provider": "google",
-    "price": 4.5,
-    "thinking": {
-      "type": "thinkingLevel",
-      "low": "low",
-      "medium": "medium",
-      "high": "high"
+    },
+    "replaces": {
+      "gemini-3.8-flash": 4.5
     }
   },
   "gemini-helium": {
