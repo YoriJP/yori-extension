@@ -1,12 +1,4 @@
-import {
-  getAnswerSettings,
-  useI18n,
-  useLocale,
-  useSettings,
-  useSummarize,
-  useTTS,
-  useTranslation,
-} from '@/hooks';
+import { useI18n, useLocale, useSummarize, useTTS, useTranslation } from '@/hooks';
 import type { SummaryLength } from '@/lib/ai';
 import { describeError } from '@/lib/i18n';
 import { getShortLanguageName, isRTL } from '@/lib/lang';
@@ -34,7 +26,6 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChangedText } from './ChangedText';
 import { ErrorMessage } from './ErrorMessage';
-import { InlineSettings } from './InlineSettings';
 import { LookupPopover, LookupTrigger } from './LookupPopover';
 import { LearningNotes, NotesArea, getNotes } from './Notes';
 import { SummaryView } from './SummaryView';
@@ -48,15 +39,14 @@ type Answer = Partial<WordTranslateResult & PolishResult>;
 interface YoriCardProps {
   /** On a page, the answer replaces the text it came from. The popup keeps both in view. */
   layout: 'page' | 'popup';
+  settings: Settings;
   initialText?: string;
   initialContext?: SelectionContext;
   initialMode?: TranslateMode;
   /** Translate `initialText` right away. Off when it's a restored draft. */
   translateOnOpen?: boolean;
   onTextChange?: (text: string) => void;
-  onClose?: () => void;
-  /** Without it, settings open inside the card. */
-  onOpenSettings?: () => void;
+  onOpenSettings: () => void;
 }
 
 // Enter while an IME is composing (Japanese, Chinese, Korean input) confirms the conversion.
@@ -75,37 +65,20 @@ function getAnswerSize(text: string, mode: CardMode): string {
 
 export function YoriCard({
   layout,
+  settings,
   initialText = '',
   initialContext,
   initialMode = 'translate',
   translateOnOpen = true,
   onTextChange,
-  onClose,
   onOpenSettings,
 }: YoriCardProps) {
   const t = useI18n();
   const locale = useLocale();
-  const { settings, isLoading: settingsLoading } = useSettings();
   const isPopup = layout === 'popup';
-  const hasApiKey = !!settings.apiKeys[settings.provider];
-  const needsOnboarding = !settings.nativeLanguage || !settings.learningLanguage || !hasApiKey;
-  const isTranslationReady =
-    !settingsLoading && !!settings.nativeLanguage && !!settings.learningLanguage;
-
-  // Go to setup instead of opening. Once open, the card stays, because closing it would lose typed text.
-  const [hasCheckedSetup, setHasCheckedSetup] = useState(false);
-  useEffect(() => {
-    if (settingsLoading || hasCheckedSetup) return;
-    setHasCheckedSetup(true);
-    if (needsOnboarding) {
-      browser.runtime.sendMessage({ type: 'open-options-page' });
-      onClose?.();
-    }
-  }, [settingsLoading, hasCheckedSetup, needsOnboarding, onClose]);
 
   const [mode, setModeState] = useState<CardMode>(initialMode);
   const [isEditing, setIsEditing] = useState(!initialText);
-  const [showSettings, setShowSettings] = useState(false);
   const [summaryLength, setSummaryLength] = useState<SummaryLength>('medium');
 
   const translation = useTranslation({
@@ -115,9 +88,7 @@ export function YoriCard({
     nativeLang: settings.nativeLanguage ?? 'en',
     learningLang: settings.learningLanguage ?? 'en',
     autoTranslate: settings.autoTranslate,
-    isReady: isTranslationReady,
     translateOnOpen,
-    settings,
   });
   const { text, sourceLang } = translation;
   const summary = useSummarize();
@@ -133,7 +104,8 @@ export function YoriCard({
   const { examples, insights } = getNotes(answer);
 
   // With no answer to show, such as when automatic translation is off, the text waits in the editor.
-  const showComposer = isPopup || isEditing || translation.isIdle;
+  const showComposer =
+    isPopup || isEditing || (!answer && !translation.isLoading && !translation.error);
   const showAnswer = isPopup ? !!answer || translation.isLoading || !!translation.error : true;
 
   const changeMode = (newMode: CardMode) => {
@@ -162,10 +134,7 @@ export function YoriCard({
 
   // What's being read, or couldn't be, belongs to what was showing.
   // biome-ignore lint/correctness/useExhaustiveDependencies: these are the triggers, not inputs.
-  useEffect(
-    () => stop,
-    [text, mode, sourceLang, translation.targetLang, translation.result, settings.ttsEnabled, stop],
-  );
+  useEffect(() => stop, [text, mode, sourceLang, translation.targetLang, translation.result, stop]);
 
   const isBusy = mode === 'summarize' ? summary.isLoading : translation.isLoading;
 
@@ -185,10 +154,7 @@ export function YoriCard({
       ? summary.doSummarizeText(text, length)
       : summary.doSummarize(length);
 
-  // Until settings load, it isn't known whether anything will be sent.
-  const loadingText =
-    !settingsLoading && (mode === 'polish' ? t('common.polishing') : t('common.translating'));
-  const openSettings = onOpenSettings ?? (() => setShowSettings(true));
+  const loadingText = mode === 'polish' ? t('common.polishing') : t('common.translating');
 
   // Hearing the language you already speak teaches nothing, so Listen reads the other side.
   const isReadingForeign = sourceLang !== settings.nativeLanguage;
@@ -200,12 +166,11 @@ export function YoriCard({
   const cardRef = useRef<HTMLDivElement>(null);
   // The answer has no text field to focus, so keyboard users start from the card itself.
   useEffect(() => {
-    if (!isPopup && !settingsLoading && !showComposer)
-      cardRef.current?.focus({ preventScroll: true });
-  }, [isPopup, settingsLoading, showComposer]);
+    if (!isPopup && !showComposer) cardRef.current?.focus({ preventScroll: true });
+  }, [isPopup, showComposer]);
 
   const nativeLang = settings.nativeLanguage ?? 'en';
-  const lookup = useLookup(cardRef, settings, (element) => {
+  const lookup = useLookup(cardRef, nativeLang, (element) => {
     if (element instanceof HTMLTextAreaElement) return { context: text, contextLang: sourceLang };
     if (element.closest('[data-answer]')) return { context: answerText, contextLang: answerLang };
     // Notes teach the same language Listen reads, and explain it in the user's own.
@@ -215,16 +180,6 @@ export function YoriCard({
       contextLang: element.closest('[data-example]') ? speech.lang : nativeLang,
     };
   });
-
-  if (showSettings) {
-    return (
-      <InlineSettings
-        onBack={() => setShowSettings(false)}
-        showBackButton={true}
-        onStart={() => setShowSettings(false)}
-      />
-    );
-  }
 
   const languages = mode !== 'summarize' && (
     <div className="flex min-w-0 items-center text-[13px] font-medium text-muted-foreground">
@@ -281,7 +236,7 @@ export function YoriCard({
             <IconButton
               icon={Settings2}
               label={t('common.settings')}
-              onClick={openSettings}
+              onClick={onOpenSettings}
               className={cn('ml-auto text-muted-foreground', isPopup ? '-mr-0.5' : 'mr-6')}
             />
           </div>
@@ -361,7 +316,7 @@ export function YoriCard({
                 summarizeAgain(length);
               }}
               onRegenerate={() => summarizeAgain(summaryLength)}
-              onOpenSettings={openSettings}
+              onOpenSettings={onOpenSettings}
             />
           </div>
         ) : (
@@ -387,7 +342,7 @@ export function YoriCard({
               <ErrorMessage
                 error={translation.error}
                 onRetry={translation.translate}
-                onOpenSettings={openSettings}
+                onOpenSettings={onOpenSettings}
                 onEdit={isPopup ? undefined : () => setIsEditing(true)}
               />
             ) : (
@@ -510,20 +465,11 @@ interface LookupSelection extends LookupContext {
 /** Lets the user look up words they select inside the card. */
 function useLookup(
   cardRef: React.RefObject<HTMLDivElement | null>,
-  settings: Settings,
+  explainInLang: LangCode,
   getContext: (element: Element) => LookupContext,
 ) {
   const [selection, setSelection] = useState<LookupSelection | null>(null);
   const [isOpen, setIsOpen] = useState(false);
-
-  // Close a lookup made with other settings while rendering, before it can send its text again.
-  const answerSettings = getAnswerSettings(settings);
-  const [lookupSettings, setLookupSettings] = useState(answerSettings);
-  if (lookupSettings !== answerSettings) {
-    setLookupSettings(answerSettings);
-    setSelection(null);
-    setIsOpen(false);
-  }
 
   const select = (next: LookupSelection | null) => {
     setSelection(next);
@@ -570,7 +516,7 @@ function useLookup(
         onClose={close}
         context={selection.context}
         contextLang={selection.contextLang}
-        explainInLang={settings.nativeLanguage ?? 'en'}
+        explainInLang={explainInLang}
       />
     ) : (
       <LookupTrigger rect={selection.rect} onTrigger={() => setIsOpen(true)} />

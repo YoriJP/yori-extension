@@ -1,12 +1,6 @@
 import { translate } from '@/lib/ai';
 import { calculateTargetLang, detectLanguage, isSameLangFamily } from '@/lib/lang';
-import type {
-  LangCode,
-  SelectionContext,
-  Settings,
-  TranslateMode,
-  TranslateResult,
-} from '@/lib/types';
+import type { LangCode, SelectionContext, TranslateMode, TranslateResult } from '@/lib/types';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 export interface UseTranslationOptions {
@@ -17,10 +11,8 @@ export interface UseTranslationOptions {
   nativeLang: LangCode;
   learningLang: LangCode;
   autoTranslate?: boolean;
-  isReady?: boolean;
   /** Translate `initialText` right away. Off when it's a restored draft. */
   translateOnOpen?: boolean;
-  settings: Settings;
 }
 
 export interface Translation {
@@ -53,8 +45,6 @@ export interface Translation {
   // Derived
   outputText: string;
   hasResult: boolean;
-  /** Nothing is showing or on its way, so the next step is the user's. */
-  isIdle: boolean;
   isWordMode: boolean;
   isContextMode: boolean;
 }
@@ -69,20 +59,6 @@ function getOutputText(result: TranslateResult | null): string {
   return '';
 }
 
-/** The settings that shape an answer, as one comparable value. */
-export function getAnswerSettings(settings: Settings): string {
-  return JSON.stringify([
-    settings.nativeLanguage,
-    settings.learningLanguage,
-    settings.provider,
-    settings.model,
-    settings.baseUrl,
-    settings.thinkingLevel,
-    settings.responseStyle,
-    settings.translationFormality,
-  ]);
-}
-
 function getRequestKey(mode: TranslateMode, sourceLang: LangCode, targetLang: LangCode): string {
   return [mode, sourceLang, targetLang].join('|');
 }
@@ -94,15 +70,12 @@ export function useTranslation({
   nativeLang,
   learningLang,
   autoTranslate = true,
-  isReady = true,
   translateOnOpen = true,
-  settings,
 }: UseTranslationOptions): Translation {
   const [text, setTextState] = useState(initialText);
   const [mode, setModeState] = useState<TranslateMode>(initialMode);
 
   // Source language override: null = auto-detect, non-null = user's explicit choice.
-  // Detection follows the current settings, which load after the first render.
   const [sourceLangOverride, setSourceLangOverride] = useState<LangCode | null>(null);
   const [selectionContext, setSelectionContext] = useState(initialContext);
   const detectedLang = useMemo(
@@ -119,7 +92,8 @@ export function useTranslation({
 
   const [result, setResult] = useState<TranslateResult | null>(null);
   const [partialResult, setPartialResult] = useState<Partial<TranslateResult> | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const translatesOnOpen = !!initialText.trim() && translateOnOpen && autoTranslate;
+  const [isLoading, setIsLoading] = useState(translatesOnOpen);
   const [error, setError] = useState<Error | null>(null);
   const [isWordMode, setIsWordMode] = useState(false);
   const [isContextMode, setIsContextMode] = useState(false);
@@ -129,22 +103,17 @@ export function useTranslation({
   const abortControllerRef = useRef<AbortController | null>(null);
   // Finished results for the current text, so switching modes back doesn't pay for them again.
   const finishedRef = useRef(new Map<string, FinishedTranslation>());
-  // Whether the opening text gets translated is decided once, when settings first load.
-  const [hasDecidedOpening, setHasDecidedOpening] = useState(false);
-  const translatesOnOpen = !!initialText.trim() && translateOnOpen && autoTranslate;
   // Track previous mode for tab change detection
   const prevModeRef = useRef<TranslateMode>(initialMode);
   // Track user-initiated language changes from dropdowns
   const [manualLangChangeVersion, setManualLangChangeVersion] = useState(0);
   const handledLangChangeVersionRef = useRef(0);
 
-  // This always uses the CURRENT settings, avoiding stale initialization
   const targetLang = useMemo(() => {
     // If user explicitly set a target, use it
     if (targetLangOverride !== null) {
       return targetLangOverride;
     }
-    // Otherwise, calculate from current settings
     return calculateTargetLang(sourceLang, nativeLang, learningLang);
   }, [targetLangOverride, sourceLang, nativeLang, learningLang]);
 
@@ -171,8 +140,6 @@ export function useTranslation({
   }, []);
 
   const doTranslate = useCallback(async () => {
-    if (!isReady) return;
-
     const trimmedText = text.trim();
     if (!trimmedText) {
       cancelInFlight();
@@ -227,7 +194,6 @@ export function useTranslation({
       }
     }
   }, [
-    isReady,
     text,
     mode,
     sourceLangOverride,
@@ -351,24 +317,11 @@ export function useTranslation({
     setTargetLangOverride(null); // Back to auto-calculate
   }, [cancelInFlight]);
 
-  // An answer made with other settings no longer matches the card. Changing settings never sends text.
-  const answerSettings = getAnswerSettings(settings);
-  const answerSettingsRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (!isReady) return;
-    const previous = answerSettingsRef.current;
-    answerSettingsRef.current = answerSettings;
-    if (previous === null || previous === answerSettings) return;
-    finishedRef.current.clear();
-    clearResults();
-  }, [isReady, answerSettings, clearResults]);
-
   // Auto-translate on initial mount when text comes from page selection
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only what the card opened with counts.
   useEffect(() => {
-    if (!isReady || hasDecidedOpening) return;
-    setHasDecidedOpening(true);
     if (translatesOnOpen) doTranslate();
-  }, [translatesOnOpen, doTranslate, isReady, hasDecidedOpening]);
+  }, []);
 
   // When the mode (tab) changes and there is text, show its finished result or auto-translate
   useEffect(() => {
@@ -390,9 +343,10 @@ export function useTranslation({
 
   // Auto-translate once per manual language dropdown change, not on later keystrokes.
   useEffect(() => {
+    if (!autoTranslate) return;
     if (manualLangChangeVersion === handledLangChangeVersionRef.current) return;
     handledLangChangeVersionRef.current = manualLangChangeVersion;
-    if (!autoTranslate || !text.trim()) return;
+    if (!text.trim()) return;
     doTranslate();
   }, [autoTranslate, manualLangChangeVersion, text, doTranslate]);
 
@@ -427,14 +381,6 @@ export function useTranslation({
     // Derived
     outputText,
     hasResult,
-    // Known on the first render with settings, so the card never shows progress it isn't making.
-    isIdle:
-      isReady &&
-      (hasDecidedOpening || !translatesOnOpen) &&
-      !isLoading &&
-      !result &&
-      !partialResult &&
-      !error,
     isWordMode,
     isContextMode,
   };

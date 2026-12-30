@@ -1,31 +1,47 @@
+import { InlineSettings } from '@/components/InlineSettings';
 import { YoriCard } from '@/components/YoriCard';
 import { useI18n, useLangAttribute, useSettings, useTheme } from '@/hooks';
 import { getPopupDraft, savePopupDraft } from '@/lib/popup-draft';
-import { useEffect, useState } from 'react';
+import { getSettings } from '@/lib/storage';
+import { type Settings, isSetUp } from '@/lib/types';
+import { useCallback, useEffect, useState } from 'react';
+
+interface OpenCard {
+  id: number;
+  settings: Settings;
+  draft: string;
+}
 
 export function Popup() {
   const t = useI18n();
-  const { settings, isLoading } = useSettings();
+  const { settings } = useSettings();
   useTheme(settings.theme);
   useLangAttribute();
 
-  const [draft, setDraft] = useState<string | null>(null);
-  useEffect(() => {
-    getPopupDraft().then(setDraft, () => setDraft(''));
-  }, []);
+  const [card, setCard] = useState<OpenCard | null>(null);
+  const [showSettings, setShowSettings] = useState(false);
 
-  const hasApiKey = !!settings.apiKeys[settings.provider];
-
-  const needsOnboarding = !settings.nativeLanguage || !settings.learningLanguage || !hasApiKey;
-
-  useEffect(() => {
-    if (!isLoading && needsOnboarding) {
+  // A card keeps the settings it opened with, so changed settings mean a new card with the same draft.
+  const openCard = useCallback(async () => {
+    const [current, draft] = await Promise.all([getSettings(), getPopupDraft().catch(() => '')]);
+    if (!isSetUp(current)) {
       browser.runtime.openOptionsPage();
       window.close();
+      return;
     }
-  }, [isLoading, needsOnboarding]);
+    setCard((previous) =>
+      previous && JSON.stringify(previous.settings) === JSON.stringify(current)
+        ? previous
+        : { id: (previous?.id ?? 0) + 1, settings: current, draft },
+    );
+    setShowSettings(false);
+  }, []);
 
-  if (isLoading || needsOnboarding || draft === null) {
+  useEffect(() => {
+    openCard();
+  }, [openCard]);
+
+  if (!card) {
     return (
       <div className="font-sans w-[400px] h-[200px] bg-surface flex items-center justify-center">
         <span className="text-muted-foreground">{t('common.loading')}</span>
@@ -35,12 +51,18 @@ export function Popup() {
 
   return (
     <div className="font-sans w-[400px]">
-      <YoriCard
-        layout="popup"
-        initialText={draft}
-        translateOnOpen={false}
-        onTextChange={savePopupDraft}
-      />
+      {showSettings && <InlineSettings onBack={openCard} onStart={openCard} />}
+      <div hidden={showSettings}>
+        <YoriCard
+          key={card.id}
+          layout="popup"
+          settings={card.settings}
+          initialText={card.draft}
+          translateOnOpen={false}
+          onTextChange={savePopupDraft}
+          onOpenSettings={() => setShowSettings(true)}
+        />
+      </div>
     </div>
   );
 }

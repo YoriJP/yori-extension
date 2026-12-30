@@ -19,6 +19,9 @@ export interface SentRequest extends TranslateRequest {
 export function fakePage() {
   const globals = globalThis as Record<string, unknown>;
   const { window } = parseHTML('<html><body></body></html>');
+  // linkedom has no layout, language, or color scheme of its own.
+  const matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+  Object.assign(window, { matchMedia, getComputedStyle: () => ({}) });
   const { document, Element, HTMLTextAreaElement } = window;
   // linkedom has no layout or language of its own.
   Object.assign(window, { getComputedStyle: () => ({}) });

@@ -1,11 +1,11 @@
 import { CARD_WIDTH, DraggableCard } from '@/components/DraggableCard';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { SummarizeCard } from '@/components/SummarizeCard';
-import { YoriCard } from '@/components/YoriCard';
 import { useLangAttribute, useSettings, useTheme } from '@/hooks';
 import type { SelectionContext, TranslateMode } from '@/lib/types';
 import type { ReactNode } from 'react';
 import ReactDOM from 'react-dom/client';
+import { TranslateCard } from './TranslateCard';
 import { CARD_WRAPPER_ID, SUMMARIZE_CARD_WRAPPER_ID } from './constants';
 import { getInnerContainer } from './container';
 
@@ -98,8 +98,7 @@ export function createCardController({
             onEscape={closeTopCard}
             onMove={keep}
           >
-            <YoriCard
-              layout="page"
+            <TranslateCard
               initialText={text}
               initialContext={context}
               initialMode={mode}

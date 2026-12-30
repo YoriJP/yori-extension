@@ -121,6 +121,15 @@ export interface Settings {
   translationFormality: TranslationFormality;
 }
 
+/** Whether there's enough to translate with: both languages and a key for the provider. */
+export function isSetUp(settings: Settings): boolean {
+  return (
+    !!settings.nativeLanguage &&
+    !!settings.learningLanguage &&
+    !!settings.apiKeys[settings.provider]
+  );
+}
+
 const [defaultModel = ''] =
   Object.entries(bundledModels as Record<string, ModelConfig>).find(
     ([_, config]) => config.provider === 'google',
