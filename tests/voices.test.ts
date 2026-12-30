@@ -14,6 +14,10 @@ describe('pickVoice', () => {
     expect(pick(voices, 'ja-JP')).toBe('Kyoko');
   });
 
+  it('matches languages written with an underscore', () => {
+    expect(pick([voice('en-us-x-local', 'en_US')], 'en-US')).toBe('en-us-x-local');
+  });
+
   it('picks nothing when every voice for the language is remote', () => {
     const voices = [voice('Google 日本語', 'ja-JP', true), voice('Samantha', 'en-US')];
     expect(pick(voices, 'ja-JP')).toBeUndefined();

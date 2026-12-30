@@ -225,8 +225,8 @@ import type { ExtractedContent } from './content/types';
 
 /** Messages sent between popup/background and content script */
 export type ExtensionMessage =
-  | { type: 'translate-selection'; text?: string }
-  | { type: 'polish-selection'; text?: string }
+  | { type: 'translate-selection'; text?: string; isEditable?: boolean }
+  | { type: 'polish-selection'; text?: string; isEditable?: boolean }
   | { type: 'summarize-page' }
   | { type: 'toggle-rail' }
   | { type: 'rail-changed' }

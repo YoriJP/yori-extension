@@ -22,7 +22,11 @@ export function pickVoice<T>(
 ): T | undefined {
   const language = locale.split('-')[0];
   return voices
-    .map((voice) => ({ voice, info: describe(voice) }))
+    .map((voice) => {
+      const info = describe(voice);
+      // Android writes en_US.
+      return { voice, info: { ...info, lang: info.lang.replace('_', '-') } };
+    })
     .filter(({ info }) => !info.isRemote && info.lang.split('-')[0] === language)
     .sort((a, b) => scoreVoice(b.info, locale) - scoreVoice(a.info, locale))[0]?.voice;
 }
