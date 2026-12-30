@@ -1,19 +1,21 @@
 import { InlineSettings } from '@/components/InlineSettings';
 import { Onboarding } from '@/components/Onboarding';
+import { TryIt } from '@/components/TryIt';
 import { useI18n, useLangAttribute, useSettings, useTheme } from '@/hooks';
 import { isSetUp } from '@/lib/types';
 import { useEffect, useState } from 'react';
 
 export function Options() {
   const t = useI18n();
-  const { settings, isLoading } = useSettings();
+  const { settings, isLoading, updateMultiple } = useSettings();
+  /** Setup was finished on this page, so its last step is still to come. */
+  const [isTrying, setIsTrying] = useState(false);
   useTheme(settings.theme);
   useLangAttribute();
 
   useEffect(() => {
     document.title = `Yori - ${t('settings.title')}`;
   }, [t]);
-  const [forceTutorial, setForceTutorial] = useState(false);
 
   if (isLoading) {
     return (
@@ -23,21 +25,20 @@ export function Options() {
     );
   }
 
-  const needsOnboarding = !isSetUp(settings);
-  const shouldShowOnboarding = needsOnboarding || forceTutorial;
-  const initialPhase = needsOnboarding ? 'setup' : 'tutorial';
-
-  if (shouldShowOnboarding) {
-    const containerWidth = initialPhase === 'tutorial' || forceTutorial ? 'max-w-3xl' : 'max-w-md';
+  if (!isSetUp(settings) || isTrying) {
     return (
-      <div className="font-sans min-h-screen bg-background flex items-center justify-center p-6 md:p-8">
-        <div className={`w-full ${containerWidth} mx-4 md:mx-6`}>
+      <div className="font-sans min-h-screen bg-background px-5 py-10 text-sm sm:py-20">
+        {isSetUp(settings) ? (
+          <TryIt settings={settings} onDone={() => setIsTrying(false)} />
+        ) : (
           <Onboarding
-            initialPhase={initialPhase}
-            onSetupComplete={() => setForceTutorial(true)}
-            onTutorialComplete={() => setForceTutorial(false)}
+            settings={settings}
+            onSubmit={(changes) => {
+              setIsTrying(true);
+              return updateMultiple(changes);
+            }}
           />
-        </div>
+        )}
       </div>
     );
   }

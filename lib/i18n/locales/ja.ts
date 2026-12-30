@@ -124,33 +124,31 @@ export const ja: Messages = {
   'contextMenu.translate': 'Yori で翻訳',
   'contextMenu.summarize': 'Yori でこのページを要約',
 
-  'onboarding.chooseLanguages': '言語を選択',
-  'onboarding.chooseLanguagesDesc': '母語と、学習中の言語を選んでください。',
+  'onboarding.title': 'Yori を設定',
+  'onboarding.description':
+    '言語を選んで、API キーを追加してください。あとからいつでも変更できます。',
   'onboarding.iSpeak': '母語',
   'onboarding.imLearning': '学習中の言語',
-  'onboarding.continue': '続ける',
-  'onboarding.apiConfig': 'API の設定',
-  'onboarding.apiConfigDesc': '無料枠が充実している Google AI がおすすめです。',
+  'onboarding.googleHint': 'おすすめです。Google AI には無料枠があります。',
   'onboarding.checkingKey': 'キーを確認中…',
-  'onboarding.completeSetup': '設定を完了',
+  'onboarding.completeSetup': '続ける',
   'onboarding.privacy':
     '翻訳・要約するテキストは、あなたのキーで {provider} に直接送信されます。中国語か日本語か判別できない語句の場合は、それを含む一文も送信されます。Yori はサーバーを持たず、データを一切収集しません。',
-  'onboarding.selectTitle': '選択して翻訳',
-  'onboarding.selectDesc':
-    'Web ページ上のテキストを選択して Yori アイコンをクリックすると、文脈に沿った解説付きの翻訳がすぐに表示されます。',
-  'onboarding.moreTitle': 'その他の機能',
-  'onboarding.moreDesc':
-    'ブラウザのツールバーにある Yori アイコンをクリックすれば、いつでも翻訳、文章の推敲、内容の要約ができます。',
-  'onboarding.next': '次へ',
-  'onboarding.getStarted': '始める',
+  'onboarding.tryTitle': '試してみましょう',
+  'onboarding.tryDescription':
+    'ページ上のテキストを選択すると、そばに Yori アイコンが表示されます。下のアイコンをクリックして、結果を見てみましょう。',
+  'onboarding.sample': '猿も木から落ちると言うから、あまり気にしないで。',
+  'onboarding.refreshNote':
+    'すでに開いているタブでは、再読み込みすると Yori が使えます。自分で書いた文章を翻訳・推敲するには、ツールバーの Yori をクリックしてください。',
+  'onboarding.done': '完了',
 
-  'error.invalidKey': 'API キーが拒否されました。Yori の設定で確認してください。',
+  'error.invalidKey':
+    'API キーが拒否されました。正しくコピーされているか、有効なキーか確認してください。',
   'error.noCredits':
     'プロバイダーのクレジットが不足しています。プロバイダーでプランを確認してください。',
   'error.rateLimited':
     'レート制限または利用上限に達しました。しばらく待つか、プロバイダーでプランを確認してください。',
-  'error.modelNotFound':
-    'このモデルはお使いのキーでは利用できません。Yori の設定で別のモデルを選んでください。',
+  'error.modelNotFound': 'このモデルはお使いのキーでは利用できません。別のモデルを選んでください。',
   'error.providerDown':
     'AI プロバイダーで問題が発生しています。しばらくしてから再試行してください。',
   'error.offline': 'AI プロバイダーに接続できません。インターネット接続を確認してください。',

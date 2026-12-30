@@ -1,13 +1,7 @@
 {
   "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
   "files": {
-    "ignore": [
-      "**/node_modules/**",
-      "**/dist/**",
-      "**/.wxt/**",
-      "remotion/**",
-      "lib/ai/models.json"
-    ]
+    "ignore": ["**/node_modules/**", "**/dist/**", "**/.wxt/**", "lib/ai/models.json"]
   },
   "formatter": {
     "enabled": true,

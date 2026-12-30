@@ -1,4 +1,4 @@
-import { useI18n, useLocale, useSettings } from '@/hooks';
+import { useI18n, useLocale, useSettings, useShortcuts } from '@/hooks';
 import {
   checkConnection,
   getAllProviders,
@@ -7,13 +7,7 @@ import {
   getThinkingConfig,
   isModelTextInput,
 } from '@/lib/ai';
-import {
-  type MessageKey,
-  type Translate,
-  describeError,
-  getThinkingLabel,
-  localeNames,
-} from '@/lib/i18n';
+import { type Translate, describeError, getThinkingLabel, localeNames } from '@/lib/i18n';
 import { getPrioritizedLanguageOptions } from '@/lib/lang';
 import {
   type RailPrefs,
@@ -551,12 +545,6 @@ function ToggleRow({ label, desc, checked, onChange }: ToggleRowProps) {
   );
 }
 
-interface Shortcut {
-  name: string;
-  description: string;
-  shortcut?: string;
-}
-
 function useRailPrefs(): RailPrefs {
   const [prefs, setPrefs] = useState<RailPrefs>(defaultRailPrefs);
 
@@ -566,42 +554,6 @@ function useRailPrefs(): RailPrefs {
   }, []);
 
   return prefs;
-}
-
-const SHORTCUT_ORDER = ['translate-selection', 'polish-selection', 'summarize-page', 'toggle-rail'];
-
-function shortcutOrder(name = ''): number {
-  const index = SHORTCUT_ORDER.indexOf(name);
-  return index === -1 ? SHORTCUT_ORDER.length : index;
-}
-
-function useShortcuts(): Shortcut[] {
-  const [shortcuts, setShortcuts] = useState<Shortcut[]>([]);
-
-  useEffect(() => {
-    const load = () => {
-      browser.commands.getAll().then((commands) => {
-        setShortcuts(
-          commands
-            // Names starting with "_" are the browser's own, like opening the popup.
-            .filter((command) => command.name && !command.name.startsWith('_'))
-            .sort((a, b) => shortcutOrder(a.name) - shortcutOrder(b.name))
-            .map((command) => ({
-              name: command.name ?? '',
-              description: command.description ?? command.name ?? '',
-              shortcut: command.shortcut || undefined,
-            })),
-        );
-      });
-    };
-
-    load();
-    // Shortcuts are changed on the browser's own page, so pick up changes when the user comes back.
-    window.addEventListener('focus', load);
-    return () => window.removeEventListener('focus', load);
-  }, []);
-
-  return shortcuts;
 }
 
 function openShortcutSettings() {
@@ -614,13 +566,6 @@ function openShortcutSettings() {
     browser.tabs.create({ url: 'chrome://extensions/shortcuts' });
   }
 }
-
-const SHORTCUT_LABELS: Record<string, MessageKey> = {
-  'translate-selection': 'command.translateSelection',
-  'polish-selection': 'command.polishSelection',
-  'summarize-page': 'command.summarizePage',
-  'toggle-rail': 'command.toggleRail',
-};
 
 function QuickAccessSettings() {
   const t = useI18n();
@@ -673,11 +618,7 @@ function QuickAccessSettings() {
               title={t('settings.changeShortcut')}
               className="-mx-2 flex items-center justify-between gap-3 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-surface-highlight focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
-              <span className="text-sm text-foreground/90">
-                {shortcut.name in SHORTCUT_LABELS
-                  ? t(SHORTCUT_LABELS[shortcut.name])
-                  : shortcut.description}
-              </span>
+              <span className="text-sm text-foreground/90">{shortcut.label}</span>
               {shortcut.shortcut ? (
                 <kbd className="shrink-0 rounded-md bg-background/50 px-1.5 py-0.5 font-sans text-xs text-foreground/90">
                   {shortcut.shortcut}
