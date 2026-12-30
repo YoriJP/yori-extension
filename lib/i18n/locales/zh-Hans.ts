@@ -40,8 +40,6 @@ export const zhHans: Messages = {
   'card.lookup': '查询',
   'card.lookingUp': '查询中...',
   'card.errorPrefix': '错误：{message}',
-  'card.setupRequired': '尚未完成设置',
-  'card.setupDescription': '添加 API 密钥即可开始使用。',
   'card.swapLanguages': '交换语言',
   'card.summarizePlaceholder': '输入要摘要的文本...',
   'card.summarizeThisPage': '摘要此页面',

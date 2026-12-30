@@ -38,8 +38,6 @@ export const en = {
   'card.lookup': 'Lookup',
   'card.lookingUp': 'Looking up...',
   'card.errorPrefix': 'Error: {message}',
-  'card.setupRequired': 'Setup Required',
-  'card.setupDescription': 'Add your API key to start.',
   'card.swapLanguages': 'Swap Languages',
   'card.summarizePlaceholder': 'Enter text to summarize...',
   'card.summarizeThisPage': 'Summarize this page',

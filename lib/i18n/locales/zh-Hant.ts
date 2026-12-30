@@ -40,8 +40,6 @@ export const zhHant: Messages = {
   'card.lookup': '查詢',
   'card.lookingUp': '查詢中...',
   'card.errorPrefix': '錯誤：{message}',
-  'card.setupRequired': '尚未完成設定',
-  'card.setupDescription': '新增 API 金鑰即可開始使用。',
   'card.swapLanguages': '交換語言',
   'card.summarizePlaceholder': '輸入要摘要的文字...',
   'card.summarizeThisPage': '摘要這個頁面',

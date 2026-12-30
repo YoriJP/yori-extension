@@ -3,6 +3,7 @@ import { fakeBrowser } from '@webext-core/fake-browser';
 import { act, createElement } from 'react';
 import type { Root } from 'react-dom/client';
 
+import { savePopupDraft } from '../lib/popup-draft';
 import { type ApiKeys, setApiKeyStore, updateSettings } from '../lib/storage';
 import type { Settings } from '../lib/types';
 import { fakePage } from './fake-page';
@@ -44,58 +45,88 @@ const changeSettings = (changes: Partial<Settings>) =>
     await new Promise((resolve) => setTimeout(resolve, 20));
   });
 
+const READY: Partial<Settings> = {
+  nativeLanguage: 'en',
+  learningLanguage: 'ja',
+  provider: 'google',
+  apiKeys: { google: 'key' },
+  autoTranslate: false,
+};
+
 async function openCard(settings: Partial<Settings> = {}) {
-  await changeSettings({
-    nativeLanguage: 'en',
-    learningLanguage: 'ja',
-    provider: 'google',
-    apiKeys: { google: 'key' },
-    autoTranslate: false,
-    ...settings,
+  await changeSettings({ ...READY, ...settings });
+  const { TranslateCard } = await import('../entrypoints/content/overlay/TranslateCard');
+  const card = createElement(TranslateCard, {
+    initialText: DRAFT,
+    initialMode: 'translate',
+    onClose: () => {
+      timesClosed++;
+    },
+    onOpenSettings: () => {},
   });
-  const { YoriCard } = await import('../components/YoriCard');
-  const onClose = () => {
-    timesClosed++;
-  };
-  const card = createElement(YoriCard, { initialText: DRAFT, onClose, onOpenSettings: () => {} });
   await act(async () => root.render(card));
   await changeSettings({});
 }
 
 const editor = () => container.querySelector('textarea') as HTMLTextAreaElement;
 
+const press = (target: Element | undefined, type: string) =>
+  act(async () => {
+    const { Event } = window as unknown as { Event: typeof globalThis.Event };
+    target?.dispatchEvent(new Event(type, { bubbles: true }));
+  });
+
+const button = (label: string) =>
+  [...container.querySelectorAll('button')].find((element) =>
+    [element.textContent, element.getAttribute('aria-label')].some((name) => name?.includes(label)),
+  );
+
 it('goes to setup instead of opening without an API key', async () => {
   await openCard({ apiKeys: {} });
 
   expect(timesClosed).toBe(1);
+  expect(editor()).toBeNull();
 });
 
-it('keeps the draft when the provider changes to one without an API key', async () => {
+it('neither sends nor loses a draft when settings change', async () => {
   await openCard();
+  await changeSettings({ autoTranslate: true, nativeLanguage: 'fr' });
   await changeSettings({ provider: 'openai' });
-  await changeSettings({ provider: 'google' });
 
+  expect(page.sent).toHaveLength(0);
   expect(timesClosed).toBe(0);
   expect(editor().textContent).toBe(DRAFT);
 });
 
-it('closes a word lookup when settings change instead of sending its text again', async () => {
+it("doesn't repeat a word lookup when settings change", async () => {
   await openCard();
-  const textarea = editor();
-  Object.assign(textarea, { value: DRAFT, selectionStart: 0, selectionEnd: 2 });
-  const { Event } = window as unknown as { Event: typeof globalThis.Event };
-  const press = (target: Element, type: string) =>
-    act(async () => void target.dispatchEvent(new Event(type, { bubbles: true })));
-  await press(textarea, 'mouseup');
-  const lookup = [...container.querySelectorAll('button')].find((button) =>
-    button.textContent?.includes('Lookup'),
-  );
-  await press(lookup as Element, 'mousedown');
-  expect(page.sent.map(({ text, context }) => [text, context])).toEqual([['まだ', DRAFT]]);
-
+  Object.assign(editor(), { value: DRAFT, selectionStart: 0, selectionEnd: 2 });
+  await press(editor(), 'mouseup');
+  await press(button('Lookup'), 'mousedown');
   await changeSettings({ nativeLanguage: 'fr' });
-  await changeSettings({ nativeLanguage: 'en' });
 
-  expect(page.sent).toHaveLength(1);
-  expect(page.sent[0]?.aborted).toBe(true);
+  expect(page.sent.map(({ text, context }) => [text, context])).toEqual([['まだ', DRAFT]]);
+});
+
+it('reopens the popup card with its draft when settings changed inside it', async () => {
+  await changeSettings(READY);
+  await savePopupDraft(DRAFT);
+  const { Popup } = await import('../entrypoints/popup/Popup');
+  await act(async () => root.render(createElement(Popup)));
+  await changeSettings({});
+  const before = editor();
+  expect(before.textContent).toBe(DRAFT);
+
+  await press(button('Settings'), 'click');
+  await press(button('Back'), 'click');
+  await changeSettings({});
+  expect(editor()).toBe(before);
+
+  await press(button('Settings'), 'click');
+  await changeSettings({ autoTranslate: true });
+  await press(button('Back'), 'click');
+  await changeSettings({});
+  expect(editor()).not.toBe(before);
+  expect(editor().textContent).toBe(DRAFT);
+  expect(page.sent).toHaveLength(0);
 });

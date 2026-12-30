@@ -40,8 +40,6 @@ export const ja: Messages = {
   'card.lookup': '調べる',
   'card.lookingUp': '検索中...',
   'card.errorPrefix': 'エラー: {message}',
-  'card.setupRequired': '設定が必要です',
-  'card.setupDescription': 'API キーを追加すると使い始められます。',
   'card.swapLanguages': '言語を入れ替える',
   'card.summarizePlaceholder': '要約するテキストを入力...',
   'card.summarizeThisPage': 'このページを要約',
