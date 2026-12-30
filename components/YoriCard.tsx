@@ -1,10 +1,19 @@
-import { useI18n, useLocale, useSettings, useSummarize, useTTS, useTranslation } from '@/hooks';
+import {
+  getAnswerSettings,
+  useI18n,
+  useLocale,
+  useSettings,
+  useSummarize,
+  useTTS,
+  useTranslation,
+} from '@/hooks';
 import type { SummaryLength } from '@/lib/ai';
 import { describeError } from '@/lib/i18n';
 import { getShortLanguageName, isRTL } from '@/lib/lang';
 import type {
   LangCode,
   PolishResult,
+  Settings,
   TranslateMode,
   TranslateResult,
   WordTranslateResult,
@@ -80,13 +89,16 @@ export function YoriCard({
   const isTranslationReady =
     !settingsLoading && !!settings.nativeLanguage && !!settings.learningLanguage;
 
-  // Redirect to settings if onboarding needed
+  // Go to setup instead of opening. Once open, the card stays, because closing it would lose typed text.
+  const [hasCheckedSetup, setHasCheckedSetup] = useState(false);
   useEffect(() => {
-    if (!settingsLoading && needsOnboarding) {
+    if (settingsLoading || hasCheckedSetup) return;
+    setHasCheckedSetup(true);
+    if (needsOnboarding) {
       browser.runtime.sendMessage({ type: 'open-options-page' });
       onClose?.();
     }
-  }, [settingsLoading, needsOnboarding, onClose]);
+  }, [settingsLoading, hasCheckedSetup, needsOnboarding, onClose]);
 
   const [mode, setModeState] = useState<CardMode>(initialMode);
   const [isEditing, setIsEditing] = useState(!initialText);
@@ -189,7 +201,7 @@ export function YoriCard({
   }, [isPopup, settingsLoading, showComposer]);
 
   const nativeLang = settings.nativeLanguage ?? 'en';
-  const lookup = useLookup(cardRef, nativeLang, (element) => {
+  const lookup = useLookup(cardRef, settings, (element) => {
     if (element instanceof HTMLTextAreaElement) return { context: text, contextLang: sourceLang };
     if (element.closest('[data-answer]')) return { context: answerText, contextLang: answerLang };
     // Notes teach the same language Listen reads, and explain it in the user's own.
@@ -494,11 +506,20 @@ interface LookupSelection extends LookupContext {
 /** Lets the user look up words they select inside the card. */
 function useLookup(
   cardRef: React.RefObject<HTMLDivElement | null>,
-  explainInLang: LangCode,
+  settings: Settings,
   getContext: (element: Element) => LookupContext,
 ) {
   const [selection, setSelection] = useState<LookupSelection | null>(null);
   const [isOpen, setIsOpen] = useState(false);
+
+  // Close a lookup made with other settings while rendering, before it can send its text again.
+  const answerSettings = getAnswerSettings(settings);
+  const [lookupSettings, setLookupSettings] = useState(answerSettings);
+  if (lookupSettings !== answerSettings) {
+    setLookupSettings(answerSettings);
+    setSelection(null);
+    setIsOpen(false);
+  }
 
   const select = (next: LookupSelection | null) => {
     setSelection(next);
@@ -545,7 +566,7 @@ function useLookup(
         onClose={close}
         context={selection.context}
         contextLang={selection.contextLang}
-        explainInLang={explainInLang}
+        explainInLang={settings.nativeLanguage ?? 'en'}
       />
     ) : (
       <LookupTrigger rect={selection.rect} onTrigger={() => setIsOpen(true)} />

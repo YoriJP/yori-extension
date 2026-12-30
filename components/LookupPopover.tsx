@@ -163,17 +163,13 @@ export function LookupTrigger({ rect, onTrigger }: { rect: DOMRect; onTrigger: (
     >
       <button
         type="button"
+        // Keep the selection, and keep this press from counting as a new one in the card.
         onMouseDown={(e) => {
           e.preventDefault();
           e.stopPropagation();
-          onTrigger();
         }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            onTrigger();
-          }
-        }}
+        onMouseUp={(e) => e.stopPropagation()}
+        onClick={onTrigger}
         className="card-shadow flex h-7 items-center gap-1.5 rounded-full bg-surface px-3 text-xs font-medium text-foreground transition-colors hover:bg-surface-highlight"
       >
         <Search className="w-3 h-3" />

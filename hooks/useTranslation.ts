@@ -62,7 +62,7 @@ function getOutputText(result: TranslateResult | null): string {
 }
 
 /** The settings that shape an answer, as one comparable value. */
-function getAnswerSettings(settings: Settings): string {
+export function getAnswerSettings(settings: Settings): string {
   return JSON.stringify([
     settings.nativeLanguage,
     settings.learningLanguage,
@@ -114,6 +114,7 @@ export function useTranslation({
   const finishedRef = useRef(new Map<string, FinishedTranslation>());
   // Whether the opening text gets translated is decided once, when settings first load.
   const [hasDecidedOpening, setHasDecidedOpening] = useState(false);
+  const translatesOnOpen = !!initialText.trim() && translateOnOpen && autoTranslate;
   // Track previous mode for tab change detection
   const prevModeRef = useRef<TranslateMode>(initialMode);
   // Track user-initiated language changes from dropdowns
@@ -325,8 +326,8 @@ export function useTranslation({
   useEffect(() => {
     if (!isReady || hasDecidedOpening) return;
     setHasDecidedOpening(true);
-    if (initialText && translateOnOpen && autoTranslate) doTranslate();
-  }, [initialText, translateOnOpen, autoTranslate, doTranslate, isReady, hasDecidedOpening]);
+    if (translatesOnOpen) doTranslate();
+  }, [translatesOnOpen, doTranslate, isReady, hasDecidedOpening]);
 
   // When the mode (tab) changes and there is text, show its finished result or auto-translate
   useEffect(() => {
@@ -385,7 +386,14 @@ export function useTranslation({
     // Derived
     outputText,
     hasResult,
-    isIdle: hasDecidedOpening && !isLoading && !result && !partialResult && !error,
+    // Known on the first render with settings, so the card never shows progress it isn't making.
+    isIdle:
+      isReady &&
+      (hasDecidedOpening || !translatesOnOpen) &&
+      !isLoading &&
+      !result &&
+      !partialResult &&
+      !error,
     isWordMode,
     isContextMode,
   };
