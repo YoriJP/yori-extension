@@ -2,11 +2,16 @@ import { parseHTML } from 'linkedom';
 import { act } from 'react';
 
 import type { AiRequest, AiResponse } from '../lib/ai/protocol';
+import type { LangCode } from '../lib/types';
 
 type TranslateRequest = Extract<AiRequest, { type: 'translate' }>['options'];
 
 export interface SentRequest extends TranslateRequest {
-  answer: (translation: string) => Promise<void>;
+  /** `langs` are what the background settled on. */
+  answer: (
+    translation: string,
+    langs?: { sourceLang: LangCode; targetLang: LangCode },
+  ) => Promise<void>;
   aborted: boolean;
 }
 
@@ -51,9 +56,14 @@ export function fakePage() {
         request = {
           ...message.options,
           aborted: false,
-          answer: async (translation) => {
+          answer: async (translation, langs = { sourceLang: 'ja', targetLang: 'en' }) => {
             isAnswered = true;
-            const value = { result: { translation }, isWordMode: false, isContextMode: false };
+            const value = {
+              result: { translation },
+              ...langs,
+              isWordMode: false,
+              isContextMode: false,
+            };
             await act(async () => {
               for (const listener of listeners) listener({ type: 'result', value });
             });

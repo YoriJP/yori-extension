@@ -43,6 +43,16 @@ export type Provider = ProviderId;
 
 export type TranslateMode = 'translate' | 'polish';
 
+/** What the page around a selection says about its language. Only `sentence` may leave the browser. */
+export interface SelectionContext {
+  /** Text around the selection, including the selection. */
+  surroundingText?: string;
+  /** The one sentence holding the selection. */
+  sentence?: string;
+  /** The page's declared language. Often wrong, so it only counts when nothing else decides. */
+  pageLang?: string;
+}
+
 export type ThinkingLevel = 'default' | 'off' | 'minimal' | 'low' | 'medium' | 'high';
 
 export interface ProviderConfig {

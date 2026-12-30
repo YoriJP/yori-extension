@@ -127,7 +127,7 @@ export const en = {
   'onboarding.checkingKey': 'Checking key…',
   'onboarding.completeSetup': 'Complete Setup',
   'onboarding.privacy':
-    'Text you translate or summarize goes straight to {provider} with your key. Yori has no server and collects no data.',
+    'Text you translate or summarize goes straight to {provider} with your key. For a word that could be either Chinese or Japanese, the sentence around it goes too. Yori has no server and collects no data.',
   'onboarding.selectTitle': 'Select & Translate',
   'onboarding.selectDesc':
     'Select any text on a webpage and click the Yori icon to get instant translations with context-aware explanations.',

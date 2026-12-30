@@ -3,6 +3,29 @@
 Each release publishes its section below as the GitHub release notes. Write for testers: what they
 can do or will notice, not how the code changed.
 
+## Unreleased
+
+- The card has a new design that puts the answer first. It opens under the text you selected, with
+  notes in their own area below. Click the pencil to edit the original or switch to Polish.
+- Polish highlights every word it changed, now in Chinese and Japanese too.
+- Summaries start with the main point, and you can pick their length in the popup as well.
+- Yori is much better at telling which language short text is in. Common words like "hello" and
+  "menu" now read as English, and words written only in kanji go by the page they're on. Chinese
+  sentences no longer read as Japanese if you're learning Japanese.
+- When a word could be in more than one language, the AI now checks and Yori corrects the language
+  shown. If the word could be either Chinese or Japanese, Yori also sends the AI the one sentence
+  around it, but never from an input field or editor, or when you polish.
+- Typed words that could be Chinese or Japanese, like 大丈夫, now read as the one you're learning if
+  you use both.
+- Listen only uses voices installed on your device, so text never goes to a voice maker's server. If
+  there's no voice for a language, Yori says so.
+- Yori leaves password fields alone, including ones you've revealed, and never sends text because you
+  changed a setting.
+- Your work stays put: clicking the page no longer closes a summary, and the popup keeps what you
+  typed. Escape closes one thing at a time.
+- Switching between Translate and Polish and back shows the finished answer without paying again.
+- Errors now offer Open settings or Retry, whichever can help.
+
 ## 0.12.0-beta
 
 - Yori now has a light theme. Pick System, Light, or Dark under Settings → Preferences →

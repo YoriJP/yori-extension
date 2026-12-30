@@ -70,7 +70,7 @@ never runs code it downloads.)
 
 - **Authentication information**: the user's API key, sent only to its provider.
 - **Website content**: the text the user selects or the page they summarize, sent to their
-  provider.
+  provider. For a word that could be either Chinese or Japanese, the sentence around it is sent too.
 - **Personal communications**: an email or chat message the user translates or polishes, sent to
   their provider.
 

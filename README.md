@@ -42,7 +42,8 @@ AI translation and summaries in your browser, with your own API key.
 ## Privacy
 
 Yori has no server. Text you translate or summarize goes straight from your browser to the AI
-provider you pick, with your key. Your key and settings stay in your browser. Yori also downloads its
+provider you pick, with your key. When you translate a word on a page that could be either Chinese or
+Japanese, Yori also sends the sentence around it so the AI can tell which. Your key and settings stay in your browser. Yori also downloads its
 model list from this GitHub repo, at most once an hour. That request carries no text, key, or
 settings.
 

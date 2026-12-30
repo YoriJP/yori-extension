@@ -13,6 +13,7 @@ import { getShortLanguageName, isRTL } from '@/lib/lang';
 import type {
   LangCode,
   PolishResult,
+  SelectionContext,
   Settings,
   TranslateMode,
   TranslateResult,
@@ -48,6 +49,7 @@ interface YoriCardProps {
   /** On a page, the answer replaces the text it came from. The popup keeps both in view. */
   layout: 'page' | 'popup';
   initialText?: string;
+  initialContext?: SelectionContext;
   initialMode?: TranslateMode;
   /** Translate `initialText` right away. Off when it's a restored draft. */
   translateOnOpen?: boolean;
@@ -74,6 +76,7 @@ function getAnswerSize(text: string, mode: CardMode): string {
 export function YoriCard({
   layout,
   initialText = '',
+  initialContext,
   initialMode = 'translate',
   translateOnOpen = true,
   onTextChange,
@@ -107,6 +110,7 @@ export function YoriCard({
 
   const translation = useTranslation({
     initialText,
+    initialContext,
     initialMode,
     nativeLang: settings.nativeLanguage ?? 'en',
     learningLang: settings.learningLanguage ?? 'en',

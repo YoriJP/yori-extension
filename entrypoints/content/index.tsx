@@ -2,6 +2,7 @@ import './style.css';
 
 import { CARD_WIDTH } from '@/components/DraggableCard';
 import { extractCurrentPageContent, seekYouTubeVideo } from '@/lib/content';
+import { getSelectionContext } from '@/lib/content/selection-context';
 import { getSettings } from '@/lib/storage';
 import type { ExtensionMessage, ExtractPageContentResponse } from '@/lib/types';
 import { createCardController } from './overlay/cards';
@@ -37,10 +38,15 @@ const youtubeController = createYouTubeController({
   onVideoChange: () => cardController.hideSummarizeCard(),
 });
 
+// Kept until the thumb is clicked, so the page around a selection is only read when it's translated.
+let thumbRange: Range | null = null;
+
 setThumbClickHandler(({ text, x, y }) => {
+  const context = getSelectionContext(thumbRange);
+  thumbRange = null;
   hideThumb();
   const anchor = getSelectionAnchor() ?? { x, y };
-  cardController.showCard(text, anchor.x, anchor.y);
+  cardController.showCard(text, anchor.x, anchor.y, 'translate', context);
 });
 
 /** Next to the selected text, so the card doesn't cover what it explains. */
@@ -69,14 +75,18 @@ async function handleSelection(event: MouseEvent) {
   const selectedText = selection.toString().trim();
   if (!selectedText) return;
 
+  const range = selection.getRangeAt(0).cloneRange();
   const settings = await getSettings();
   if (!settings.showIconOnSelection) return;
+
+  thumbRange = range;
 
   showThumb(event.pageX, event.pageY, selectedText);
 }
 
 function handleMouseDown(event: MouseEvent) {
   if (!isEventInsideContainer(event)) {
+    thumbRange = null;
     hideThumb();
     cardController.dismissCard();
   }
@@ -168,14 +178,14 @@ function handleMessage(
       message.isEditable ?? (selection?.isCollapsed && focused !== document.body && !!focused);
     // Typed text can't be told apart from a password when its field is out of reach, so leave it alone.
     const mayBePassword = isPasswordField(focused) || (isEditable && !isReadableTextEntry(focused));
-    const pageText = () => selection?.toString().trim() || getFieldSelection(focused);
+    let pageSelection = '';
     let selectedText = '';
     if (!mayBePassword) {
       // The menu's own copy of typed text could come from a password field that has since lost focus.
       // Anywhere else it's safe, and covers frames that getSelection() can't see into.
-      selectedText = message.isEditable
-        ? getFieldSelection(focused)
-        : pageText() || message.text?.trim() || '';
+      pageSelection = message.isEditable ? '' : (selection?.toString().trim() ?? '');
+      const menuText = message.isEditable ? '' : (message.text?.trim() ?? '');
+      selectedText = pageSelection || getFieldSelection(focused) || menuText;
     }
 
     if (!selectedText) {
@@ -195,7 +205,9 @@ function handleMessage(
         x: window.innerWidth / 2 - CARD_WIDTH / 2,
         y: window.innerHeight / 3,
       };
-      cardController.showCard(selectedText, anchor.x, anchor.y, mode);
+      // Text picked in an input or iframe leaves an unrelated page selection behind.
+      const context = pageSelection ? getSelectionContext(selection?.getRangeAt(0)) : undefined;
+      cardController.showCard(selectedText, anchor.x, anchor.y, mode, context);
     }
   }
 
