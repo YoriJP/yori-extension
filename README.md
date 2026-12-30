@@ -7,7 +7,7 @@ AI translation and summaries in your browser, with your own API key.
 - **Translate**: select text on any page and get a translation with short learning notes.
 - **Polish**: improve your own writing from the toolbar popup or with a shortcut.
 - **Summarize**: summarize an article, or a YouTube video from its transcript.
-- **Listen**: hear the original text or the translation.
+- **Listen**: hear the text in the language you're learning.
 - **Your own key**: Google AI, OpenAI, or OpenRouter. There is no Yori server.
 
 ## Install the beta

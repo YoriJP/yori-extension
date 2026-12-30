@@ -1,5 +1,6 @@
 import './style.css';
 
+import { CARD_WIDTH } from '@/components/DraggableCard';
 import { extractCurrentPageContent, seekYouTubeVideo } from '@/lib/content';
 import { getSettings } from '@/lib/storage';
 import type { ExtensionMessage, ExtractPageContentResponse } from '@/lib/types';
@@ -9,7 +10,6 @@ import { createRailController } from './overlay/rail';
 import { hideThumb, setThumbClickHandler, showThumb } from './overlay/thumb';
 import { createYouTubeController } from './overlay/youtube';
 
-const TRANSLATE_CARD_WIDTH = 480;
 const RAIL_CARD_GAP = 56;
 
 let railController: ReturnType<typeof createRailController> | null = null;
@@ -27,11 +27,7 @@ const cardController = createCardController({
 railController = createRailController({
   onSummarize: () => cardController.showSummarizeCard(),
   onTranslate: (railY) => {
-    cardController.showCard(
-      '',
-      window.innerWidth - TRANSLATE_CARD_WIDTH - RAIL_CARD_GAP,
-      railY - 120,
-    );
+    cardController.showCard('', window.innerWidth - CARD_WIDTH - RAIL_CARD_GAP, railY - 120);
   },
   onOpenSettings: openOptionsPage,
 });
@@ -43,8 +39,26 @@ const youtubeController = createYouTubeController({
 
 setThumbClickHandler(({ text, x, y }) => {
   hideThumb();
-  cardController.showCard(text, x, y);
+  const anchor = getSelectionAnchor() ?? { x, y };
+  cardController.showCard(text, anchor.x, anchor.y);
 });
+
+/** Next to the selected text, so the card doesn't cover what it explains. */
+function getSelectionAnchor(): { x: number; y: number } | null {
+  const field = getFocusedElement();
+  if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
+    // Browsers don't say where text is inside a field, so stay clear of the whole field.
+    const rect = field.getBoundingClientRect();
+    const fitsBeside = rect.right + CARD_WIDTH + 24 <= window.innerWidth;
+    return fitsBeside ? { x: rect.right + 12, y: rect.top } : { x: rect.left, y: rect.bottom + 8 };
+  }
+
+  const selection = window.getSelection();
+  if (!selection?.rangeCount) return null;
+  const rect = selection.getRangeAt(0).getBoundingClientRect();
+  if (!rect.width && !rect.height) return null;
+  return { x: rect.left, y: rect.bottom + 8 };
+}
 
 async function handleSelection(event: MouseEvent) {
   const selection = window.getSelection();
@@ -62,7 +76,7 @@ async function handleSelection(event: MouseEvent) {
 function handleMouseDown(event: MouseEvent) {
   if (!isEventInsideContainer(event)) {
     hideThumb();
-    cardController.hideCard();
+    cardController.dismissCard();
   }
 }
 
@@ -117,30 +131,16 @@ function handleMessage(
       }
       cardController.showCard(
         '',
-        window.innerWidth / 2 - TRANSLATE_CARD_WIDTH / 2,
+        window.innerWidth / 2 - CARD_WIDTH / 2,
         window.innerHeight / 4,
         mode,
       );
     } else {
-      let x = 100;
-      let y = 100;
-
-      try {
-        const range = selection?.getRangeAt(0);
-        const rect = range?.getBoundingClientRect();
-        if (rect && (rect.width > 0 || rect.height > 0)) {
-          x = rect.left + rect.width / 2;
-          y = rect.bottom + 8;
-        } else {
-          x = window.innerWidth / 2 - 240;
-          y = window.innerHeight / 3;
-        }
-      } catch {
-        x = window.innerWidth / 2 - 240;
-        y = window.innerHeight / 3;
-      }
-
-      cardController.showCard(selectedText, x, y, mode);
+      const anchor = getSelectionAnchor() ?? {
+        x: window.innerWidth / 2 - CARD_WIDTH / 2,
+        y: window.innerHeight / 3,
+      };
+      cardController.showCard(selectedText, anchor.x, anchor.y, mode);
     }
   }
 

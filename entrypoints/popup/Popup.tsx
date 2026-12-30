@@ -27,19 +27,19 @@ export function Popup() {
 
   if (isLoading || needsOnboarding || draft === null) {
     return (
-      <div className="font-sans w-[480px] h-[200px] bg-background flex items-center justify-center">
+      <div className="font-sans w-[400px] h-[200px] bg-surface flex items-center justify-center">
         <span className="text-muted-foreground">{t('common.loading')}</span>
       </div>
     );
   }
 
   return (
-    <div className="font-sans w-[480px]">
+    <div className="font-sans w-[400px]">
       <YoriCard
+        layout="popup"
         initialText={draft}
         translateOnOpen={false}
         onTextChange={savePopupDraft}
-        showCloseButton={false}
       />
     </div>
   );

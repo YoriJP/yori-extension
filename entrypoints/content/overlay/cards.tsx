@@ -1,4 +1,4 @@
-import { DraggableCard } from '@/components/DraggableCard';
+import { CARD_WIDTH, DraggableCard } from '@/components/DraggableCard';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { SummarizeCard } from '@/components/SummarizeCard';
 import { YoriCard } from '@/components/YoriCard';
@@ -8,11 +8,6 @@ import type { ReactNode } from 'react';
 import ReactDOM from 'react-dom/client';
 import { CARD_WRAPPER_ID, SUMMARIZE_CARD_WRAPPER_ID } from './constants';
 import { getInnerContainer } from './container';
-
-const TRANSLATE_CARD_WIDTH = 480;
-const TRANSLATE_CARD_MAX_HEIGHT = 600;
-const SUMMARIZE_CARD_WIDTH = 420;
-const SUMMARIZE_CARD_MAX_HEIGHT = 500;
 
 /** Cards follow the user's theme and language; the rail outside them follows the page's theme instead. */
 function CardScope({ wrapper, children }: { wrapper: HTMLElement; children: ReactNode }) {
@@ -31,6 +26,8 @@ export interface CardControllerOptions {
 export interface CardController {
   showCard: (text: string, x: number, y: number, mode?: TranslateMode) => void;
   hideCard: () => void;
+  /** For a click on the page: closes the translation unless the user moved it or typed in it. */
+  dismissCard: () => void;
   showSummarizeCard: () => void;
   hideSummarizeCard: () => void;
   /** Closes the translation if it's open, otherwise the summary. False when neither is open. */
@@ -46,6 +43,7 @@ export function createCardController({
 }: CardControllerOptions): CardController {
   let cardRoot: ReactDOM.Root | null = null;
   let summarizeRoot: ReactDOM.Root | null = null;
+  let keepCard = false;
 
   const hideCard = () => {
     if (cardRoot) {
@@ -68,6 +66,10 @@ export function createCardController({
     const inner = getInnerContainer();
 
     hideCard();
+    keepCard = false;
+    const keep = () => {
+      keepCard = true;
+    };
 
     const wrapper = document.createElement('div');
     wrapper.id = CARD_WRAPPER_ID;
@@ -80,24 +82,28 @@ export function createCardController({
           <DraggableCard
             initialX={x}
             initialY={y}
-            width={TRANSLATE_CARD_WIDTH}
-            maxHeight={TRANSLATE_CARD_MAX_HEIGHT}
             onClose={hideCard}
             onEscape={closeTopCard}
-            onOpenSettings={onOpenOptions}
+            onMove={keep}
           >
             <YoriCard
+              layout="page"
               initialText={text}
               initialMode={mode}
+              onTextChange={(current) => {
+                if (current !== text) keep();
+              }}
               onClose={hideCard}
               onOpenSettings={onOpenOptions}
-              showCloseButton={false}
-              showSettingsIcon={false}
             />
           </DraggableCard>
         </ErrorBoundary>
       </CardScope>,
     );
+  };
+
+  const dismissCard = () => {
+    if (!keepCard) hideCard();
   };
 
   const hideSummarizeCard = () => {
@@ -128,7 +134,7 @@ export function createCardController({
     wrapper.id = SUMMARIZE_CARD_WRAPPER_ID;
     inner.appendChild(wrapper);
 
-    const x = window.innerWidth / 2 - SUMMARIZE_CARD_WIDTH / 2;
+    const x = window.innerWidth / 2 - CARD_WIDTH / 2;
     const y = window.innerHeight / 4;
 
     summarizeRoot = ReactDOM.createRoot(wrapper);
@@ -138,12 +144,10 @@ export function createCardController({
           <DraggableCard
             initialX={x}
             initialY={y}
-            width={SUMMARIZE_CARD_WIDTH}
-            maxHeight={SUMMARIZE_CARD_MAX_HEIGHT}
             onClose={hideSummarizeCard}
             onEscape={closeTopCard}
           >
-            <SummarizeCard onClose={hideSummarizeCard} />
+            <SummarizeCard onOpenSettings={onOpenOptions} />
           </DraggableCard>
         </ErrorBoundary>
       </CardScope>,
@@ -165,6 +169,7 @@ export function createCardController({
   return {
     showCard,
     hideCard,
+    dismissCard,
     showSummarizeCard,
     hideSummarizeCard,
     closeTopCard,

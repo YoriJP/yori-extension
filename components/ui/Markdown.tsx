@@ -135,7 +135,7 @@ function renderList(
       key={key}
       start={list.ordered && list.start !== 1 ? list.start : undefined}
       className={cn(
-        'list-outside pl-5 space-y-1.5 text-sm text-foreground/90 marker:text-muted-foreground',
+        'list-outside pl-5 space-y-1.5 marker:text-muted-foreground',
         markerClass,
         depth === 0 ? 'my-2' : 'mt-1.5',
       )}
@@ -192,7 +192,7 @@ function renderBlock(
       );
     case 'paragraph':
       return (
-        <p key={key} className="text-sm text-foreground/90 leading-relaxed mb-2 last:mb-0">
+        <p key={key} className="mb-2 last:mb-0">
           {processInline(block.content, onTimestampClick)}
         </p>
       );

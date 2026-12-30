@@ -33,7 +33,6 @@ export interface Translation {
 
   // Actions
   translate: () => void;
-  abort: () => void;
   reset: () => void;
   clearResults: () => void;
 
@@ -225,13 +224,14 @@ export function useTranslation({
 
       // Avoid showing stale output with mismatched language labels.
       if (!autoTranslate) {
+        cancelInFlight();
         setResult(null);
         setPartialResult(null);
         setError(null);
       }
       // Note: targetLang will auto-recalculate via useMemo if in auto mode
     },
-    [sourceLang, autoTranslate],
+    [sourceLang, autoTranslate, cancelInFlight],
   );
 
   const setTargetLang = useCallback(
@@ -242,12 +242,13 @@ export function useTranslation({
 
       // Avoid showing stale output with mismatched language labels.
       if (!autoTranslate) {
+        cancelInFlight();
         setResult(null);
         setPartialResult(null);
         setError(null);
       }
     },
-    [targetLangOverride, autoTranslate],
+    [targetLangOverride, autoTranslate, cancelInFlight],
   );
 
   const setMode = useCallback(
@@ -356,7 +357,6 @@ export function useTranslation({
     swapLangs,
     // Actions
     translate: doTranslate,
-    abort: cancelInFlight,
     reset,
     clearResults,
     // Results

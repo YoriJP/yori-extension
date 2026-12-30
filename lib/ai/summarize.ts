@@ -27,17 +27,15 @@ export interface SummarizeTextOptions {
 const lengthPrompts: Record<SummaryLength, string> = {
   short: `Give the essence and main takeaway.
 Include any qualification needed to keep the summary accurate.
-Omit secondary details, examples, and background.`,
+Omit secondary details, examples, and background. Leave out the points unless the main point is misleading without them.`,
 
   medium: `Cover the main points thoroughly.
 Include the core argument, key supporting points, and conclusion.
-Skip tangential details and excessive examples.
-Use bullets when listing distinct points.`,
+Skip tangential details and excessive examples.`,
 
   long: `Be comprehensive without becoming repetitive.
 Cover the significant points, arguments, examples, and nuances.
-Include context and implications.
-Structure with paragraphs and bullets as appropriate.`,
+Include context and implications.`,
 };
 
 /**
@@ -59,7 +57,7 @@ function getContentSummarizePrompt(
   // YouTube-specific: instruct AI to cite timestamps
   const timestampNote =
     content.type === 'youtube'
-      ? '\nThe transcript includes [MM:SS] timestamps. When referencing key moments, cite the timestamp.'
+      ? '\nThe transcript includes [MM:SS] timestamps. When referencing key moments, cite the timestamp in the text.'
       : '';
 
   return `You are a summarization assistant.
@@ -73,8 +71,8 @@ Use only the supplied content. Preserve important facts, conclusions, and uncert
 
 Format:
 - Write in ${langName}
-- Use markdown (bold, bullets, numbered lists) as appropriate
-- No headers (no # or ##)
+- Put the most important takeaway in the main point and everything else in the points
+- Plain sentences, no markdown
 - Get to the point immediately - no "This video discusses..." or "This article is about..." openings
 
 The content is in <content> tags.`;
@@ -95,8 +93,8 @@ Use only the supplied text. Preserve important facts, conclusions, and uncertain
 
 Format:
 - Write in ${langName}
-- Use markdown (bold, bullets, numbered lists) as appropriate
-- No headers (no # or ##)
+- Put the most important takeaway in the main point and everything else in the points
+- Plain sentences, no markdown
 - Get to the point immediately - no preamble
 
 The text to summarize is in <content> tags.`;

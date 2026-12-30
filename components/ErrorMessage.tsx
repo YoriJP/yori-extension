@@ -6,28 +6,35 @@ interface ErrorMessageProps {
   error: Error;
   onRetry: () => void;
   onOpenSettings: () => void;
+  /** Offered where the text that failed is out of view. */
+  onEdit?: () => void;
 }
 
-/** What went wrong, next to the buttons that can fix it. */
-export function ErrorMessage({ error, onRetry, onOpenSettings }: ErrorMessageProps) {
+/** What went wrong, above the buttons that can fix it. */
+export function ErrorMessage({ error, onRetry, onOpenSettings, onEdit }: ErrorMessageProps) {
   const t = useI18n();
   const { settings, retry } = getErrorRecovery(error);
 
   return (
-    <div role="alert" className="flex flex-1 flex-col items-center justify-center gap-4 px-4 py-8">
-      <p className="text-center text-sm leading-relaxed text-destructive">
+    <div role="alert" className="px-6 pt-[22px] pb-5">
+      <p className="pr-6 text-base font-medium leading-normal text-pretty">
         {describeError(error, t)}
       </p>
-      {(settings || retry) && (
-        <div className="flex items-center gap-2">
+      {(settings || retry || onEdit) && (
+        <div className="mt-4 flex items-center gap-2">
           {settings && (
-            <Button size="sm" onClick={onOpenSettings}>
+            <Button variant="action" size="pill" onClick={onOpenSettings}>
               {t('card.openSettings')}
             </Button>
           )}
           {retry && (
-            <Button size="sm" variant="secondary" onClick={onRetry}>
+            <Button variant={settings ? 'ghost' : 'action'} size="pill" onClick={onRetry}>
               {t('common.retry')}
+            </Button>
+          )}
+          {onEdit && (
+            <Button variant="ghost" size="pill" onClick={onEdit}>
+              {t('card.edit')}
             </Button>
           )}
         </div>

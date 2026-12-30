@@ -1,26 +1,11 @@
 import { cn } from '@/lib/utils';
-import type { CSSProperties } from 'react';
 
-interface SkeletonProps {
-  className?: string;
-  style?: CSSProperties;
-}
-
-export function Skeleton({ className, style }: SkeletonProps) {
-  return <div className={cn('rounded bg-muted animate-pulse', className)} style={style} />;
-}
-
-interface SkeletonLinesProps {
-  lines?: number[];
-  className?: string;
-}
-
-export function SkeletonLines({ lines = [100, 85, 65], className }: SkeletonLinesProps) {
+/** Placeholder lines where the answer will appear. */
+export function SkeletonLines({ className }: { className?: string }) {
   return (
-    <div className={cn('space-y-2.5 w-full max-w-[280px]', className)}>
-      {lines.map((width, i) => (
-        <Skeleton key={`${i}-${width}`} className="h-3" style={{ width: `${width}%` }} />
-      ))}
+    <div aria-hidden="true" className={cn('space-y-3 py-1.5 motion-safe:animate-pulse', className)}>
+      <div className="h-3.5 w-[94%] rounded-full bg-surface-highlight/70" />
+      <div className="h-3.5 w-[58%] rounded-full bg-surface-highlight/70" />
     </div>
   );
 }

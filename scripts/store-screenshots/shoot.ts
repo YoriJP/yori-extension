@@ -23,6 +23,13 @@ const MOCKS: Record<string, unknown> = {
   polishedText: {
     polishedText:
       "Thanks for sending the itinerary. Could we move the tea ceremony to Thursday? I'd like to keep Wednesday free in case my flight is delayed.",
+    insights: [
+      { phrase: 'Thanks for sending', note: '“Thanks for” is followed by an -ing verb.' },
+      {
+        phrase: 'in case my flight is delayed',
+        note: '“In case” is a fixed phrase, followed by a full clause.',
+      },
+    ],
   },
   pronunciation: {
     translation: 'casual; ordinary; everyday',
@@ -33,12 +40,28 @@ const MOCKS: Record<string, unknown> = {
     translation:
       'Mornings in Kyoto are wrapped in a stillness that settles before the tourists arrive.',
     insights: [
-      '包まれている (tsutsumarete iru) means "is wrapped in". Japanese often describes a mood as something that surrounds you.',
+      {
+        phrase: '包まれている',
+        note: 'To be wrapped in. Japanese often describes a mood as something that surrounds you.',
+      },
     ],
   },
-  content: {
-    content:
-      'An early walk is the best way to see Kyoto before the crowds.\n\n- **Around 6 a.m.**, the city is almost silent. Joggers and dog walkers appear along the Kamo River.\n- **The back streets** show its real charm: steam from tofu shops and shopkeepers sweeping their doorsteps.\n- **By 8 a.m.**, lines form at the famous temples, so getting up early pays off.\n- **Leave the map behind** and wander where you like.\n- **Finish at an old-style café** with a "morning set" of thick toast and strong coffee.',
+  mainPoint: {
+    mainPoint: 'An early walk is the best way to see Kyoto before the crowds.',
+    points: [
+      {
+        title: 'Around 6 a.m.',
+        text: 'The city is almost silent, with joggers and dog walkers along the Kamo River.',
+      },
+      {
+        title: 'The back streets',
+        text: 'Steam rises from tofu shops while shopkeepers sweep their doorsteps.',
+      },
+      {
+        title: 'By 8 a.m.',
+        text: 'Lines form at the famous temples, so getting up early pays off.',
+      },
+    ],
   },
 };
 
@@ -183,8 +206,6 @@ const SCENES: Record<string, (scene: Scene) => Promise<Page>> = {
       if (tab.id) await chrome.tabs.sendMessage(tab.id, { type: 'polish-selection' });
     });
     await page.waitForTimeout(2500);
-    await page.locator('button:has(svg.lucide-file-diff)').first().click();
-    await page.waitForTimeout(300);
     await dragCard(page, 'yori-card-wrapper', 640, 28);
     await page.waitForTimeout(400);
     await selectDraft(page);

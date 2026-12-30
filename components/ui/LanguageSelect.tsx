@@ -1,58 +1,37 @@
 import { useLocale } from '@/hooks';
-import { getLanguageOptions } from '@/lib/lang';
+import { getPrioritizedLanguageOptions, getShortLanguageName } from '@/lib/lang';
 import type { LangCode } from '@/lib/types';
-import { cn } from '@/lib/utils';
-import { type SelectHTMLAttributes, forwardRef } from 'react';
+import { ChevronDown } from 'lucide-react';
 
-interface LanguageSelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'onChange'> {
+interface LanguageSelectProps {
   value: LangCode;
   onChange: (value: LangCode) => void;
+  label: string;
+  /** Marks the end of a "from → to" pair. */
+  showChevron?: boolean;
 }
 
-export const LanguageSelect = forwardRef<HTMLSelectElement, LanguageSelectProps>(
-  ({ value, onChange, disabled = false, className, ...props }, ref) => {
-    const languageOptions = getLanguageOptions(useLocale());
+/** Reads as plain text; the browser's own menu opens over it. */
+export function LanguageSelect({ value, onChange, label, showChevron }: LanguageSelectProps) {
+  const locale = useLocale();
 
-    return (
-      <div className={cn('relative min-w-[100px]', className)}>
-        <select
-          ref={ref}
-          value={value}
-          onChange={(e) => onChange(e.target.value as LangCode)}
-          disabled={disabled}
-          className={cn(
-            'w-full appearance-none text-xs font-medium py-2.5 pl-3 pr-8 rounded-lg transition-colors focus:outline-none focus:ring-1 focus:ring-ring',
-            disabled
-              ? 'bg-muted/50 text-muted-foreground cursor-not-allowed'
-              : 'bg-muted hover:bg-muted/80 text-foreground cursor-pointer',
-          )}
-          {...props}
-        >
-          {languageOptions.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
-        <div
-          className={cn(
-            'pointer-events-none absolute inset-y-0 right-2.5 flex items-center',
-            disabled ? 'text-muted-foreground/50' : 'text-muted-foreground',
-          )}
-        >
-          <svg width="10" height="6" viewBox="0 0 10 6" fill="none" aria-hidden="true">
-            <path
-              d="M2.5 2L5 4.5L7.5 2"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </div>
-      </div>
-    );
-  },
-);
-
-LanguageSelect.displayName = 'LanguageSelect';
+  return (
+    <span className="relative flex h-7 min-w-0 items-center gap-1 rounded-full px-1.5 transition-colors hover:bg-surface-highlight has-focus-visible:ring-2 has-focus-visible:ring-ring">
+      <span className="truncate">{getShortLanguageName(value, locale)}</span>
+      {showChevron && <ChevronDown className="size-3.5 shrink-0" strokeWidth={1.75} />}
+      <select
+        aria-label={label}
+        title={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value as LangCode)}
+        className="absolute inset-0 w-full cursor-pointer appearance-none bg-surface text-foreground opacity-0"
+      >
+        {getPrioritizedLanguageOptions(locale).map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </span>
+  );
+}
