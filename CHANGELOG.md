@@ -7,6 +7,8 @@ can do or will notice, not how the code changed.
 
 - The card has a new design that puts the answer first. It opens under the text you selected, with
   notes in their own area below. Click the pencil to edit the original or switch to Polish.
+- When you select text you're writing, **Replace** puts the polished or translated version in its
+  place. Undo brings yours back.
 - Polish highlights every word it changed, now in Chinese and Japanese too.
 - Summaries start with the main point, and you can pick their length in the popup as well.
 - Yori is much better at telling which language short text is in. Common words like "hello" and

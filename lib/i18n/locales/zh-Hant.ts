@@ -47,6 +47,8 @@ export const zhHant: Messages = {
   'card.polishPlaceholder': '貼上要潤飾的文字...',
   'card.clear': '清除',
   'card.edit': '編輯',
+  'card.replace': '取代',
+  'card.cannotReplace': '原文已變更，未能取代。請改用複製。',
   'card.listenIn': '收聽{language}',
   'card.translateFrom': '原文語言',
   'card.translateTo': '目標語言',

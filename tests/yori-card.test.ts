@@ -53,12 +53,13 @@ const READY: Partial<Settings> = {
   autoTranslate: false,
 };
 
-async function openCard(settings: Partial<Settings> = {}) {
+async function openCard(settings: Partial<Settings> = {}, onReplace?: (text: string) => boolean) {
   await changeSettings({ ...READY, ...settings });
   const { TranslateCard } = await import('../entrypoints/content/overlay/TranslateCard');
   const card = createElement(TranslateCard, {
     initialText: DRAFT,
     initialMode: 'translate',
+    onReplace,
     onClose: () => {
       timesClosed++;
     },
@@ -106,6 +107,33 @@ it("doesn't repeat a word lookup when settings change", async () => {
   await changeSettings({ nativeLanguage: 'fr' });
 
   expect(page.sent.map(({ text, context }) => [text, context])).toEqual([['まだ', DRAFT]]);
+});
+
+it('replaces the selected text and closes, or stays open to say it could not', async () => {
+  const replaced: string[] = [];
+  let isUnchanged = false;
+  await openCard({ autoTranslate: true }, (text) => {
+    if (isUnchanged) replaced.push(text);
+    return isUnchanged;
+  });
+  await page.sent[0]?.answer('A draft I am not ready to send');
+
+  await press(button('Replace'), 'click');
+  expect(timesClosed).toBe(0);
+  expect(container.querySelector('[role=alert]')?.textContent).toContain('has changed');
+
+  isUnchanged = true;
+  await press(button('Replace'), 'click');
+  expect(replaced).toEqual(['A draft I am not ready to send']);
+  expect(timesClosed).toBe(1);
+});
+
+it("doesn't offer to replace text that isn't editable", async () => {
+  await openCard({ autoTranslate: true });
+  await page.sent[0]?.answer('A draft I am not ready to send');
+
+  expect(button('Copy')).toBeDefined();
+  expect(button('Replace')).toBeUndefined();
 });
 
 it('reopens the popup card with its draft when settings changed inside it', async () => {

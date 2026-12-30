@@ -2,6 +2,7 @@ import { CARD_WIDTH, DraggableCard } from '@/components/DraggableCard';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { SummarizeCard } from '@/components/SummarizeCard';
 import { useLangAttribute, useSettings, useTheme } from '@/hooks';
+import type { ReplaceSelection } from '@/lib/content/replace-selection';
 import type { SelectionContext, TranslateMode } from '@/lib/types';
 import type { ReactNode } from 'react';
 import ReactDOM from 'react-dom/client';
@@ -23,14 +24,18 @@ export interface CardControllerOptions {
   onHideRail: () => void;
 }
 
+interface ShowCardOptions {
+  text?: string;
+  x: number;
+  y: number;
+  mode?: TranslateMode;
+  context?: SelectionContext;
+  /** Set when the text was selected in an editable field. */
+  onReplace?: ReplaceSelection;
+}
+
 export interface CardController {
-  showCard: (
-    text: string,
-    x: number,
-    y: number,
-    mode?: TranslateMode,
-    context?: SelectionContext,
-  ) => void;
+  showCard: (options: ShowCardOptions) => void;
   hideCard: () => void;
   /** For a click on the page: closes the translation unless the user moved it or typed in it. */
   dismissCard: () => void;
@@ -68,13 +73,14 @@ export function createCardController({
     }
   };
 
-  const showCard = (
-    text: string,
-    x: number,
-    y: number,
-    mode: TranslateMode = 'translate',
-    context?: SelectionContext,
-  ) => {
+  const showCard = ({
+    text = '',
+    x,
+    y,
+    mode = 'translate',
+    context,
+    onReplace,
+  }: ShowCardOptions) => {
     const inner = getInnerContainer();
 
     hideCard();
@@ -102,6 +108,7 @@ export function createCardController({
               initialText={text}
               initialContext={context}
               initialMode={mode}
+              onReplace={onReplace}
               onTextChange={(current) => {
                 if (current !== text) keep();
               }}

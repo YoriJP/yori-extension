@@ -47,6 +47,8 @@ export const zhHans: Messages = {
   'card.polishPlaceholder': '粘贴要润色的文本...',
   'card.clear': '清除',
   'card.edit': '编辑',
+  'card.replace': '替换',
+  'card.cannotReplace': '原文已更改，未能替换。请改用复制。',
   'card.listenIn': '收听{language}',
   'card.translateFrom': '原文语言',
   'card.translateTo': '目标语言',
