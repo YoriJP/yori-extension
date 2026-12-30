@@ -1,12 +1,27 @@
 import { LocalizedError } from '../i18n';
-import { calculateTargetLang, detectLanguage, isSingleWord } from '../lang';
+import {
+  calculateTargetLang,
+  detectLanguage,
+  detectSource,
+  isSingleWord,
+  toLangCode,
+} from '../lang';
 import { getSettings } from '../storage';
-import type { LangCode, ResponseStyle, TranslateMode, TranslationFormality } from '../types';
+import type {
+  LangCode,
+  ResponseStyle,
+  SelectionContext,
+  TranslateMode,
+  TranslationFormality,
+} from '../types';
 import {
   getSchema,
   getSystemPrompt,
+  getUnsureSourcePrompt,
   truncateContext,
+  withSourceLang,
   wrapContextWordInput,
+  wrapSentence,
   wrapUserInput,
 } from './prompts';
 import type { TranslateResult } from './schemas';
@@ -19,6 +34,8 @@ export interface TranslateOptions {
   targetLang?: LangCode;
   responseStyle?: ResponseStyle;
   formality?: TranslationFormality;
+  /** Where the text was selected, for telling its language when `sourceLang` isn't set. */
+  selectionContext?: SelectionContext;
   context?: string;
   contextLang?: LangCode;
   explainInLang?: LangCode;
@@ -53,7 +70,10 @@ export async function translate(options: TranslateOptions): Promise<TranslateOut
   }
 
   const userLangs = [nativeLanguage, learningLanguage];
-  const sourceLang = options.sourceLang || detectLanguage(text, userLangs);
+  const detection = options.sourceLang
+    ? { lang: options.sourceLang, isAmbiguous: false }
+    : detectSource(text, userLangs, options.selectionContext);
+  const sourceLang = detection.lang;
 
   let targetLang = options.targetLang;
   if (!targetLang) {
@@ -93,14 +113,48 @@ export async function translate(options: TranslateOptions): Promise<TranslateOut
       ? wrapContextWordInput(truncateContext(context, text), text)
       : wrapUserInput(text);
 
-  const result = await streamStructured<TranslateResult>({
+  const asksSourceLang = mode === 'translate' && !isContextMode && detection.isAmbiguous;
+  // Only words in Chinese characters can need their sentence: 勉強 is spelled the same in Chinese
+  // and Japanese, while the AI can place a word like "bonjour" on its own.
+  const sentence = /^(?:\p{Script=Han}|\P{L})+$/u.test(text)
+    ? options.selectionContext?.sentence
+    : '';
+
+  const { sourceLang: reportedLang, ...result } = await streamStructured<
+    TranslateResult & { sourceLang?: string }
+  >({
     settings,
-    schema,
-    system: systemPrompt,
-    prompt,
+    schema: asksSourceLang ? withSourceLang(schema) : schema,
+    system: asksSourceLang
+      ? getUnsureSourcePrompt({
+          sourceLang,
+          targetLang,
+          isTargetFixed: !!options.targetLang,
+          nativeLang: nativeLanguage,
+          learningLang: learningLanguage,
+          explainInLang,
+          formality,
+          isWordMode,
+          isEducational: responseStyle === 'educational',
+        })
+      : systemPrompt,
+    prompt: asksSourceLang && sentence ? `${prompt}\n${wrapSentence(sentence)}` : prompt,
     signal,
-    onPartialResult,
+    onPartialResult: ({ sourceLang: _, ...partial }) =>
+      onPartialResult?.(partial as Partial<TranslateResult>),
   });
 
-  return { result, sourceLang, targetLang, isWordMode, isContextMode };
+  // Models sometimes answer with something other than a listed code; the guess stands then.
+  const actualLang = asksSourceLang ? toLangCode(reportedLang, userLangs) : null;
+  if (actualLang && actualLang !== sourceLang) {
+    return {
+      result: result as TranslateResult,
+      sourceLang: actualLang,
+      targetLang:
+        options.targetLang ?? calculateTargetLang(actualLang, nativeLanguage, learningLanguage),
+      isWordMode,
+      isContextMode,
+    };
+  }
+  return { result: result as TranslateResult, sourceLang, targetLang, isWordMode, isContextMode };
 }

@@ -3,6 +3,17 @@
 Each release publishes its section below as the GitHub release notes. Write for testers: what they
 can do or will notice, not how the code changed.
 
+## Unreleased
+
+- Yori is much better at telling which language short text is in. Common words like "hello" and
+  "menu" now read as English, and words written only in kanji go by the page they're on. Chinese
+  sentences no longer read as Japanese if you're learning Japanese.
+- When a word could be in more than one language, the AI now checks and Yori corrects the language
+  shown. If the word could be either Chinese or Japanese, Yori also sends the AI the one sentence
+  around it, but never from an input field or editor, or when you polish.
+- Typed words that could be Chinese or Japanese, like 大丈夫, now read as the one you're learning if
+  you use both.
+
 ## 0.12.0-beta
 
 - Yori now has a light theme. Pick System, Light, or Dark under Settings → Preferences →

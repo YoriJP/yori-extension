@@ -1,10 +1,12 @@
 import { translate } from '@/lib/ai';
 import { calculateTargetLang, detectLanguage, isSameLangFamily } from '@/lib/lang';
-import type { LangCode, TranslateMode, TranslateResult } from '@/lib/types';
+import type { LangCode, SelectionContext, TranslateMode, TranslateResult } from '@/lib/types';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 export interface UseTranslationOptions {
   initialText?: string;
+  /** Where `initialText` was selected. Dropped once the text changes. */
+  initialContext?: SelectionContext;
   initialMode?: TranslateMode;
   nativeLang: LangCode;
   learningLang: LangCode;
@@ -57,6 +59,7 @@ function getOutputText(result: TranslateResult | null): string {
 
 export function useTranslation({
   initialText = '',
+  initialContext,
   initialMode = 'translate',
   nativeLang,
   learningLang,
@@ -69,11 +72,15 @@ export function useTranslation({
   // Source language override: null = auto-detect, non-null = user's explicit choice.
   // Detection follows the current settings, which load after the first render.
   const [sourceLangOverride, setSourceLangOverride] = useState<LangCode | null>(null);
+  const [selectionContext, setSelectionContext] = useState(initialContext);
   const detectedLang = useMemo(
-    () => (text.trim() ? detectLanguage(text, [nativeLang, learningLang]) : nativeLang),
-    [text, nativeLang, learningLang],
+    () =>
+      text.trim() ? detectLanguage(text, [nativeLang, learningLang], selectionContext) : nativeLang,
+    [text, nativeLang, learningLang, selectionContext],
   );
-  const sourceLang = sourceLangOverride ?? detectedLang;
+  // What the AI found the text to be, when detection could only guess.
+  const [identifiedLang, setIdentifiedLang] = useState<LangCode | null>(null);
+  const sourceLang = sourceLangOverride ?? identifiedLang ?? detectedLang;
 
   // Target language override: null = auto-calculate, non-null = user's explicit choice
   const [targetLangOverride, setTargetLangOverride] = useState<LangCode | null>(null);
@@ -146,7 +153,9 @@ export function useTranslation({
       const output = await translate({
         text: trimmedText,
         mode,
-        sourceLang,
+        // Left out unless the user picked it, so the AI can correct a guess, on a retry too.
+        sourceLang: sourceLangOverride ?? undefined,
+        selectionContext,
         targetLang: requestTarget,
         signal: abortControllerRef.current.signal,
         onPartialResult: (partial) => {
@@ -158,6 +167,9 @@ export function useTranslation({
       if (requestId !== requestIdRef.current) return;
 
       setResult(output.result);
+      if (mode === 'translate' && sourceLangOverride === null) {
+        setIdentifiedLang(output.sourceLang);
+      }
       setIsWordMode(output.isWordMode);
       setIsContextMode(output.isContextMode);
       setIsLoading(false);
@@ -170,11 +182,24 @@ export function useTranslation({
         setIsLoading(false);
       }
     }
-  }, [isReady, text, mode, sourceLang, targetLangOverride, cancelInFlight]);
+  }, [
+    isReady,
+    text,
+    mode,
+    sourceLang,
+    sourceLangOverride,
+    selectionContext,
+    targetLangOverride,
+    cancelInFlight,
+  ]);
 
   const setText = useCallback(
     (newText: string) => {
       setTextState(newText);
+      if (newText !== text) {
+        setSelectionContext(undefined);
+        setIdentifiedLang(null);
+      }
 
       if (!newText.trim()) {
         cancelInFlight();
@@ -187,11 +212,11 @@ export function useTranslation({
 
       // Reset to auto-target if language family changed
       const detected = detectLanguage(newText, [nativeLang, learningLang]);
-      if (!isSameLangFamily(detected, detectedLang)) {
+      if (!isSameLangFamily(detected, identifiedLang ?? detectedLang)) {
         setTargetLangOverride(null); // Back to auto-calculate
       }
     },
-    [nativeLang, learningLang, detectedLang, cancelInFlight],
+    [text, nativeLang, learningLang, identifiedLang, detectedLang, cancelInFlight],
   );
 
   const setSourceLang = useCallback(
@@ -243,6 +268,8 @@ export function useTranslation({
     const newText = outputText;
 
     setTextState(newText);
+    setSelectionContext(undefined);
+    setIdentifiedLang(null);
     setSourceLangOverride(newSource);
     setTargetLangOverride(newTarget); // Explicit choice after swap
 
@@ -261,6 +288,8 @@ export function useTranslation({
   const reset = useCallback(() => {
     cancelInFlight();
     setTextState('');
+    setSelectionContext(undefined);
+    setIdentifiedLang(null);
     setResult(null);
     setPartialResult(null);
     setError(null);
