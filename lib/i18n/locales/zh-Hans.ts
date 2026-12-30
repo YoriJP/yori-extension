@@ -48,7 +48,7 @@ export const zhHans: Messages = {
   'card.clear': '清除',
   'card.edit': '编辑',
   'card.replace': '替换',
-  'card.cannotReplace': '原文已更改，未能替换。请改用复制。',
+  'card.cannotReplace': '未能替换。原文可能已更改，或内容超出了输入框的字数限制。请改用复制。',
   'card.listenIn': '收听{language}',
   'card.translateFrom': '原文语言',
   'card.translateTo': '目标语言',

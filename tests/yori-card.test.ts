@@ -120,7 +120,7 @@ it('replaces the selected text and closes, or stays open to say it could not', a
 
   await press(button('Replace'), 'click');
   expect(timesClosed).toBe(0);
-  expect(container.querySelector('[role=alert]')?.textContent).toContain('has changed');
+  expect(container.querySelector('[role=alert]')?.textContent).toContain('couldn’t replace');
 
   isUnchanged = true;
   await press(button('Replace'), 'click');

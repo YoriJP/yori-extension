@@ -47,7 +47,7 @@ export const en = {
   'card.edit': 'Edit',
   'card.replace': 'Replace',
   'card.cannotReplace':
-    'The original text has changed, so it wasn’t replaced. Copy the answer instead.',
+    'Yori couldn’t replace the text. It may have changed, or the answer is too long for the field. Copy the answer instead.',
   'card.listenIn': 'Listen in {language}',
   'card.translateFrom': 'Translate from',
   'card.translateTo': 'Translate to',
