@@ -143,8 +143,7 @@ export const en = {
   'error.noCredits': 'Your provider account is out of credits. Check your plan with the provider.',
   'error.rateLimited':
     'Rate limit or quota reached. Wait a moment, or check your plan with the provider.',
-  'error.modelNotFound':
-    'This model is not available for your key. Pick another model in Yori settings.',
+  'error.modelNotFound': 'This model is not available for your key. Pick another model.',
   'error.providerDown': 'The AI provider is having problems. Try again in a moment.',
   'error.offline': 'Could not reach the AI provider. Check your internet connection.',
   'error.badResponse': 'The model returned an unexpected answer. Try again, or pick another model.',

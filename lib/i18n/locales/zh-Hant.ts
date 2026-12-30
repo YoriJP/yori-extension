@@ -141,7 +141,7 @@ export const zhHant: Messages = {
   'error.invalidKey': 'API 金鑰遭到拒絕。請檢查是否完整，以及是否仍然有效。',
   'error.noCredits': '你的供應商帳戶額度已用完。請向供應商確認你的方案。',
   'error.rateLimited': '已達到速率限制或配額上限。請稍候，或向供應商確認你的方案。',
-  'error.modelNotFound': '你的金鑰無法使用這個模型。請在 Yori 設定中選擇其他模型。',
+  'error.modelNotFound': '你的金鑰無法使用這個模型。請選擇其他模型。',
   'error.providerDown': 'AI 供應商目前發生問題。請稍後再試。',
   'error.offline': '無法連線到 AI 供應商。請檢查網路連線。',
   'error.badResponse': '模型回傳了非預期的結果。請重試，或改用其他模型。',

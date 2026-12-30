@@ -141,7 +141,7 @@ export const zhHans: Messages = {
   'error.invalidKey': 'API 密钥被拒绝。请检查是否完整，以及是否仍然有效。',
   'error.noCredits': '你的服务商账户额度已用完。请向服务商确认你的套餐。',
   'error.rateLimited': '已达到速率限制或配额上限。请稍候，或向服务商确认你的套餐。',
-  'error.modelNotFound': '你的密钥无法使用此模型。请在 Yori 设置中选择其他模型。',
+  'error.modelNotFound': '你的密钥无法使用此模型。请选择其他模型。',
   'error.providerDown': 'AI 服务商目前出现问题。请稍后再试。',
   'error.offline': '无法连接到 AI 服务商。请检查网络连接。',
   'error.badResponse': '模型返回了意外的结果。请重试，或改用其他模型。',

@@ -6,7 +6,7 @@ import {
   getProviderDisplayInfo,
   isModelTextInput,
 } from '@/lib/ai';
-import { describeError } from '@/lib/i18n';
+import { LocalizedError, describeError } from '@/lib/i18n';
 import { getPrioritizedLanguageOptions } from '@/lib/lang';
 import { type LangCode, type ProviderId, type Settings, detectSystemLanguage } from '@/lib/types';
 import { ExternalLink, Eye, EyeOff } from 'lucide-react';
@@ -31,9 +31,9 @@ export function Onboarding({ settings, onSubmit }: OnboardingProps) {
     settings.learningLanguage ?? (systemLang === 'en' ? 'ja' : 'en'),
   );
   const [provider, setProvider] = useState<ProviderId>(settings.provider);
-  const [customModel, setCustomModel] = useState(
-    isModelTextInput(settings.provider) ? settings.model : '',
-  );
+  const [model, setModel] = useState(settings.model);
+  /** The default model is fine for most keys, but some can only use others. */
+  const [canPickModel, setCanPickModel] = useState(false);
   const [apiKey, setApiKey] = useState(settings.apiKeys[settings.provider] ?? '');
   const [showKey, setShowKey] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
@@ -45,29 +45,31 @@ export function Onboarding({ settings, onSubmit }: OnboardingProps) {
     label: name,
   }));
   const { name: providerName, keyUrl } = getProviderDisplayInfo(provider);
+  const models = getModelsForProvider(provider);
   const needsModelName = isModelTextInput(provider);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const key = apiKey.trim();
-    const models = getModelsForProvider(provider);
-    const model = needsModelName
-      ? customModel.trim()
-      : (models.find(({ id }) => id === settings.model) ?? models[0]).id;
-
     setIsChecking(true);
     setKeyError(null);
     try {
-      await checkConnection({ provider, model, apiKey: key, baseUrl: settings.baseUrl });
+      await checkConnection({
+        provider,
+        model: model.trim(),
+        apiKey: key,
+        baseUrl: settings.baseUrl,
+      });
       await onSubmit({
         nativeLanguage,
         learningLanguage,
         provider,
-        model,
+        model: model.trim(),
         apiKeys: { ...settings.apiKeys, [provider]: key },
       });
     } catch (err) {
       setKeyError(describeError(err, t));
+      setCanPickModel(!(err instanceof LocalizedError && err.messageKey === 'error.invalidKey'));
     } finally {
       setIsChecking(false);
     }
@@ -78,7 +80,10 @@ export function Onboarding({ settings, onSubmit }: OnboardingProps) {
       <h1 className="text-2xl font-semibold tracking-tight">{t('onboarding.title')}</h1>
       <p className="mt-1.5 text-muted-foreground">{t('onboarding.description')}</p>
 
-      <div className="card-shadow mt-6 space-y-4 rounded-[22px] bg-surface p-6">
+      <fieldset
+        disabled={isChecking}
+        className="card-shadow mt-6 space-y-4 rounded-[22px] bg-surface p-6"
+      >
         <div className="grid grid-cols-2 gap-3">
           <Field id="onboard-native-lang" label={t('onboarding.iSpeak')}>
             <Select
@@ -112,21 +117,33 @@ export function Onboarding({ settings, onSubmit }: OnboardingProps) {
             onChange={(value) => {
               setProvider(value as ProviderId);
               setApiKey(settings.apiKeys[value as ProviderId] ?? '');
+              setModel(getModelsForProvider(value)[0]?.id ?? '');
+              setCanPickModel(false);
               setKeyError(null);
             }}
             className="bg-surface-highlight/60"
           />
         </Field>
 
-        {needsModelName && (
+        {(needsModelName || canPickModel) && (
           <Field id="onboard-model" label={t('common.model')}>
-            <Input
-              id="onboard-model"
-              value={customModel}
-              onChange={(e) => setCustomModel(e.target.value)}
-              placeholder={t('common.enterModelName')}
-              className="bg-surface-highlight/60"
-            />
+            {needsModelName ? (
+              <Input
+                id="onboard-model"
+                value={model}
+                onChange={(e) => setModel(e.target.value)}
+                placeholder={t('common.enterModelName')}
+                className="bg-surface-highlight/60"
+              />
+            ) : (
+              <Select
+                id="onboard-model"
+                options={models.map(({ id, name }) => ({ value: id, label: name }))}
+                value={model}
+                onChange={setModel}
+                className="bg-surface-highlight/60"
+              />
+            )}
           </Field>
         )}
 
@@ -178,12 +195,12 @@ export function Onboarding({ settings, onSubmit }: OnboardingProps) {
           variant="action"
           size="lg"
           isLoading={isChecking}
-          disabled={!apiKey.trim() || (needsModelName && !customModel.trim())}
+          disabled={!apiKey.trim() || (needsModelName && !model.trim())}
           className="w-full rounded-full text-sm"
         >
           {isChecking ? t('onboarding.checkingKey') : t('onboarding.completeSetup')}
         </Button>
-      </div>
+      </fieldset>
 
       <p className="mt-4 text-[13px] text-pretty text-muted-foreground">
         {t('onboarding.privacy', { provider: providerName })}
