@@ -142,9 +142,12 @@ function handleMessage(
     const selection = window.getSelection();
     // Selections inside inputs and iframes don't appear in getSelection(), but the context menu captured them.
     const focused = getFocusedElement();
+    // The shortcut doesn't say whether the text is editable. A collapsed selection means it sits inside
+    // whatever has focus, such as a web component that hides its fields.
+    const isEditable =
+      message.isEditable ?? (selection?.isCollapsed && focused !== document.body && !!focused);
     // Typed text can't be told apart from a password when its field is out of reach, so leave it alone.
-    const mayBePassword =
-      isPasswordField(focused) || (message.isEditable && !isReadableTextEntry(focused));
+    const mayBePassword = isPasswordField(focused) || (isEditable && !isReadableTextEntry(focused));
     const selectedText = mayBePassword
       ? ''
       : selection?.toString().trim() || getTextFieldSelection() || message.text?.trim() || '';
