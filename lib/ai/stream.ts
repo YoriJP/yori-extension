@@ -2,6 +2,7 @@ import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
 import { generateText, streamObject } from 'ai';
 import type { z } from 'zod';
+import { LocalizedError } from '../i18n';
 import type { ProviderId, Settings } from '../types';
 import { toStreamError } from './errors';
 import { buildThinkingOptions } from './providers';
@@ -42,7 +43,7 @@ export async function streamStructured<T>(options: StreamStructuredOptions<T>): 
 
   const apiKey = apiKeys[provider];
   if (!apiKey) {
-    throw new Error('Add an API key in Yori settings to start.');
+    throw new LocalizedError('error.setupIncomplete');
   }
 
   const thinkingOptions = buildThinkingOptions(model, thinkingLevel);

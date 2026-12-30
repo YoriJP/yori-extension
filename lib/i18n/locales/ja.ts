@@ -12,6 +12,7 @@ export const ja: Messages = {
   'common.stop': '停止',
   'common.loading': '読み込み中...',
   'common.default': 'デフォルト',
+  'common.or': 'または',
   'common.translate': '翻訳',
   'common.polish': '推敲',
   'common.summarize': '要約',
@@ -39,8 +40,6 @@ export const ja: Messages = {
   'card.lookup': '調べる',
   'card.lookingUp': '検索中...',
   'card.errorPrefix': 'エラー: {message}',
-  'card.setupRequired': '設定が必要です',
-  'card.setupDescription': 'API キーを追加すると使い始められます。',
   'card.swapLanguages': '言語を入れ替える',
   'card.summarizePlaceholder': '要約するテキストを入力...',
   'card.summarizeThisPage': 'このページを要約',
@@ -160,5 +159,5 @@ export const ja: Messages = {
     'このページは要約できません。通常の Web ページか YouTube 動画でお試しください。',
   'error.refreshToSummarize': 'このページは要約できません。再読み込みしてから再試行してください。',
   'error.speechUnavailable':
-    '音声を再生できません。この言語の音声がブラウザにない可能性があります。',
+    '音声を再生できません。この言語の音声がデバイスにない可能性があります。',
 };

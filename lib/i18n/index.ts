@@ -7,8 +7,6 @@ import type { MessageKey, Messages } from './types';
 
 export type { MessageKey } from './types';
 
-export const LOCALE_CHANGED_MESSAGE = 'locale-changed';
-
 const catalogs: Record<Locale, Messages> = { en, 'zh-Hant': zhHant, 'zh-Hans': zhHans, ja };
 
 /** Labels stay in their own language so users can find theirs whatever the current locale. */
@@ -54,4 +52,26 @@ export function getThinkingLabel(level: string, t: Translate): string {
 export function describeError(err: unknown, t: Translate): string {
   if (err instanceof LocalizedError) return t(err.messageKey);
   return err instanceof Error ? err.message : String(err);
+}
+
+const FIXED_IN_SETTINGS: ReadonlySet<MessageKey> = new Set<MessageKey>([
+  'error.invalidKey',
+  'error.modelNotFound',
+  'error.setupIncomplete',
+  'error.badResponse',
+]);
+
+const RETRY_IS_POINTLESS: ReadonlySet<MessageKey> = new Set<MessageKey>([
+  'error.extensionUpdated',
+  'error.cannotSummarizePage',
+  'error.refreshToSummarize',
+]);
+
+/** Which buttons can help the user past an error. */
+export function getErrorRecovery(err: unknown): { settings: boolean; retry: boolean } {
+  if (!(err instanceof LocalizedError)) return { settings: false, retry: true };
+  return {
+    settings: FIXED_IN_SETTINGS.has(err.messageKey),
+    retry: !RETRY_IS_POINTLESS.has(err.messageKey),
+  };
 }

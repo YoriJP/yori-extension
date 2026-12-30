@@ -12,6 +12,7 @@ export const zhHans: Messages = {
   'common.stop': '停止',
   'common.loading': '加载中...',
   'common.default': '默认',
+  'common.or': '或',
   'common.translate': '翻译',
   'common.polish': '润色',
   'common.summarize': '摘要',
@@ -39,8 +40,6 @@ export const zhHans: Messages = {
   'card.lookup': '查询',
   'card.lookingUp': '查询中...',
   'card.errorPrefix': '错误：{message}',
-  'card.setupRequired': '尚未完成设置',
-  'card.setupDescription': '添加 API 密钥即可开始使用。',
   'card.swapLanguages': '交换语言',
   'card.summarizePlaceholder': '输入要摘要的文本...',
   'card.summarizeThisPage': '摘要此页面',
@@ -150,5 +149,5 @@ export const zhHans: Messages = {
   'error.setupIncomplete': '请先在扩展设置中完成设置',
   'error.cannotSummarizePage': '无法摘要此页面。请改用普通网页或 YouTube 视频。',
   'error.refreshToSummarize': '无法摘要此页面。请刷新后重试。',
-  'error.speechUnavailable': '无法播放语音。你的浏览器可能没有该语言的语音。',
+  'error.speechUnavailable': '无法播放语音。你的设备可能没有该语言的语音。',
 };

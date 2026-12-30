@@ -10,6 +10,7 @@ const API_KEYS_REVISION_KEY = 'local:apiKeysRevision';
 const PROVIDERS = bundledProviders as Record<string, ProviderConfig>;
 
 export const GET_SETTINGS_MESSAGE = 'get-settings';
+export const SETTINGS_CHANGED_MESSAGE = 'settings-changed';
 export const GET_API_KEYS_MESSAGE = 'get-api-keys';
 export const SET_API_KEYS_MESSAGE = 'set-api-keys';
 
@@ -156,8 +157,14 @@ export function updateSettings(update: Partial<Settings>): Promise<Settings> {
 }
 
 export function watchSettings(callback: (settings: Settings) => void): () => void {
-  // Page contexts can't observe restricted storage; overlay cards read settings when they open.
-  if (isPageContext()) return () => {};
+  // Page contexts can't observe restricted storage, so the background sends them a redacted copy.
+  if (isPageContext()) {
+    const onMessage = (message: { type?: unknown; settings?: unknown }) => {
+      if (message.type === SETTINGS_CHANGED_MESSAGE) callback(message.settings as Settings);
+    };
+    browser.runtime.onMessage.addListener(onMessage);
+    return () => browser.runtime.onMessage.removeListener(onMessage);
+  }
 
   const reload = () => {
     readSettings().then(callback, () => {});

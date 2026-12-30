@@ -1,5 +1,6 @@
 import type { LangCode } from '../types';
 import { getLocale } from './locales';
+import { pickVoice } from './voices';
 
 export interface SpeakOptions {
   text: string;
@@ -30,10 +31,18 @@ export async function speak(options: SpeakOptions): Promise<void> {
   utterance.volume = volume / 100;
 
   const voices = await getVoices();
-  const matchingVoice = selectVoice(voices, locale);
-  if (matchingVoice) {
-    utterance.voice = matchingVoice;
+  if (signal?.aborted) {
+    throw new Error('Aborted');
   }
+  const voice = pickVoice(voices, locale, ({ name, lang, localService }) => ({
+    name,
+    lang,
+    isRemote: !localService,
+  }));
+  if (!voice) {
+    throw new Error(`No on-device voice for ${locale}`);
+  }
+  utterance.voice = voice;
 
   return new Promise((resolve, reject) => {
     utterance.onstart = () => onStart?.();
@@ -89,36 +98,6 @@ async function getVoices(): Promise<SpeechSynthesisVoice[]> {
 
     speechSynthesis.addEventListener('voiceschanged', loadVoices, { once: true });
   });
-}
-
-function selectVoice(
-  voices: SpeechSynthesisVoice[],
-  locale: string,
-): SpeechSynthesisVoice | undefined {
-  const language = locale.split('-')[0];
-  const candidates = voices.filter((voice) => {
-    if (!voice.lang) return false;
-    const voiceLanguage = voice.lang.split('-')[0];
-    return voice.lang === locale || voiceLanguage === language;
-  });
-
-  return candidates.sort((a, b) => scoreVoice(b, locale) - scoreVoice(a, locale))[0];
-}
-
-function scoreVoice(voice: SpeechSynthesisVoice, locale: string): number {
-  const language = locale.split('-')[0];
-  const voiceLanguage = voice.lang?.split('-')[0];
-  const name = voice.name.toLowerCase();
-
-  let score = 0;
-  if (voice.lang === locale) score += 100;
-  if (voiceLanguage === language) score += 50;
-  if (!voice.localService) score += 20;
-  if (voice.default) score += 10;
-  if (name.includes('google')) score += 8;
-  if (name.includes('natural') || name.includes('enhanced') || name.includes('premium')) score += 8;
-  if (name.includes('siri') || name.includes('microsoft')) score += 4;
-  return score;
 }
 
 function isSpeechSynthesisAvailable(): boolean {

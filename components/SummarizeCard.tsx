@@ -1,8 +1,8 @@
 import { useI18n, useSummarize } from '@/hooks';
 import type { SummaryLength } from '@/lib/ai';
-import { describeError } from '@/lib/i18n';
-import { AlertCircle, RotateCcw, Sparkles } from 'lucide-react';
+import { RotateCcw, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { ErrorMessage } from './ErrorMessage';
 import { SummaryContent } from './SummaryContent';
 import { CopyButton } from './ui';
 import { ToggleGroup } from './ui/ToggleGroup';
@@ -41,22 +41,11 @@ export function SummarizeCard({ onClose }: SummarizeCardProps) {
     <div className="font-sans w-full flex-1 min-h-0 overflow-hidden flex flex-col bg-background/95 backdrop-blur-sm text-foreground">
       <div className="flex-1 min-h-0 flex flex-col relative">
         {error ? (
-          <div className="flex-1 flex flex-col items-center justify-center py-8 gap-4 px-6">
-            <div className="w-12 h-12 rounded-full bg-destructive/10 flex items-center justify-center mb-2">
-              <AlertCircle className="w-6 h-6 text-destructive" />
-            </div>
-            <div className="text-sm text-destructive text-center leading-relaxed">
-              {describeError(error, t)}
-            </div>
-            <button
-              type="button"
-              onClick={() => doSummarize(length)}
-              className="flex items-center gap-2 px-3 py-1.5 text-sm bg-surface hover:bg-muted rounded-lg transition-colors"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              {t('common.retry')}
-            </button>
-          </div>
+          <ErrorMessage
+            error={error}
+            onRetry={() => doSummarize(length)}
+            onOpenSettings={() => browser.runtime.sendMessage({ type: 'open-options-page' })}
+          />
         ) : !hasContent && isLoading ? (
           <div className="flex-1 p-6 relative">
             <div className="h-full rounded-xl border border-border/40 bg-surface/70 p-5">

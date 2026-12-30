@@ -1,10 +1,11 @@
-import { useI18n, useSettings, useSummarize, useTTS, useTranslate, useTranslation } from '@/hooks';
+import { useI18n, useSummarize, useTTS, useTranslate, useTranslation } from '@/hooks';
 import { describeError } from '@/lib/i18n';
 import { isRTL } from '@/lib/lang';
 import type {
   ContextWordResult,
   LangCode,
   SelectionContext,
+  Settings,
   TranslateMode,
   TranslateResult,
 } from '@/lib/types';
@@ -17,7 +18,7 @@ import {
   RotateCcw,
   Search,
   SendHorizontal,
-  Settings,
+  Settings as SettingsIcon,
   Sparkles,
   Square,
   Volume2,
@@ -25,7 +26,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DiffView } from './DiffView';
-import { InlineSettings } from './InlineSettings';
+import { ErrorMessage } from './ErrorMessage';
 import { SummaryContent } from './SummaryContent';
 import { Button, CopyButton, LanguageSelect, SkeletonLines, Textarea } from './ui';
 import { ToggleGroup } from './ui/ToggleGroup';
@@ -38,13 +39,17 @@ function isComposing(e: React.KeyboardEvent): boolean {
 }
 
 interface YoriCardProps {
+  settings: Settings;
   initialText?: string;
   initialContext?: SelectionContext;
   initialMode?: TranslateMode;
+  /** Translate `initialText` right away. Off when it's a restored draft. */
+  translateOnOpen?: boolean;
+  onTextChange?: (text: string) => void;
   onClose?: () => void;
   showCloseButton?: boolean;
   showSettingsIcon?: boolean;
-  onOpenSettings?: () => void;
+  onOpenSettings: () => void;
 }
 
 function getMainText(result: TranslateResult | null): string {
@@ -139,19 +144,19 @@ function SelectionPopover({
         onClose();
       }
     }
-    // Capture at the root so Escape dismisses the popover before the card's own Escape closes the card.
-    function handleKeyDown(event: Event) {
-      if ((event as KeyboardEvent).key === 'Escape') {
+    // Capture at the window so Escape dismisses the popover before anything closes the card, even when
+    // focus is on the page.
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
         event.stopPropagation();
         onClose();
       }
     }
-    const root = containerRef.current?.getRootNode() ?? document;
     document.addEventListener('mousedown', handleClickOutside);
-    root.addEventListener('keydown', handleKeyDown, true);
+    window.addEventListener('keydown', handleKeyDown, true);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
-      root.removeEventListener('keydown', handleKeyDown, true);
+      window.removeEventListener('keydown', handleKeyDown, true);
     };
   }, [onClose]);
 
@@ -313,30 +318,18 @@ function SelectionTrigger({ rect, onTrigger }: { rect: DOMRect; onTrigger: () =>
 }
 
 export function YoriCard({
+  settings,
   initialText = '',
   initialContext,
   initialMode = 'translate',
+  translateOnOpen = true,
+  onTextChange,
   onClose,
   showCloseButton = true,
   showSettingsIcon = true,
   onOpenSettings,
 }: YoriCardProps) {
   const t = useI18n();
-  const { settings, isLoading: settingsLoading } = useSettings();
-
-  const hasApiKey = !!settings.apiKeys[settings.provider];
-  const needsOnboarding = !settings.nativeLanguage || !settings.learningLanguage || !hasApiKey;
-  const isTranslationReady =
-    !settingsLoading && !!settings.nativeLanguage && !!settings.learningLanguage;
-
-  // Redirect to settings if onboarding needed
-  useEffect(() => {
-    if (!settingsLoading && needsOnboarding) {
-      browser.runtime.sendMessage({ type: 'open-options-page' });
-      onClose?.();
-    }
-  }, [settingsLoading, needsOnboarding, onClose]);
-
   const [mode, setModeState] = useState<CardMode>(initialMode);
 
   const translation = useTranslation({
@@ -346,7 +339,7 @@ export function YoriCard({
     nativeLang: settings.nativeLanguage ?? 'en',
     learningLang: settings.learningLanguage ?? 'en',
     autoTranslate: settings.autoTranslate,
-    isReady: isTranslationReady,
+    translateOnOpen,
   });
 
   const {
@@ -362,7 +355,6 @@ export function YoriCard({
     clear: clearSummarize,
   } = useSummarize();
 
-  const [showSettings, setShowSettings] = useState(false);
   const [speakingTarget, setSpeakingTarget] = useState<'input' | 'output' | null>(null);
   const [lastSpeechTarget, setLastSpeechTarget] = useState<'input' | 'output' | null>(null);
   const [showSelectionResult, setShowSelectionResult] = useState(false);
@@ -377,7 +369,11 @@ export function YoriCard({
 
   const [summarizeText, setSummarizeText] = useState('');
 
-  const hasCheckedInitialSettings = useRef(false);
+  const typedText = mode === 'summarize' ? summarizeText : translation.text;
+  useEffect(() => {
+    onTextChange?.(typedText);
+  }, [typedText, onTextChange]);
+
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const summaryMarkdownRef = useRef<HTMLDivElement>(null);
   const { isSpeaking, error: speechError, speak, stop } = useTTS();
@@ -403,7 +399,8 @@ export function YoriCard({
 
       if (newMode === 'summarize') {
         setSummarizeText(translation.text);
-        translation.clearResults();
+        // Keep a finished translation to come back to, but don't pay for one nobody is waiting on.
+        if (translation.isLoading) translation.clearResults();
         setShowDiff(false);
       } else if (prevMode === 'summarize') {
         translation.setText(summarizeText);
@@ -416,17 +413,6 @@ export function YoriCard({
     },
     [mode, translation, clearSummarize, summarizeText],
   );
-
-  useEffect(() => {
-    if (settingsLoading || hasCheckedInitialSettings.current) return;
-
-    const hasKey = !!settings.apiKeys[settings.provider];
-
-    if (!hasKey) {
-      setShowSettings(true);
-    }
-    hasCheckedInitialSettings.current = true;
-  }, [settingsLoading, settings.provider, settings.apiKeys]);
 
   const handleSpeak = useCallback(
     (text: string, lang: LangCode, target: 'input' | 'output') => {
@@ -455,11 +441,8 @@ export function YoriCard({
           translation.translate();
         }
       }
-      if (e.key === 'Escape') {
-        onClose?.();
-      }
     },
-    [translation, onClose],
+    [translation],
   );
 
   const handleSwapLanguages = useCallback(() => {
@@ -543,7 +526,6 @@ export function YoriCard({
     if (!selection) setShowSelectionResult(false);
   }, [selection]);
 
-  const handleOpenSettings = onOpenSettings || (() => setShowSettings(true));
   const displayTargetLang = mode === 'polish' ? translation.sourceLang : translation.targetLang;
 
   return (
@@ -551,451 +533,426 @@ export function YoriCard({
       className="font-sans w-full flex-1 min-h-0 flex flex-col bg-background text-foreground overflow-hidden"
       onMouseUp={handleSelection}
     >
-      {!hasApiKey && onOpenSettings ? (
-        <div className="flex flex-col items-center justify-center p-8 text-center min-h-[280px]">
-          <div className="w-12 h-12 bg-surface rounded-xl flex items-center justify-center mb-4">
-            <Settings className="h-5 w-5 text-muted-foreground" />
-          </div>
-          <h3 className="text-sm font-medium text-foreground mb-1">{t('card.setupRequired')}</h3>
-          <p className="text-xs text-muted-foreground mb-4">{t('card.setupDescription')}</p>
-          <Button onClick={onOpenSettings} size="sm" variant="secondary">
-            {t('common.settings')}
-          </Button>
-        </div>
-      ) : showSettings ? (
-        <InlineSettings
-          onBack={() => setShowSettings(false)}
-          showBackButton={true}
-          onStart={() => setShowSettings(false)}
-        />
-      ) : (
-        <div className="flex flex-col flex-1 min-h-0 p-4 gap-4 overflow-hidden">
-          {selection && !showSelectionResult && (
-            <SelectionTrigger
-              rect={selection.rect}
-              onTrigger={() => setShowSelectionResult(true)}
-            />
-          )}
-          {selection && showSelectionResult && (
-            <SelectionPopover
-              text={selection.text}
-              rect={selection.rect}
-              onClose={() => setSelection(null)}
-              context={selection.context}
-              contextLang={selection.contextLang}
-              explainInLang={settings.nativeLanguage ?? 'en'}
-            />
-          )}
+      <div className="flex flex-col flex-1 min-h-0 p-4 gap-4 overflow-hidden">
+        {selection && !showSelectionResult && (
+          <SelectionTrigger rect={selection.rect} onTrigger={() => setShowSelectionResult(true)} />
+        )}
+        {selection && showSelectionResult && (
+          <SelectionPopover
+            text={selection.text}
+            rect={selection.rect}
+            onClose={() => setSelection(null)}
+            context={selection.context}
+            contextLang={selection.contextLang}
+            explainInLang={settings.nativeLanguage ?? 'en'}
+          />
+        )}
 
-          <div className="flex items-center justify-between shrink-0">
-            <ToggleGroup
-              options={[
-                { value: 'translate', label: t('common.translate'), icon: Languages },
-                { value: 'polish', label: t('common.polish'), icon: Sparkles },
-                { value: 'summarize', label: t('common.summarize'), icon: FileText },
-              ]}
-              value={mode}
-              onValueChange={(v) => setMode(v as CardMode)}
-            />
+        <div className="flex items-center justify-between shrink-0">
+          <ToggleGroup
+            options={[
+              { value: 'translate', label: t('common.translate'), icon: Languages },
+              { value: 'polish', label: t('common.polish'), icon: Sparkles },
+              { value: 'summarize', label: t('common.summarize'), icon: FileText },
+            ]}
+            value={mode}
+            onValueChange={(v) => setMode(v as CardMode)}
+          />
 
-            <div className="flex items-center gap-1">
-              {showSettingsIcon && (
-                <button
-                  type="button"
-                  onClick={handleOpenSettings}
-                  aria-label={t('common.settings')}
-                  title={t('common.settings')}
-                  className="p-2 text-muted-foreground hover:text-foreground rounded-lg hover:bg-surface transition-colors"
-                >
-                  <Settings className="w-4 h-4" />
-                </button>
-              )}
-              {showCloseButton && onClose && (
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label={t('common.close')}
-                  title={t('common.close')}
-                  className="p-2 text-muted-foreground hover:text-destructive rounded-lg hover:bg-surface transition-colors"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {mode !== 'summarize' && (
-            <div className="flex items-center gap-2 shrink-0">
-              <LanguageSelect value={translation.sourceLang} onChange={translation.setSourceLang} />
-
+          <div className="flex items-center gap-1">
+            {showSettingsIcon && (
               <button
                 type="button"
-                onClick={handleSwapLanguages}
-                disabled={mode === 'polish' || !translation.hasResult}
-                className={cn(
-                  'p-2 rounded-full transition-colors shrink-0',
-                  mode === 'polish' || !translation.hasResult
-                    ? 'text-muted-foreground/50 cursor-not-allowed'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-muted',
-                )}
-                title={t('card.swapLanguages')}
+                onClick={onOpenSettings}
+                aria-label={t('common.settings')}
+                title={t('common.settings')}
+                className="p-2 text-muted-foreground hover:text-foreground rounded-lg hover:bg-surface transition-colors"
               >
-                <ArrowRightLeft className="w-3.5 h-3.5" />
+                <SettingsIcon className="w-4 h-4" />
               </button>
+            )}
+            {showCloseButton && onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={t('common.close')}
+                title={t('common.close')}
+                className="p-2 text-muted-foreground hover:text-destructive rounded-lg hover:bg-surface transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </div>
 
-              <LanguageSelect
-                value={displayTargetLang}
-                onChange={translation.setTargetLang}
-                disabled={mode === 'polish'}
-              />
-            </div>
-          )}
+        {mode !== 'summarize' && (
+          <div className="flex items-center gap-2 shrink-0">
+            <LanguageSelect value={translation.sourceLang} onChange={translation.setSourceLang} />
 
-          {mode === 'summarize' ? (
-            <>
-              {!isSummarizing && !summaryResult && !summaryPartialResult && !summarizeError && (
-                <div className="flex flex-col gap-4">
-                  <div className="bg-surface rounded-xl px-4 pt-4 pb-2.5 shadow-sm flex flex-col">
-                    <Textarea
-                      ref={inputRef}
-                      value={summarizeText}
-                      onChange={(e) => setSummarizeText(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (
-                          e.key === 'Enter' &&
-                          !e.shiftKey &&
-                          !isComposing(e) &&
-                          summarizeText.trim()
-                        ) {
-                          e.preventDefault();
-                          doSummarizeText(summarizeText);
-                        }
-                        if (e.key === 'Escape') {
-                          onClose?.();
-                        }
-                      }}
-                      placeholder={t('card.summarizePlaceholder')}
-                      minRows={3}
-                      maxRows={5}
-                      spellCheck={false}
-                      autoFocus
-                    />
-                    <div className="pt-2.5 flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() => doSummarizeText(summarizeText)}
-                        disabled={!summarizeText.trim()}
-                        className={cn(
-                          'p-1.5 rounded-md flex items-center justify-center transition-all',
-                          summarizeText.trim()
-                            ? 'bg-primary text-primary-foreground hover:bg-primary/90'
-                            : 'bg-muted text-muted-foreground cursor-not-allowed',
-                        )}
-                        title={t('common.summarize')}
-                      >
-                        <SendHorizontal className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <div className="flex-1 h-px bg-border/50" />
-                    <span className="text-xs text-muted-foreground">or</span>
-                    <div className="flex-1 h-px bg-border/50" />
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => doSummarize()}
-                    className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border border-border/50 bg-surface hover:bg-muted transition-colors text-sm text-muted-foreground hover:text-foreground"
-                  >
-                    <FileText className="w-4 h-4" />
-                    {t('card.summarizeThisPage')}
-                  </button>
-                </div>
+            <button
+              type="button"
+              onClick={handleSwapLanguages}
+              disabled={mode === 'polish' || !translation.hasResult}
+              className={cn(
+                'p-2 rounded-full transition-colors shrink-0',
+                mode === 'polish' || !translation.hasResult
+                  ? 'text-muted-foreground/50 cursor-not-allowed'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-muted',
               )}
+              title={t('card.swapLanguages')}
+            >
+              <ArrowRightLeft className="w-3.5 h-3.5" />
+            </button>
 
-              {(isSummarizing || summaryResult || summaryPartialResult || summarizeError) && (
-                <div className="bg-surface rounded-xl px-4 pt-4 pb-2.5 shadow-sm max-h-[320px] flex flex-col relative animate-in fade-in duration-200">
-                  <div className="overflow-y-auto custom-scrollbar flex-1 min-h-0">
-                    {summarizeError ? (
-                      <div className="flex flex-col items-center justify-center py-10 gap-2 text-center">
-                        <span className="text-sm text-destructive">
-                          {describeError(summarizeError, t)}
+            <LanguageSelect
+              value={displayTargetLang}
+              onChange={translation.setTargetLang}
+              disabled={mode === 'polish'}
+            />
+          </div>
+        )}
+
+        {mode === 'summarize' ? (
+          <>
+            {!isSummarizing && !summaryResult && !summaryPartialResult && !summarizeError && (
+              <div className="flex flex-col gap-4">
+                <div className="bg-surface rounded-xl px-4 pt-4 pb-2.5 shadow-sm flex flex-col">
+                  <Textarea
+                    ref={inputRef}
+                    value={summarizeText}
+                    onChange={(e) => setSummarizeText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (
+                        e.key === 'Enter' &&
+                        !e.shiftKey &&
+                        !isComposing(e) &&
+                        summarizeText.trim()
+                      ) {
+                        e.preventDefault();
+                        doSummarizeText(summarizeText);
+                      }
+                    }}
+                    placeholder={t('card.summarizePlaceholder')}
+                    minRows={3}
+                    maxRows={5}
+                    spellCheck={false}
+                    autoFocus
+                  />
+                  <div className="pt-2.5 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => doSummarizeText(summarizeText)}
+                      disabled={!summarizeText.trim()}
+                      className={cn(
+                        'p-1.5 rounded-md flex items-center justify-center transition-all',
+                        summarizeText.trim()
+                          ? 'bg-primary text-primary-foreground hover:bg-primary/90'
+                          : 'bg-muted text-muted-foreground cursor-not-allowed',
+                      )}
+                      title={t('common.summarize')}
+                    >
+                      <SendHorizontal className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <div className="flex-1 h-px bg-border/50" />
+                  <span className="text-xs text-muted-foreground">{t('common.or')}</span>
+                  <div className="flex-1 h-px bg-border/50" />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => doSummarize()}
+                  className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border border-border/50 bg-surface hover:bg-muted transition-colors text-sm text-muted-foreground hover:text-foreground"
+                >
+                  <FileText className="w-4 h-4" />
+                  {t('card.summarizeThisPage')}
+                </button>
+              </div>
+            )}
+
+            {(isSummarizing || summaryResult || summaryPartialResult || summarizeError) && (
+              <div className="bg-surface rounded-xl px-4 pt-4 pb-2.5 shadow-sm max-h-[320px] flex flex-col relative animate-in fade-in duration-200">
+                <div className="overflow-y-auto custom-scrollbar flex-1 min-h-0">
+                  {summarizeError ? (
+                    <ErrorMessage
+                      error={summarizeError}
+                      onRetry={() =>
+                        summaryContentType === 'text'
+                          ? doSummarizeText(summarizeText)
+                          : doSummarize()
+                      }
+                      onOpenSettings={onOpenSettings}
+                    />
+                  ) : (summaryResult || summaryPartialResult)?.content ? (
+                    <SummaryContent
+                      ref={summaryMarkdownRef}
+                      content={(summaryResult || summaryPartialResult)?.content || ''}
+                      enableTimestampLinks={summaryContentType === 'youtube'}
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center py-12 gap-4">
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground animate-pulse">
+                        <Sparkles className="w-4 h-4" />
+                        <span>
+                          {summarizePhase === 'extracting'
+                            ? t('common.readingContent')
+                            : t('common.summarizing')}
                         </span>
                       </div>
-                    ) : (summaryResult || summaryPartialResult)?.content ? (
-                      <SummaryContent
-                        ref={summaryMarkdownRef}
-                        content={(summaryResult || summaryPartialResult)?.content || ''}
-                        enableTimestampLinks={summaryContentType === 'youtube'}
-                      />
-                    ) : (
-                      <div className="flex flex-col items-center justify-center py-12 gap-4">
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground animate-pulse">
-                          <Sparkles className="w-4 h-4" />
-                          <span>
-                            {summarizePhase === 'extracting'
-                              ? t('common.readingContent')
-                              : t('common.summarizing')}
-                          </span>
-                        </div>
-                        <SkeletonLines />
-                      </div>
-                    )}
-                  </div>
-
-                  {((summaryResult || summaryPartialResult)?.content || summarizeError) && (
-                    <div className="flex items-center justify-end gap-1 pt-2.5">
-                      {!isSummarizing && (
-                        <button
-                          type="button"
-                          onClick={clearSummarize}
-                          className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-                          title={t('card.newSummary')}
-                        >
-                          <RotateCcw className="w-4 h-4" />
-                        </button>
-                      )}
-                      {(summaryResult || summaryPartialResult)?.content && (
-                        <CopyButton
-                          getText={() => (summaryResult || summaryPartialResult)?.content || ''}
-                          getHtml={() => summaryMarkdownRef.current?.innerHTML || ''}
-                        />
-                      )}
-                    </div>
-                  )}
-
-                  {isSummarizing && (
-                    <div className="absolute top-3 right-3">
-                      <button
-                        type="button"
-                        onClick={abortSummarize}
-                        className="p-1.5 rounded-md bg-surface border border-border/50 text-muted-foreground hover:text-destructive hover:border-destructive/30 transition-all shadow-sm"
-                        title={t('common.cancel')}
-                      >
-                        <Square className="w-3 h-3 fill-current" />
-                      </button>
+                      <SkeletonLines />
                     </div>
                   )}
                 </div>
-              )}
-            </>
-          ) : (
-            <>
-              <div className="h-40 bg-surface rounded-xl px-4 pt-4 pb-2.5 shadow-sm flex flex-col shrink-0">
-                <Textarea
-                  ref={inputRef}
-                  value={translation.text}
-                  onChange={(e) => translation.setText(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  placeholder={
-                    mode === 'translate'
-                      ? t('card.translatePlaceholder')
-                      : t('card.polishPlaceholder')
-                  }
-                  autoResize={false}
-                  className="flex-1 min-h-0"
-                  spellCheck={false}
-                  autoFocus
-                />
 
-                <div className="pt-2.5 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    {translation.text && settings.ttsEnabled && (
+                {((summaryResult || summaryPartialResult)?.content || summarizeError) && (
+                  <div className="flex items-center justify-end gap-1 pt-2.5">
+                    {!isSummarizing && (
                       <button
                         type="button"
-                        onClick={() =>
-                          handleSpeak(translation.text, translation.sourceLang, 'input')
-                        }
-                        title={speakingTarget === 'input' ? t('common.stop') : t('common.listen')}
+                        onClick={clearSummarize}
+                        className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+                        title={t('card.newSummary')}
+                      >
+                        <RotateCcw className="w-4 h-4" />
+                      </button>
+                    )}
+                    {(summaryResult || summaryPartialResult)?.content && (
+                      <CopyButton
+                        getText={() => (summaryResult || summaryPartialResult)?.content || ''}
+                        getHtml={() => summaryMarkdownRef.current?.innerHTML || ''}
+                      />
+                    )}
+                  </div>
+                )}
+
+                {isSummarizing && (
+                  <div className="absolute top-3 right-3">
+                    <button
+                      type="button"
+                      onClick={abortSummarize}
+                      className="p-1.5 rounded-md bg-surface border border-border/50 text-muted-foreground hover:text-destructive hover:border-destructive/30 transition-all shadow-sm"
+                      title={t('common.cancel')}
+                    >
+                      <Square className="w-3 h-3 fill-current" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="h-40 bg-surface rounded-xl px-4 pt-4 pb-2.5 shadow-sm flex flex-col shrink-0">
+              <Textarea
+                ref={inputRef}
+                value={translation.text}
+                onChange={(e) => translation.setText(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder={
+                  mode === 'translate'
+                    ? t('card.translatePlaceholder')
+                    : t('card.polishPlaceholder')
+                }
+                autoResize={false}
+                className="flex-1 min-h-0"
+                spellCheck={false}
+                autoFocus
+              />
+
+              <div className="pt-2.5 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  {translation.text && settings.ttsEnabled && (
+                    <button
+                      type="button"
+                      onClick={() => handleSpeak(translation.text, translation.sourceLang, 'input')}
+                      title={speakingTarget === 'input' ? t('common.stop') : t('common.listen')}
+                      className={cn(
+                        'p-1.5 rounded-md hover:bg-muted transition-colors',
+                        speakingTarget === 'input'
+                          ? 'text-accent'
+                          : 'text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      {speakingTarget === 'input' ? (
+                        <Square className="w-3.5 h-3.5 fill-current" />
+                      ) : (
+                        <Volume2 className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  )}
+                  {speechError && settings.ttsEnabled && lastSpeechTarget === 'input' && (
+                    <span className="text-xs text-destructive">
+                      {describeError(speechError, t)}
+                    </span>
+                  )}
+                  {translation.text.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleClear}
+                      className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+                      title={t('card.clear')}
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={
+                    translation.isLoading ? translation.abort : () => translation.translate()
+                  }
+                  disabled={!translation.isLoading && !translation.text.trim()}
+                  className={cn(
+                    'p-1.5 rounded-md flex items-center justify-center transition-all',
+                    translation.isLoading
+                      ? 'bg-destructive/20 text-destructive hover:bg-destructive/30'
+                      : translation.text.trim()
+                        ? 'bg-primary text-primary-foreground hover:bg-primary/90'
+                        : 'bg-muted text-muted-foreground cursor-not-allowed',
+                  )}
+                  title={
+                    translation.isLoading
+                      ? t('common.cancel')
+                      : mode === 'polish'
+                        ? t('common.polish')
+                        : t('common.translate')
+                  }
+                >
+                  {translation.isLoading ? (
+                    <Square className="w-3.5 h-3.5 fill-current" />
+                  ) : (
+                    <SendHorizontal className="w-3.5 h-3.5" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {(hasResult || translation.error) && (
+              <div className="bg-surface rounded-xl px-4 pt-4 pb-2.5 shadow-sm max-h-[220px] flex flex-col animate-in fade-in duration-200">
+                <div data-output-area className="overflow-y-auto custom-scrollbar flex-1 min-h-0">
+                  {translation.error ? (
+                    <ErrorMessage
+                      error={translation.error}
+                      onRetry={() => translation.translate()}
+                      onOpenSettings={onOpenSettings}
+                    />
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="space-y-2">
+                        <div
+                          className={cn(
+                            'text-base leading-relaxed text-foreground whitespace-pre-wrap select-text',
+                            isRTL(displayTargetLang) && 'text-right',
+                          )}
+                          dir={isRTL(displayTargetLang) ? 'rtl' : 'ltr'}
+                        >
+                          {mode === 'polish' && showDiff ? (
+                            <DiffView original={translation.text} modified={mainText} />
+                          ) : (
+                            mainText
+                          )}
+                        </div>
+                        {pronunciation && (
+                          <div className="text-xs text-muted-foreground font-mono tracking-wide">
+                            {pronunciation}
+                          </div>
+                        )}
+                      </div>
+
+                      {examples.length > 0 && (
+                        <div className="space-y-2">
+                          <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
+                            {t('card.examples')}
+                          </div>
+                          {examples.map((ex) => (
+                            <div key={ex.sentence} className="text-sm space-y-0.5 select-text">
+                              <div className="text-foreground/90">{ex.sentence}</div>
+                              <div className="text-muted-foreground">{ex.translation}</div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {insights && insights.length > 0 && (
+                        <ul className="space-y-1.5">
+                          {insights.map((insight) => (
+                            <li
+                              key={insight}
+                              className="flex gap-2 text-sm text-muted-foreground leading-relaxed"
+                            >
+                              <span className="text-muted-foreground/60 select-none">•</span>
+                              <span>{insight}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {hasResult && (
+                  <div className="flex items-center justify-end gap-1.5 pt-2.5">
+                    {speechError && settings.ttsEnabled && lastSpeechTarget === 'output' && (
+                      <span className="mr-auto text-xs text-destructive">
+                        {describeError(speechError, t)}
+                      </span>
+                    )}
+                    {!translation.isLoading && (
+                      <button
+                        type="button"
+                        onClick={() => translation.translate()}
+                        className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+                        title={t('common.retry')}
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                    {mainText && settings.ttsEnabled && (
+                      <button
+                        type="button"
+                        onClick={() => handleSpeak(mainText, displayTargetLang, 'output')}
                         className={cn(
                           'p-1.5 rounded-md hover:bg-muted transition-colors',
-                          speakingTarget === 'input'
+                          speakingTarget === 'output'
                             ? 'text-accent'
                             : 'text-muted-foreground hover:text-foreground',
                         )}
+                        title={speakingTarget === 'output' ? t('common.stop') : t('common.listen')}
                       >
-                        {speakingTarget === 'input' ? (
+                        {speakingTarget === 'output' ? (
                           <Square className="w-3.5 h-3.5 fill-current" />
                         ) : (
                           <Volume2 className="w-3.5 h-3.5" />
                         )}
                       </button>
                     )}
-                    {speechError && settings.ttsEnabled && lastSpeechTarget === 'input' && (
-                      <span className="text-xs text-destructive">
-                        {describeError(speechError, t)}
-                      </span>
-                    )}
-                    {translation.text.length > 0 && (
+                    {mode === 'polish' && (
                       <button
                         type="button"
-                        onClick={handleClear}
-                        className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-                        title={t('card.clear')}
+                        onClick={() => setShowDiff(!showDiff)}
+                        className={cn(
+                          'p-1.5 rounded-md transition-colors',
+                          showDiff
+                            ? 'bg-muted text-foreground'
+                            : 'hover:bg-muted text-muted-foreground hover:text-foreground',
+                        )}
+                        title={showDiff ? t('card.hideChanges') : t('card.showChanges')}
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <FileDiff className="w-3.5 h-3.5" />
                       </button>
                     )}
+                    <CopyButton getText={() => mainText} />
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={
-                      translation.isLoading ? translation.abort : () => translation.translate()
-                    }
-                    disabled={!translation.isLoading && !translation.text.trim()}
-                    className={cn(
-                      'p-1.5 rounded-md flex items-center justify-center transition-all',
-                      translation.isLoading
-                        ? 'bg-destructive/20 text-destructive hover:bg-destructive/30'
-                        : translation.text.trim()
-                          ? 'bg-primary text-primary-foreground hover:bg-primary/90'
-                          : 'bg-muted text-muted-foreground cursor-not-allowed',
-                    )}
-                    title={
-                      translation.isLoading
-                        ? t('common.cancel')
-                        : mode === 'polish'
-                          ? t('common.polish')
-                          : t('common.translate')
-                    }
-                  >
-                    {translation.isLoading ? (
-                      <Square className="w-3.5 h-3.5 fill-current" />
-                    ) : (
-                      <SendHorizontal className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-                </div>
+                )}
               </div>
-
-              {(hasResult || translation.error) && (
-                <div className="bg-surface rounded-xl px-4 pt-4 pb-2.5 shadow-sm max-h-[220px] flex flex-col animate-in fade-in duration-200">
-                  <div data-output-area className="overflow-y-auto custom-scrollbar flex-1 min-h-0">
-                    {translation.error ? (
-                      <div className="flex items-center justify-center py-8">
-                        <span className="text-sm text-destructive text-center">
-                          {describeError(translation.error, t)}
-                        </span>
-                      </div>
-                    ) : (
-                      <div className="space-y-4">
-                        <div className="space-y-2">
-                          <div
-                            className={cn(
-                              'text-base leading-relaxed text-foreground whitespace-pre-wrap select-text',
-                              isRTL(displayTargetLang) && 'text-right',
-                            )}
-                            dir={isRTL(displayTargetLang) ? 'rtl' : 'ltr'}
-                          >
-                            {mode === 'polish' && showDiff ? (
-                              <DiffView original={translation.text} modified={mainText} />
-                            ) : (
-                              mainText
-                            )}
-                          </div>
-                          {pronunciation && (
-                            <div className="text-xs text-muted-foreground font-mono tracking-wide">
-                              {pronunciation}
-                            </div>
-                          )}
-                        </div>
-
-                        {examples.length > 0 && (
-                          <div className="space-y-2">
-                            <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
-                              {t('card.examples')}
-                            </div>
-                            {examples.map((ex) => (
-                              <div key={ex.sentence} className="text-sm space-y-0.5 select-text">
-                                <div className="text-foreground/90">{ex.sentence}</div>
-                                <div className="text-muted-foreground">{ex.translation}</div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-
-                        {insights && insights.length > 0 && (
-                          <ul className="space-y-1.5">
-                            {insights.map((insight) => (
-                              <li
-                                key={insight}
-                                className="flex gap-2 text-sm text-muted-foreground leading-relaxed"
-                              >
-                                <span className="text-muted-foreground/60 select-none">•</span>
-                                <span>{insight}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  {hasResult && (
-                    <div className="flex items-center justify-end gap-1.5 pt-2.5">
-                      {speechError && settings.ttsEnabled && lastSpeechTarget === 'output' && (
-                        <span className="mr-auto text-xs text-destructive">
-                          {describeError(speechError, t)}
-                        </span>
-                      )}
-                      {!translation.isLoading && (
-                        <button
-                          type="button"
-                          onClick={() => translation.translate()}
-                          className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-                          title={t('common.retry')}
-                        >
-                          <RotateCcw className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                      {mainText && settings.ttsEnabled && (
-                        <button
-                          type="button"
-                          onClick={() => handleSpeak(mainText, displayTargetLang, 'output')}
-                          className={cn(
-                            'p-1.5 rounded-md hover:bg-muted transition-colors',
-                            speakingTarget === 'output'
-                              ? 'text-accent'
-                              : 'text-muted-foreground hover:text-foreground',
-                          )}
-                          title={
-                            speakingTarget === 'output' ? t('common.stop') : t('common.listen')
-                          }
-                        >
-                          {speakingTarget === 'output' ? (
-                            <Square className="w-3.5 h-3.5 fill-current" />
-                          ) : (
-                            <Volume2 className="w-3.5 h-3.5" />
-                          )}
-                        </button>
-                      )}
-                      {mode === 'polish' && (
-                        <button
-                          type="button"
-                          onClick={() => setShowDiff(!showDiff)}
-                          className={cn(
-                            'p-1.5 rounded-md transition-colors',
-                            showDiff
-                              ? 'bg-muted text-foreground'
-                              : 'hover:bg-muted text-muted-foreground hover:text-foreground',
-                          )}
-                          title={showDiff ? t('card.hideChanges') : t('card.showChanges')}
-                        >
-                          <FileDiff className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                      <CopyButton getText={() => mainText} />
-                    </div>
-                  )}
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      )}
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

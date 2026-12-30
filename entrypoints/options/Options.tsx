@@ -1,6 +1,7 @@
 import { InlineSettings } from '@/components/InlineSettings';
 import { Onboarding } from '@/components/Onboarding';
 import { useI18n, useLangAttribute, useSettings, useTheme } from '@/hooks';
+import { isSetUp } from '@/lib/types';
 import { useEffect, useState } from 'react';
 
 export function Options() {
@@ -22,9 +23,7 @@ export function Options() {
     );
   }
 
-  const hasApiKey = !!settings.apiKeys[settings.provider];
-
-  const needsOnboarding = !settings.nativeLanguage || !settings.learningLanguage || !hasApiKey;
+  const needsOnboarding = !isSetUp(settings);
   const shouldShowOnboarding = needsOnboarding || forceTutorial;
   const initialPhase = needsOnboarding ? 'setup' : 'tutorial';
 

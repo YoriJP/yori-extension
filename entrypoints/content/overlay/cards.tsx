@@ -1,11 +1,11 @@
 import { DraggableCard } from '@/components/DraggableCard';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { SummarizeCard } from '@/components/SummarizeCard';
-import { YoriCard } from '@/components/YoriCard';
 import { useLangAttribute, useSettings, useTheme } from '@/hooks';
 import type { SelectionContext, TranslateMode } from '@/lib/types';
 import type { ReactNode } from 'react';
 import ReactDOM from 'react-dom/client';
+import { TranslateCard } from './TranslateCard';
 import { CARD_WRAPPER_ID, SUMMARIZE_CARD_WRAPPER_ID } from './constants';
 import { getInnerContainer } from './container';
 
@@ -39,6 +39,8 @@ export interface CardController {
   hideCard: () => void;
   showSummarizeCard: () => void;
   hideSummarizeCard: () => void;
+  /** Closes the translation if it's open, otherwise the summary. False when neither is open. */
+  closeTopCard: () => boolean;
   isCardOpen: () => boolean;
   isSummarizeCardOpen: () => boolean;
 }
@@ -68,11 +70,6 @@ export function createCardController({
     }
   };
 
-  const openSettings = () => {
-    hideCard();
-    onOpenOptions();
-  };
-
   const showCard = (
     text: string,
     x: number,
@@ -98,16 +95,15 @@ export function createCardController({
             width={TRANSLATE_CARD_WIDTH}
             maxHeight={TRANSLATE_CARD_MAX_HEIGHT}
             onClose={hideCard}
-            onOpenSettings={openSettings}
+            onEscape={closeTopCard}
+            onOpenSettings={onOpenOptions}
           >
-            <YoriCard
+            <TranslateCard
               initialText={text}
               initialContext={context}
               initialMode={mode}
               onClose={hideCard}
-              onOpenSettings={openSettings}
-              showCloseButton={false}
-              showSettingsIcon={false}
+              onOpenSettings={onOpenOptions}
             />
           </DraggableCard>
         </ErrorBoundary>
@@ -156,6 +152,7 @@ export function createCardController({
             width={SUMMARIZE_CARD_WIDTH}
             maxHeight={SUMMARIZE_CARD_MAX_HEIGHT}
             onClose={hideSummarizeCard}
+            onEscape={closeTopCard}
           >
             <SummarizeCard onClose={hideSummarizeCard} />
           </DraggableCard>
@@ -169,11 +166,19 @@ export function createCardController({
   const isSummarizeCardOpen = () =>
     Boolean(getInnerContainer().querySelector(`#${SUMMARIZE_CARD_WRAPPER_ID}`));
 
+  const closeTopCard = () => {
+    if (isCardOpen()) hideCard();
+    else if (isSummarizeCardOpen()) hideSummarizeCard();
+    else return false;
+    return true;
+  };
+
   return {
     showCard,
     hideCard,
     showSummarizeCard,
     hideSummarizeCard,
+    closeTopCard,
     isCardOpen,
     isSummarizeCardOpen,
   };

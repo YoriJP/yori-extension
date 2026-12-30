@@ -39,6 +39,7 @@ railController = createRailController({
 
 const youtubeController = createYouTubeController({
   onSummarize: () => cardController.showSummarizeCard(),
+  onVideoChange: () => cardController.hideSummarizeCard(),
 });
 
 // Kept until the thumb is clicked, so the page around a selection is only read when it's translated.
@@ -52,6 +53,8 @@ setThumbClickHandler(({ text, x, y }) => {
 });
 
 async function handleSelection(event: MouseEvent) {
+  if (isPasswordField(getFocusedElement())) return;
+
   const selection = window.getSelection();
   if (!selection || selection.isCollapsed) return;
 
@@ -72,16 +75,78 @@ function handleMouseDown(event: MouseEvent) {
     thumbRange = null;
     hideThumb();
     cardController.hideCard();
-    cardController.hideSummarizeCard();
   }
 }
 
-function getTextFieldSelection(): string {
-  const field = document.activeElement;
-  if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return '';
-  const { selectionStart, selectionEnd, value } = field;
-  if (selectionStart === null || selectionEnd === null) return '';
-  return value.slice(selectionStart, selectionEnd).trim();
+// Keys pressed inside a card reach only the card, which closes itself.
+function handleKeyDown(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || event.isComposing || isEventInsideContainer(event)) return;
+  // The page shouldn't also act on it, such as by closing its own dialog.
+  if (cardController.closeTopCard()) event.stopPropagation();
+}
+
+/** The focused element, looking inside web components and same-site frames, where `activeElement` stops. */
+function getFocusedElement(): Element | null {
+  let element = document.activeElement;
+  while (element) {
+    // A frame from another site has no readable document.
+    const inner =
+      element.shadowRoot?.activeElement ??
+      (isFrame(element) ? element.contentDocument?.activeElement : null);
+    if (!inner) break;
+    element = inner;
+  }
+  return element;
+}
+
+// Elements inside a frame belong to that frame's own classes, so these go by name, not instanceof.
+function isFrame(element: Element | null): element is HTMLIFrameElement {
+  return element?.localName === 'iframe';
+}
+
+// Fields a "show password" button has turned into plain text ones.
+const revealedPasswords = new WeakSet<Node>();
+const passwordObserver = new MutationObserver((changes) => {
+  for (const { target, oldValue } of changes) {
+    if (oldValue?.toLowerCase() === 'password') revealedPasswords.add(target);
+  }
+});
+
+/** Revealed passwords the observer can't see, in frames and web components, go by what the page calls them. */
+function isPasswordField(element: Element | null): boolean {
+  if (element?.localName !== 'input') return false;
+  const { type, autocomplete, name, id } = element as HTMLInputElement;
+  return (
+    type === 'password' ||
+    revealedPasswords.has(element) ||
+    /passw|pwd/i.test(`${autocomplete} ${name} ${id}`)
+  );
+}
+
+/** False where the page or browser hides what is being edited, such as another site's frame. */
+function isReadableTextEntry(element: Element | null): boolean {
+  if (!element) return false;
+  return (
+    element.localName === 'input' ||
+    element.localName === 'textarea' ||
+    (element as HTMLElement).isContentEditable ||
+    element.ownerDocument.designMode === 'on'
+  );
+}
+
+/** What's selected where the user is typing, including in web components and same-site frames. */
+function getFieldSelection(field: Element | null): string {
+  if (!field) return '';
+  if (field.localName === 'input' || field.localName === 'textarea') {
+    const { selectionStart, selectionEnd, value } = field as HTMLInputElement;
+    // Email fields and a few others don't say what's selected, but the document does.
+    if (selectionStart !== null && selectionEnd !== null) {
+      return value.slice(selectionStart, selectionEnd).trim();
+    }
+  }
+  const root = field.getRootNode() as Node & { getSelection?: () => Selection | null };
+  const selection = root.getSelection ? root.getSelection() : field.ownerDocument.getSelection();
+  return selection?.toString().trim() ?? '';
 }
 
 function handleMessage(
@@ -92,9 +157,22 @@ function handleMessage(
   if (message.type === 'translate-selection' || message.type === 'polish-selection') {
     const mode = message.type === 'polish-selection' ? 'polish' : 'translate';
     const selection = window.getSelection();
-    // Selections inside inputs and iframes don't appear in getSelection(), but the context menu captured them.
-    const pageSelection = selection?.toString().trim();
-    const selectedText = pageSelection || getTextFieldSelection() || message.text?.trim() || '';
+    const focused = getFocusedElement();
+    // The shortcut doesn't say whether the text is editable. A collapsed selection means it sits inside
+    // whatever has focus, such as a web component that hides its fields.
+    const isEditable =
+      message.isEditable ?? (selection?.isCollapsed && focused !== document.body && !!focused);
+    // Typed text can't be told apart from a password when its field is out of reach, so leave it alone.
+    const mayBePassword = isPasswordField(focused) || (isEditable && !isReadableTextEntry(focused));
+    let pageSelection = '';
+    let selectedText = '';
+    if (!mayBePassword) {
+      // The menu's own copy of typed text could come from a password field that has since lost focus.
+      // Anywhere else it's safe, and covers frames that getSelection() can't see into.
+      pageSelection = message.isEditable ? '' : (selection?.toString().trim() ?? '');
+      const menuText = message.isEditable ? '' : (message.text?.trim() ?? '');
+      selectedText = pageSelection || getFieldSelection(focused) || menuText;
+    }
 
     if (!selectedText) {
       // With nothing selected, the shortcut opens Yori to type into, or closes it if it's open.
@@ -178,7 +256,13 @@ export default defineContentScript({
   main(ctx) {
     ctx.addEventListener(document, 'mouseup', handleSelection);
     ctx.addEventListener(document, 'mousedown', handleMouseDown);
+    ctx.addEventListener(document, 'keydown', handleKeyDown, { capture: true });
     browser.runtime.onMessage.addListener(handleMessage);
+    passwordObserver.observe(document, {
+      subtree: true,
+      attributeFilter: ['type'],
+      attributeOldValue: true,
+    });
 
     youtubeController.setup();
 
@@ -191,6 +275,7 @@ export default defineContentScript({
     // After an extension reload or update, this script is orphaned and runtime calls throw.
     ctx.onInvalidated(() => {
       browser.runtime.onMessage.removeListener(handleMessage);
+      passwordObserver.disconnect();
       youtubeController.cleanup();
       cardController.hideCard();
       cardController.hideSummarizeCard();

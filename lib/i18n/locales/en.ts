@@ -10,6 +10,7 @@ export const en = {
   'common.stop': 'Stop',
   'common.loading': 'Loading...',
   'common.default': 'Default',
+  'common.or': 'or',
   'common.translate': 'Translate',
   'common.polish': 'Polish',
   'common.summarize': 'Summarize',
@@ -37,8 +38,6 @@ export const en = {
   'card.lookup': 'Lookup',
   'card.lookingUp': 'Looking up...',
   'card.errorPrefix': 'Error: {message}',
-  'card.setupRequired': 'Setup Required',
-  'card.setupDescription': 'Add your API key to start.',
   'card.swapLanguages': 'Swap Languages',
   'card.summarizePlaceholder': 'Enter text to summarize...',
   'card.summarizeThisPage': 'Summarize this page',
@@ -152,5 +151,5 @@ export const en = {
   'error.cannotSummarizePage': "Can't summarize this page. Try a regular webpage or YouTube video.",
   'error.refreshToSummarize': "Can't summarize this page. Please refresh and try again.",
   'error.speechUnavailable':
-    'Could not play speech. Your browser may have no voice for this language.',
+    'Could not play speech. Your device may have no voice for this language.',
 } satisfies Record<string, string>;

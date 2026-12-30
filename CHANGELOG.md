@@ -13,6 +13,14 @@ can do or will notice, not how the code changed.
   around it, but never from an input field or editor, or when you polish.
 - Typed words that could be Chinese or Japanese, like 大丈夫, now read as the one you're learning if
   you use both.
+- Listen only uses voices installed on your device, so text never goes to a voice maker's server. If
+  there's no voice for a language, Yori says so.
+- Yori leaves password fields alone, including ones you've revealed, and never sends text because you
+  changed a setting.
+- Your work stays put: clicking the page no longer closes a summary, and the popup keeps what you
+  typed. Escape closes one thing at a time.
+- Switching between Translate and Polish and back shows the finished answer without paying again.
+- Errors now offer Open settings or Retry, whichever can help.
 
 ## 0.12.0-beta
 

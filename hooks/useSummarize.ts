@@ -112,7 +112,7 @@ export function useSummarize(options: UseSummarizeOptions = {}): UseSummarizeRet
 
         if (!controller.signal.aborted) setResult(summaryResult);
       } catch (err) {
-        handleError(err);
+        if (!controller.signal.aborted) handleError(err);
       } finally {
         // Only clear if we are still the active controller
         if (abortControllerRef.current === controller) {
@@ -152,7 +152,7 @@ export function useSummarize(options: UseSummarizeOptions = {}): UseSummarizeRet
 
         if (!controller.signal.aborted) setResult(summaryResult);
       } catch (err) {
-        handleError(err);
+        if (!controller.signal.aborted) handleError(err);
       } finally {
         // Only clear if we are still the active controller
         if (abortControllerRef.current === controller) {

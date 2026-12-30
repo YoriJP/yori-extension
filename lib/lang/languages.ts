@@ -65,7 +65,7 @@ export function getPromptLanguage(code: LangCode): string {
   return `${lang.name} (${lang.nativeName})`;
 }
 
-export const commonLanguages: LangCode[] = [
+const commonLanguages: LangCode[] = [
   'en',
   'zh-Hans',
   'zh-Hant',
@@ -77,6 +77,15 @@ export const commonLanguages: LangCode[] = [
   'pt',
   'ru',
 ];
+
+/** Every language, with the most used ones first. */
+export function getPrioritizedLanguageOptions(locale: Locale) {
+  const options = getLanguageOptions(locale);
+  return [
+    ...options.filter(({ value }) => commonLanguages.includes(value)),
+    ...options.filter(({ value }) => !commonLanguages.includes(value)),
+  ];
+}
 
 export const rtlLanguages: LangCode[] = ['ar', 'he'];
 

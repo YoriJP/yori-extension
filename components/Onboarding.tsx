@@ -8,7 +8,7 @@ import {
   isModelTextInput,
 } from '@/lib/ai';
 import { describeError, getThinkingLabel } from '@/lib/i18n';
-import { commonLanguages, getLanguageOptions } from '@/lib/lang';
+import { getPrioritizedLanguageOptions } from '@/lib/lang';
 import { detectSystemLanguage } from '@/lib/types';
 import type { LangCode, ProviderId, ThinkingLevel } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -55,11 +55,7 @@ export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }
     settings.learningLanguage || defaultLearning,
   );
 
-  const allLanguageOptions = getLanguageOptions(locale);
-  const prioritizedOptions = [
-    ...allLanguageOptions.filter((opt) => commonLanguages.includes(opt.value as LangCode)),
-    ...allLanguageOptions.filter((opt) => !commonLanguages.includes(opt.value as LangCode)),
-  ];
+  const prioritizedOptions = getPrioritizedLanguageOptions(locale);
 
   const providerOptions = Object.entries(getAllProviders()).map(([id, config]) => ({
     value: id,

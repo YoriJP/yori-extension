@@ -5,6 +5,7 @@ import {
   LocalizedError,
   createTranslator,
   describeError,
+  getErrorRecovery,
   getThinkingLabel,
   resolveLocale,
 } from '../lib/i18n';
@@ -104,5 +105,15 @@ describe('getLanguageOptions', () => {
     expect(labelOf('en', 'ja')).toBe('Japanese (日本語)');
     expect(labelOf('zh-Hant', 'ja')).toBe('日文 (日本語)');
     expect(labelOf('zh-Hant', 'zh-Hant')).toBe('繁體中文');
+  });
+});
+
+describe('getErrorRecovery', () => {
+  it.each([
+    ['error.invalidKey', { settings: true, retry: true }],
+    ['error.rateLimited', { settings: false, retry: true }],
+    ['error.extensionUpdated', { settings: false, retry: false }],
+  ] as const)('offers what can fix %s', (key, recovery) => {
+    expect(getErrorRecovery(new LocalizedError(key))).toEqual(recovery);
   });
 });
