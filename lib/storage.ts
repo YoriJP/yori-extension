@@ -157,10 +157,10 @@ export function updateSettings(update: Partial<Settings>): Promise<Settings> {
 }
 
 export function watchSettings(callback: (settings: Settings) => void): () => void {
-  // Page contexts can't observe restricted storage, so the background tells them.
+  // Page contexts can't observe restricted storage, so the background sends them a redacted copy.
   if (isPageContext()) {
-    const onMessage = (message: { type?: unknown }) => {
-      if (message.type === SETTINGS_CHANGED_MESSAGE) getSettings().then(callback, () => {});
+    const onMessage = (message: { type?: unknown; settings?: unknown }) => {
+      if (message.type === SETTINGS_CHANGED_MESSAGE) callback(message.settings as Settings);
     };
     browser.runtime.onMessage.addListener(onMessage);
     return () => browser.runtime.onMessage.removeListener(onMessage);
