@@ -51,6 +51,8 @@ export function useDraggable({
   });
 
   const setPositionSafe = useCallback((next: Position) => {
+    const { x, y } = positionRef.current;
+    if (next.x === x && next.y === y) return;
     positionRef.current = next;
     setPosition(next);
   }, []);

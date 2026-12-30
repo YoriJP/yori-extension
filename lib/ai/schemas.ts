@@ -56,14 +56,14 @@ export const simplePolishSchema = z.object({
 
 export const contextWordSchema = z.object({
   meaning: z.string().describe('What the word means in this specific context'),
-  pronunciation: z.string().optional().describe('Phonetic pronunciation'),
-  role: z.string().optional().describe('Grammatical role (verb, adjective, particle, etc.)'),
+  pronunciation: z.string().nullish().describe('Phonetic pronunciation'),
+  role: z.string().nullish().describe('Grammatical role (verb, adjective, particle, etc.)'),
   idiom: z
     .object({
       phrase: z.string().describe('The full idiom or set phrase'),
       meaning: z.string().describe('What the idiom means'),
     })
-    .optional()
+    .nullish()
     .describe('If the word is part of an idiom, explain it'),
   otherMeanings: z
     .array(
@@ -72,7 +72,7 @@ export const contextWordSchema = z.object({
         context: z.string().describe('When this meaning applies'),
       }),
     )
-    .optional()
+    .nullish()
     .describe('Other meanings in different contexts'),
   examples: examplesSchema.nullish().describe('2-3 bilingual example sentences'),
   insights: z
@@ -83,7 +83,7 @@ export const contextWordSchema = z.object({
 
 export const simpleContextWordSchema = z.object({
   meaning: z.string(),
-  pronunciation: z.string().optional(),
+  pronunciation: z.string().nullish(),
 });
 
 export type WordTranslateResult = z.infer<typeof wordTranslateSchema>;

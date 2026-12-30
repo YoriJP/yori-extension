@@ -2,6 +2,7 @@ import { useLocale } from '@/hooks';
 import { getPrioritizedLanguageOptions, getShortLanguageName } from '@/lib/lang';
 import type { LangCode } from '@/lib/types';
 import { ChevronDown } from 'lucide-react';
+import { useMemo } from 'react';
 
 interface LanguageSelectProps {
   value: LangCode;
@@ -14,6 +15,7 @@ interface LanguageSelectProps {
 /** Reads as plain text; the browser's own menu opens over it. */
 export function LanguageSelect({ value, onChange, label, showChevron }: LanguageSelectProps) {
   const locale = useLocale();
+  const options = useMemo(() => getPrioritizedLanguageOptions(locale), [locale]);
 
   return (
     <span className="relative flex h-7 min-w-0 items-center gap-1 rounded-full px-1.5 transition-colors hover:bg-surface-highlight has-focus-visible:ring-2 has-focus-visible:ring-ring">
@@ -26,7 +28,7 @@ export function LanguageSelect({ value, onChange, label, showChevron }: Language
         onChange={(e) => onChange(e.target.value as LangCode)}
         className="absolute inset-0 w-full cursor-pointer appearance-none bg-surface text-foreground opacity-0"
       >
-        {getPrioritizedLanguageOptions(locale).map((option) => (
+        {options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
           </option>

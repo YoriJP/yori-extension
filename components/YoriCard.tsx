@@ -1,7 +1,7 @@
 import { useI18n, useLocale, useSettings, useSummarize, useTTS, useTranslation } from '@/hooks';
 import type { SummaryLength } from '@/lib/ai';
 import { describeError } from '@/lib/i18n';
-import { getShortLanguageName, isRTL } from '@/lib/lang';
+import { detectLanguage, getShortLanguageName, isRTL } from '@/lib/lang';
 import type {
   LangCode,
   PolishResult,
@@ -26,7 +26,7 @@ import { ChangedText } from './ChangedText';
 import { ErrorMessage } from './ErrorMessage';
 import { InlineSettings } from './InlineSettings';
 import { LookupPopover, LookupTrigger } from './LookupPopover';
-import { LearningNotes, NotesArea } from './Notes';
+import { LearningNotes, NotesArea, getNotes } from './Notes';
 import { SummaryView } from './SummaryView';
 import { CopyButton, IconButton, LanguageSelect, SkeletonLines, Textarea } from './ui';
 import { ToggleGroup } from './ui/ToggleGroup';
@@ -114,8 +114,7 @@ export function YoriCard({
   const answer = (translation.result ?? translation.partialResult) as Answer | null;
   const answerText = answer?.translation ?? answer?.polishedText ?? '';
   const answerLang = mode === 'polish' ? sourceLang : translation.targetLang;
-  const examples = answer?.examples ?? [];
-  const insights = answer?.insights ?? [];
+  const { examples, insights } = getNotes(answer);
 
   // With automatic translation off, a selection waits in the editor for the user to send it.
   const waitsForUser =
@@ -142,9 +141,14 @@ export function YoriCard({
   };
 
   const changeText = (newText: string) => {
+    lookup.close();
     translation.setText(newText);
     if (mode === 'summarize') summary.clear();
   };
+
+  // What's being read, or couldn't be, belongs to what was showing.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: these are the triggers, not inputs.
+  useEffect(() => stop, [text, mode, sourceLang, translation.targetLang, stop]);
 
   const isBusy = mode === 'summarize' ? summary.isLoading : translation.isLoading;
 
@@ -164,7 +168,9 @@ export function YoriCard({
       ? summary.doSummarizeText(text, length)
       : summary.doSummarize(length);
 
-  const loadingText = mode === 'polish' ? t('common.polishing') : t('common.translating');
+  // Until settings load, it isn't known whether anything will be sent.
+  const loadingText =
+    !settingsLoading && (mode === 'polish' ? t('common.polishing') : t('common.translating'));
   const openSettings = onOpenSettings ?? (() => setShowSettings(true));
 
   // Hearing the language you already speak teaches nothing, so Listen reads the other side.
@@ -177,14 +183,18 @@ export function YoriCard({
   const cardRef = useRef<HTMLDivElement>(null);
   // The answer has no text field to focus, so keyboard users start from the card itself.
   useEffect(() => {
-    if (!isPopup && !showComposer) cardRef.current?.focus({ preventScroll: true });
-  }, [isPopup, showComposer]);
+    if (!isPopup && !settingsLoading && !showComposer)
+      cardRef.current?.focus({ preventScroll: true });
+  }, [isPopup, settingsLoading, showComposer]);
 
-  const lookup = useLookup(cardRef, (source) =>
-    source === 'input'
-      ? { context: text, contextLang: sourceLang }
-      : { context: answerText, contextLang: answerLang },
-  );
+  const nativeLang = settings.nativeLanguage ?? 'en';
+  const lookup = useLookup(cardRef, nativeLang, (element) => {
+    if (element instanceof HTMLTextAreaElement) return { context: text, contextLang: sourceLang };
+    if (element.closest('[data-answer]')) return { context: answerText, contextLang: answerLang };
+    // A note can be in either language, so its own line says more than the answer does.
+    const context = element.textContent ?? '';
+    return { context, contextLang: detectLanguage(context, [sourceLang, answerLang, nativeLang]) };
+  });
 
   if (showSettings) {
     return (
@@ -245,7 +255,8 @@ export function YoriCard({
 
       {showComposer && (
         <div className="shrink-0 px-6 pt-3 pb-3">
-          <div className="-mx-1.5 flex h-8 items-center">
+          {/* Above the edge that drags the card. */}
+          <div className="relative z-20 -mx-1.5 flex h-8 items-center">
             {languages}
             <IconButton
               icon={Settings2}
@@ -366,7 +377,7 @@ export function YoriCard({
                     <div
                       className={cn(
                         'fade-bottom custom-scrollbar max-h-[var(--answer-max-height,280px)] overflow-y-auto select-text',
-                        !isPopup && 'pr-6',
+                        'pr-[var(--close-button-room,0px)]',
                       )}
                     >
                       {answer?.pronunciation && isReadingForeign && (
@@ -376,13 +387,14 @@ export function YoriCard({
                         </p>
                       )}
                       <div
+                        data-answer
                         dir={isRTL(answerLang) ? 'rtl' : 'ltr'}
                         className={cn(
                           'whitespace-pre-wrap text-pretty',
                           getAnswerSize(answerText, mode),
                         )}
                       >
-                        {mode === 'polish' ? (
+                        {mode === 'polish' && translation.hasResult ? (
                           <ChangedText original={text} modified={answerText} />
                         ) : (
                           answerText
@@ -476,9 +488,9 @@ interface LookupSelection extends LookupContext {
 /** Lets the user look up words they select inside the card. */
 function useLookup(
   cardRef: React.RefObject<HTMLDivElement | null>,
-  getContext: (source: 'input' | 'output') => LookupContext,
+  explainInLang: LangCode,
+  getContext: (element: Element) => LookupContext,
 ) {
-  const { settings } = useSettings();
   const [selection, setSelection] = useState<LookupSelection | null>(null);
   const [isOpen, setIsOpen] = useState(false);
 
@@ -498,7 +510,7 @@ function useLookup(
     if (target instanceof HTMLTextAreaElement) {
       const text = target.value.substring(target.selectionStart, target.selectionEnd).trim();
       const rect = new DOMRect(e.clientX, e.clientY, 0, 0);
-      select(!canLookUp(text) ? null : { text, rect, ...getContext('input') });
+      select(!canLookUp(text) ? null : { text, rect, ...getContext(target) });
       return;
     }
 
@@ -511,7 +523,11 @@ function useLookup(
       return;
     }
     if (!target.closest('[data-output-area]')) return;
-    select({ text, rect: selected.getRangeAt(0).getBoundingClientRect(), ...getContext('output') });
+    const range = selected.getRangeAt(0);
+    const { startContainer } = range;
+    const element =
+      startContainer instanceof Element ? startContainer : startContainer.parentElement;
+    if (element) select({ text, rect: range.getBoundingClientRect(), ...getContext(element) });
   };
 
   const element =
@@ -523,11 +539,11 @@ function useLookup(
         onClose={close}
         context={selection.context}
         contextLang={selection.contextLang}
-        explainInLang={settings.nativeLanguage ?? 'en'}
+        explainInLang={explainInLang}
       />
     ) : (
       <LookupTrigger rect={selection.rect} onTrigger={() => setIsOpen(true)} />
     ));
 
-  return { handleSelection, element };
+  return { handleSelection, element, close };
 }

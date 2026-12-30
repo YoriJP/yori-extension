@@ -17,7 +17,7 @@ export function ErrorMessage({ error, onRetry, onOpenSettings, onEdit }: ErrorMe
 
   return (
     <div role="alert" className="px-6 pt-[22px] pb-5">
-      <p className="pr-6 text-base font-medium leading-normal text-pretty">
+      <p className="pr-[var(--close-button-room,0px)] text-base font-medium leading-normal text-pretty">
         {describeError(error, t)}
       </p>
       {(settings || retry || onEdit) && (

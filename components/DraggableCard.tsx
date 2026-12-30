@@ -6,6 +6,7 @@ import { IconButton } from './ui';
 export const CARD_WIDTH = 384;
 
 const EDGE_PADDING = 12;
+const FITTED_WIDTH = `min(${CARD_WIDTH}px, calc(100vw - ${2 * EDGE_PADDING}px))`;
 /** Room kept below a new card, so a typical answer can stream in without the card moving. */
 const EXPECTED_HEIGHT = 320;
 
@@ -54,12 +55,12 @@ export function DraggableCard({
     <section
       ref={wrapperRef}
       aria-label="Yori"
-      className="[--answer-max-height:min(280px,42vh)] card-shadow animate-rise fixed z-2147483647 overflow-hidden rounded-[22px] bg-surface text-foreground motion-safe:transition-[height] motion-safe:duration-200 motion-safe:ease-out"
+      className="[--answer-max-height:min(280px,42vh)] [--close-button-room:24px] card-shadow animate-rise fixed z-2147483647 overflow-hidden rounded-[22px] bg-surface text-foreground motion-safe:transition-[height] motion-safe:duration-200 motion-safe:ease-out"
       onKeyDown={(e) => {
         // Escape while an IME is composing cancels the conversion, not the card.
         if (e.key === 'Escape' && !e.nativeEvent.isComposing) onEscape();
       }}
-      style={{ left: position.x, top: position.y, width: CARD_WIDTH, height }}
+      style={{ left: position.x, top: position.y, width: FITTED_WIDTH, height }}
     >
       <div
         ref={contentRef}

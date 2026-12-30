@@ -3,9 +3,9 @@ import { describeError } from '@/lib/i18n';
 import type { ContextWordResult, LangCode, WordTranslateResult } from '@/lib/types';
 import { Search } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { LearningNotes, NotesArea } from './Notes';
+import { LearningNotes, NotesArea, getNotes } from './Notes';
 
-// Matches the popover's max-h-80 content area plus padding.
+// Matches the popover's max-h-[min(20rem,calc(100vh-16px))] content area plus padding.
 const POPOVER_MAX_HEIGHT = 344;
 
 export function LookupPopover({
@@ -42,32 +42,30 @@ export function LookupPopover({
   }, [text, context, contextLang, explainInLang, doTranslate]);
 
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        onClose();
-      }
+    // At the window and before anything else, because the overlay keeps its events from the page, and
+    // Escape should dismiss the popover before it closes the card, even when focus is on the page.
+    function handleMouseDown(event: MouseEvent) {
+      if (containerRef.current && !event.composedPath().includes(containerRef.current)) onClose();
     }
-    // Capture at the window so Escape dismisses the popover before anything closes the card, even when
-    // focus is on the page.
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        event.stopPropagation();
-        onClose();
-      }
+      if (event.key !== 'Escape' || event.isComposing) return;
+      // Otherwise the browser would close the whole popup.
+      event.preventDefault();
+      event.stopPropagation();
+      onClose();
     }
-    document.addEventListener('mousedown', handleClickOutside);
+    window.addEventListener('mousedown', handleMouseDown, true);
     window.addEventListener('keydown', handleKeyDown, true);
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('mousedown', handleMouseDown, true);
       window.removeEventListener('keydown', handleKeyDown, true);
     };
   }, [onClose]);
 
   const answer = result as Partial<ContextWordResult & WordTranslateResult> | null;
   const idiom = answer?.idiom;
-  const examples = answer?.examples?.slice(0, 2) ?? [];
+  const { examples, insights } = getNotes(answer);
   const otherMeanings = answer?.otherMeanings?.slice(0, 3) ?? [];
-  const insights = answer?.insights?.slice(0, 3) ?? [];
 
   const isValidRect = rect.width > 0 || rect.height > 0 || rect.left > 0 || rect.top > 0;
   // Open below the selection when there isn't room for the full popover above it.
@@ -93,7 +91,7 @@ export function LookupPopover({
     <div
       ref={containerRef}
       style={style}
-      className="card-shadow animate-in fade-in flex max-h-80 w-72 flex-col overflow-hidden rounded-2xl bg-surface text-foreground"
+      className="card-shadow animate-in fade-in flex max-h-[min(20rem,calc(100vh-16px))] w-72 flex-col overflow-hidden rounded-2xl bg-surface text-foreground"
     >
       <div className="shrink-0 px-4 pt-3.5 pb-3 select-text">
         {isLoading ? (
@@ -119,17 +117,17 @@ export function LookupPopover({
         (idiom || otherMeanings.length > 0 || examples.length > 0 || insights.length > 0) && (
           <NotesArea className="space-y-3.5 px-4 pt-3 pb-4 text-[13px]">
             <LearningNotes
-              examples={examples}
+              examples={examples.slice(0, 2)}
               insights={[
                 ...(idiom ? [{ phrase: idiom.phrase, note: idiom.meaning }] : []),
-                ...insights,
+                ...insights.slice(0, 3),
               ]}
             />
             {otherMeanings.length > 0 && (
               <div>
                 <div className="font-medium text-foreground/90">{t('card.otherMeanings')}</div>
                 {otherMeanings.map(({ meaning, context }) => (
-                  <div key={meaning}>
+                  <div key={`${meaning}|${context}`}>
                     <span className="text-foreground/90">{meaning}</span> · {context}
                   </div>
                 ))}

@@ -44,7 +44,7 @@ export function SummaryView({
         {shown?.mainPoint ? (
           <div
             ref={mainRef}
-            className="fade-bottom custom-scrollbar max-h-[var(--answer-max-height,280px)] overflow-y-auto pr-6 text-[19px] font-medium leading-[1.42] tracking-[-0.014em] text-pretty select-text"
+            className="fade-bottom custom-scrollbar max-h-[var(--answer-max-height,280px)] overflow-y-auto pr-[var(--close-button-room,0px)] text-[19px] font-medium leading-[1.42] tracking-[-0.014em] text-pretty select-text"
           >
             <Markdown enableTimestampLinks={linkTimestamps}>{shown.mainPoint}</Markdown>
           </div>
@@ -53,7 +53,7 @@ export function SummaryView({
         )}
 
         <div className="mt-2 flex h-8 items-center">
-          {isLoading ? (
+          {!result ? (
             <span aria-hidden="true" className="text-[13px] text-muted-foreground">
               {loadingText}
             </span>
