@@ -45,6 +45,15 @@ function getBlock(node: Node): Element | null {
 }
 
 const isEditable = (node: Node) => !!node.parentElement?.isContentEditable;
+const isRubyReading = (node: Node) => !!node.parentElement?.closest('rt, rp');
+const isVisible = (node: Node) =>
+  !!node.parentElement?.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+
+/** Whether `node` is visible page text that belongs to `block` itself. */
+function isRunningText(node: Text, block: Element): boolean {
+  // `display: none`, scripts, and nested blocks each count as their own block.
+  return getBlock(node) === block && !isEditable(node) && isVisible(node);
+}
 
 /** Collects the text next to `node` in its block, stopping at anything that isn't plain running text. */
 function readAlong(node: Text, block: Element, direction: 'previousNode' | 'nextNode'): string {
@@ -54,15 +63,27 @@ function readAlong(node: Text, block: Element, direction: 'previousNode' | 'next
   for (let i = 0; i < MAX_NODES && text.length < SURROUNDING_CHARS; i++) {
     const next = walker[direction]();
     if (!next || next.nodeName === 'BR') break;
-    if (!(next instanceof Text) || next.parentElement?.closest('rt, rp')) continue;
-    // Hidden elements, scripts, and nested blocks each count as their own block.
-    if (getBlock(next) !== block || isEditable(next)) {
+    if (!(next instanceof Text) || isRubyReading(next)) continue;
+    if (!isRunningText(next, block)) {
       if (next.data.trim()) break;
       continue;
     }
     text = direction === 'nextNode' ? text + next.data : next.data + text;
   }
   return text;
+}
+
+/** Whether everything from `start` to `end` is running text. `Range` includes text the user can't see. */
+function isAllRunningText(start: Text, end: Text, block: Element): boolean {
+  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  walker.currentNode = start;
+  let node: Node | null = start;
+  for (let i = 0; i < MAX_NODES && node instanceof Text; i++) {
+    if (node.data.trim() && !isRubyReading(node) && !isRunningText(node, block)) return false;
+    if (node === end) return true;
+    node = walker.nextNode();
+  }
+  return false;
 }
 
 /** Reads what the page says around `range`. Text being written, unlike page text, is left alone. */
@@ -77,9 +98,7 @@ export function getSelectionContext(range: Range | null | undefined): SelectionC
   if (
     !block ||
     !(startContainer instanceof Text && endContainer instanceof Text) ||
-    isEditable(startContainer) ||
-    isEditable(endContainer) ||
-    getBlock(endContainer) !== block
+    !isAllRunningText(startContainer, endContainer, block)
   ) {
     return { pageLang };
   }
