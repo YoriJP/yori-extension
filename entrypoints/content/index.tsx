@@ -94,11 +94,34 @@ function isFrame(element: Element | null): element is HTMLIFrameElement {
   return element?.localName === 'iframe';
 }
 
-/** Also true when a "show password" button has turned the field into a plain text one. */
+// Fields a "show password" button has turned into plain text ones.
+const revealedPasswords = new WeakSet<Node>();
+const passwordObserver = new MutationObserver((changes) => {
+  for (const { target, oldValue } of changes) {
+    if (oldValue?.toLowerCase() === 'password') revealedPasswords.add(target);
+  }
+});
+
+/** Revealed passwords the observer can't see, in frames and web components, go by what the page calls them. */
 function isPasswordField(element: Element | null): boolean {
   if (element?.localName !== 'input') return false;
-  const { type, autocomplete } = element as HTMLInputElement;
-  return type === 'password' || autocomplete.includes('password');
+  const { type, autocomplete, name, id } = element as HTMLInputElement;
+  return (
+    type === 'password' ||
+    revealedPasswords.has(element) ||
+    /passw|pwd/i.test(`${autocomplete} ${name} ${id}`)
+  );
+}
+
+/** False where the page or browser hides what is being edited, such as another site's frame. */
+function isReadableTextEntry(element: Element | null): boolean {
+  if (!element) return false;
+  return (
+    element.localName === 'input' ||
+    element.localName === 'textarea' ||
+    (element as HTMLElement).isContentEditable ||
+    element.ownerDocument.designMode === 'on'
+  );
 }
 
 function getTextFieldSelection(): string {
@@ -119,8 +142,9 @@ function handleMessage(
     const selection = window.getSelection();
     // Selections inside inputs and iframes don't appear in getSelection(), but the context menu captured them.
     const focused = getFocusedElement();
-    // What's typed in another site's frame can't be told apart from a password, so leave it alone.
-    const mayBePassword = isPasswordField(focused) || (message.isEditable && isFrame(focused));
+    // Typed text can't be told apart from a password when its field is out of reach, so leave it alone.
+    const mayBePassword =
+      isPasswordField(focused) || (message.isEditable && !isReadableTextEntry(focused));
     const selectedText = mayBePassword
       ? ''
       : selection?.toString().trim() || getTextFieldSelection() || message.text?.trim() || '';
@@ -207,6 +231,11 @@ export default defineContentScript({
     ctx.addEventListener(document, 'mousedown', handleMouseDown);
     ctx.addEventListener(document, 'keydown', handleKeyDown, { capture: true });
     browser.runtime.onMessage.addListener(handleMessage);
+    passwordObserver.observe(document, {
+      subtree: true,
+      attributeFilter: ['type'],
+      attributeOldValue: true,
+    });
 
     youtubeController.setup();
 
@@ -219,6 +248,7 @@ export default defineContentScript({
     // After an extension reload or update, this script is orphaned and runtime calls throw.
     ctx.onInvalidated(() => {
       browser.runtime.onMessage.removeListener(handleMessage);
+      passwordObserver.disconnect();
       youtubeController.cleanup();
       cardController.hideCard();
       cardController.hideSummarizeCard();

@@ -60,6 +60,20 @@ function getOutputText(result: TranslateResult | null): string {
   return '';
 }
 
+/** The settings that shape an answer, as one comparable value. */
+function getAnswerSettings(settings: Settings): string {
+  return JSON.stringify([
+    settings.nativeLanguage,
+    settings.learningLanguage,
+    settings.provider,
+    settings.model,
+    settings.baseUrl,
+    settings.thinkingLevel,
+    settings.responseStyle,
+    settings.translationFormality,
+  ]);
+}
+
 export function useTranslation({
   initialText = '',
   initialMode = 'translate',
@@ -97,8 +111,8 @@ export function useTranslation({
   const abortControllerRef = useRef<AbortController | null>(null);
   // Finished results for the current text, so switching modes back doesn't pay for them again.
   const finishedRef = useRef(new Map<string, FinishedTranslation>());
-  // Track if initial auto-translate has fired (from page selection)
-  const hasAutoTranslatedRef = useRef(false);
+  // Whether the opening text gets translated is decided once, when settings first load.
+  const hasDecidedOpeningRef = useRef(false);
   // Track previous mode for tab change detection
   const prevModeRef = useRef<TranslateMode>(initialMode);
   // Track user-initiated language changes from dropdowns
@@ -130,12 +144,6 @@ export function useTranslation({
   // from the saved settings.
   const requestTarget = mode === 'polish' ? sourceLang : (targetLangOverride ?? undefined);
   const requestKey = [mode, sourceLang, mode === 'polish' ? sourceLang : targetLang].join('|');
-
-  // The model, style and languages in settings all shape a result.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: settings is the trigger, not an input.
-  useEffect(() => {
-    finishedRef.current.clear();
-  }, [settings]);
 
   const showFinished = useCallback((output: FinishedTranslation) => {
     setResult(output.result);
@@ -296,16 +304,25 @@ export function useTranslation({
     setError(null);
     setSourceLangOverride(null); // Back to auto-detect
     setTargetLangOverride(null); // Back to auto-calculate
-    hasAutoTranslatedRef.current = false;
   }, [cancelInFlight]);
+
+  // An answer made with other settings no longer matches the card. Changing settings never sends text.
+  const answerSettings = getAnswerSettings(settings);
+  const answerSettingsRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isReady) return;
+    const previous = answerSettingsRef.current;
+    answerSettingsRef.current = answerSettings;
+    if (previous === null || previous === answerSettings) return;
+    finishedRef.current.clear();
+    clearResults();
+  }, [isReady, answerSettings, clearResults]);
 
   // Auto-translate on initial mount when text comes from page selection
   useEffect(() => {
-    if (!isReady) return;
-    if (initialText && translateOnOpen && autoTranslate && !hasAutoTranslatedRef.current) {
-      hasAutoTranslatedRef.current = true;
-      doTranslate();
-    }
+    if (!isReady || hasDecidedOpeningRef.current) return;
+    hasDecidedOpeningRef.current = true;
+    if (initialText && translateOnOpen && autoTranslate) doTranslate();
   }, [initialText, translateOnOpen, autoTranslate, doTranslate, isReady]);
 
   // When the mode (tab) changes and there is text, show its finished result or auto-translate
@@ -328,10 +345,9 @@ export function useTranslation({
 
   // Auto-translate once per manual language dropdown change, not on later keystrokes.
   useEffect(() => {
-    if (!autoTranslate) return;
     if (manualLangChangeVersion === handledLangChangeVersionRef.current) return;
     handledLangChangeVersionRef.current = manualLangChangeVersion;
-    if (!text.trim()) return;
+    if (!autoTranslate || !text.trim()) return;
     doTranslate();
   }, [autoTranslate, manualLangChangeVersion, text, doTranslate]);
 
