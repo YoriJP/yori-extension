@@ -124,12 +124,19 @@ function isReadableTextEntry(element: Element | null): boolean {
   );
 }
 
-function getTextFieldSelection(): string {
-  const field = getFocusedElement();
-  if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return '';
-  const { selectionStart, selectionEnd, value } = field;
-  if (selectionStart === null || selectionEnd === null) return '';
-  return value.slice(selectionStart, selectionEnd).trim();
+/** What's selected where the user is typing, including in web components and same-site frames. */
+function getFieldSelection(field: Element | null): string {
+  if (!field) return '';
+  if (field.localName === 'input' || field.localName === 'textarea') {
+    const { selectionStart, selectionEnd, value } = field as HTMLInputElement;
+    // Email fields and a few others don't say what's selected, but the document does.
+    if (selectionStart !== null && selectionEnd !== null) {
+      return value.slice(selectionStart, selectionEnd).trim();
+    }
+  }
+  const root = field.getRootNode() as Node & { getSelection?: () => Selection | null };
+  const selection = root.getSelection ? root.getSelection() : field.ownerDocument.getSelection();
+  return selection?.toString().trim() ?? '';
 }
 
 function handleMessage(
@@ -140,7 +147,6 @@ function handleMessage(
   if (message.type === 'translate-selection' || message.type === 'polish-selection') {
     const mode = message.type === 'polish-selection' ? 'polish' : 'translate';
     const selection = window.getSelection();
-    // Selections inside inputs and iframes don't appear in getSelection(), but the context menu captured them.
     const focused = getFocusedElement();
     // The shortcut doesn't say whether the text is editable. A collapsed selection means it sits inside
     // whatever has focus, such as a web component that hides its fields.
@@ -148,9 +154,15 @@ function handleMessage(
       message.isEditable ?? (selection?.isCollapsed && focused !== document.body && !!focused);
     // Typed text can't be told apart from a password when its field is out of reach, so leave it alone.
     const mayBePassword = isPasswordField(focused) || (isEditable && !isReadableTextEntry(focused));
-    const selectedText = mayBePassword
-      ? ''
-      : selection?.toString().trim() || getTextFieldSelection() || message.text?.trim() || '';
+    const pageText = () => selection?.toString().trim() || getFieldSelection(focused);
+    let selectedText = '';
+    if (!mayBePassword) {
+      // The menu's own copy of typed text could come from a password field that has since lost focus.
+      // Anywhere else it's safe, and covers frames that getSelection() can't see into.
+      selectedText = message.isEditable
+        ? getFieldSelection(focused)
+        : pageText() || message.text?.trim() || '';
+    }
 
     if (!selectedText) {
       // With nothing selected, the shortcut opens Yori to type into, or closes it if it's open.

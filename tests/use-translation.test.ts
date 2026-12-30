@@ -1,54 +1,16 @@
-import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from 'bun:test';
-import { parseHTML } from 'linkedom';
+import { afterEach, beforeEach, expect, it } from 'bun:test';
 import { act, createElement } from 'react';
 import type { Root } from 'react-dom/client';
 
 import type { Translation, UseTranslationOptions } from '../hooks/useTranslation';
-import type { AiRequest, AiResponse } from '../lib/ai/protocol';
 import { type Settings, defaultSettings } from '../lib/types';
+import { type SentRequest, fakePage } from './fake-page';
 
-interface SentRequest {
-  text: string;
-  answer: (translation: string) => Promise<void>;
-  aborted: boolean;
-}
-
-const globals = globalThis as Record<string, unknown>;
-const originals = { window: globals.window, document: globals.document };
-const originalConnect = browser.runtime.connect;
-
-let sent: SentRequest[] = [];
+let page: ReturnType<typeof fakePage>;
+let sent: SentRequest[];
 let card: Translation;
 let root: Root;
 let options: UseTranslationOptions;
-
-// Stands in for the background's end of the port, where text leaves the page.
-function connect() {
-  const listeners: ((message: AiResponse) => void)[] = [];
-  let request: SentRequest | undefined;
-  return {
-    onMessage: {
-      addListener: (listener: (message: AiResponse) => void) => listeners.push(listener),
-    },
-    onDisconnect: { addListener: () => {} },
-    disconnect: () => {
-      if (request) request.aborted = true;
-    },
-    postMessage: (message: AiRequest) => {
-      if (message.type !== 'translate') return;
-      request = {
-        text: message.options.text,
-        aborted: false,
-        answer: (translation) =>
-          act(async () => {
-            const value = { result: { translation }, isWordMode: false, isContextMode: false };
-            for (const listener of listeners) listener({ type: 'result', value });
-          }),
-      };
-      sent.push(request);
-    },
-  };
-}
 
 function Card(props: UseTranslationOptions & { hook: (o: UseTranslationOptions) => Translation }) {
   const { hook: useHook, ...rest } = props;
@@ -73,21 +35,11 @@ function withSettings(changes: Partial<Settings> = {}) {
   });
 }
 
-beforeAll(() => {
-  const { window, document } = parseHTML('<html><body></body></html>');
-  Object.assign(globals, { window, document, IS_REACT_ACT_ENVIRONMENT: true });
-  browser.runtime.connect = connect as unknown as typeof browser.runtime.connect;
-});
-
-afterAll(() => {
-  browser.runtime.connect = originalConnect;
-  Object.assign(globals, originals);
-});
-
 beforeEach(async () => {
+  page = fakePage();
+  sent = page.sent;
   const { createRoot } = await import('react-dom/client');
   root = createRoot(document.createElement('div'));
-  sent = [];
   options = {
     initialText: '朝の京都は静けさに包まれている。',
     nativeLang: 'en',
@@ -98,6 +50,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await act(async () => root.unmount());
+  page.restore();
 });
 
 it('translates the selected text once when the card opens', async () => {

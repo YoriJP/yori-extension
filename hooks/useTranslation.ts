@@ -61,7 +61,7 @@ function getOutputText(result: TranslateResult | null): string {
 }
 
 /** The settings that shape an answer, as one comparable value. */
-function getAnswerSettings(settings: Settings): string {
+export function getAnswerSettings(settings: Settings): string {
   return JSON.stringify([
     settings.nativeLanguage,
     settings.learningLanguage,

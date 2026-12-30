@@ -1,4 +1,12 @@
-import { useI18n, useSettings, useSummarize, useTTS, useTranslate, useTranslation } from '@/hooks';
+import {
+  getAnswerSettings,
+  useI18n,
+  useSettings,
+  useSummarize,
+  useTTS,
+  useTranslate,
+  useTranslation,
+} from '@/hooks';
 import { describeError } from '@/lib/i18n';
 import { isRTL } from '@/lib/lang';
 import type { ContextWordResult, LangCode, TranslateMode, TranslateResult } from '@/lib/types';
@@ -327,13 +335,16 @@ export function YoriCard({
   const isTranslationReady =
     !settingsLoading && !!settings.nativeLanguage && !!settings.learningLanguage;
 
-  // Redirect to settings if onboarding needed
+  // Go to setup instead of opening. Once open, the card stays, because closing it would lose typed text.
+  const [hasCheckedSetup, setHasCheckedSetup] = useState(false);
   useEffect(() => {
-    if (!settingsLoading && needsOnboarding) {
+    if (settingsLoading || hasCheckedSetup) return;
+    setHasCheckedSetup(true);
+    if (needsOnboarding) {
       browser.runtime.sendMessage({ type: 'open-options-page' });
       onClose?.();
     }
-  }, [settingsLoading, needsOnboarding, onClose]);
+  }, [settingsLoading, hasCheckedSetup, needsOnboarding, onClose]);
 
   const [mode, setModeState] = useState<CardMode>(initialMode);
 
@@ -544,6 +555,15 @@ export function YoriCard({
   useEffect(() => {
     if (!selection) setShowSelectionResult(false);
   }, [selection]);
+
+  // Close a lookup made with other settings while rendering, before it can send its text again.
+  const answerSettings = getAnswerSettings(settings);
+  const [lookupSettings, setLookupSettings] = useState(answerSettings);
+  if (lookupSettings !== answerSettings) {
+    setLookupSettings(answerSettings);
+    setSelection(null);
+    setShowSelectionResult(false);
+  }
 
   const handleOpenSettings = onOpenSettings || (() => setShowSettings(true));
   const displayTargetLang = mode === 'polish' ? translation.sourceLang : translation.targetLang;
