@@ -36,6 +36,7 @@ AI translation and summaries in your browser, with your own API key.
 | Move or hide the edge tab | Drag it up or down. Hover it and click the eye icon to hide it on a site or everywhere |
 | Summarize a YouTube video | Click the Yori button on the video page |
 | Polish your writing | Select it and press Option+Shift+P (Alt+Shift+P), or click Yori in the browser toolbar |
+| Put the answer in your text | Click **Replace** in the card. It shows when the text you selected can be edited |
 | Translate your own text | Click Yori in the browser toolbar |
 | Change a shortcut | Yori settings → Quick Access, then click the shortcut |
 

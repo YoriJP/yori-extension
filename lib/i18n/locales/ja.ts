@@ -47,6 +47,9 @@ export const ja: Messages = {
   'card.polishPlaceholder': '推敲するテキストを貼り付け...',
   'card.clear': 'クリア',
   'card.edit': '編集',
+  'card.replace': '置き換え',
+  'card.cannotReplace':
+    '置き換えられませんでした。元のテキストが変わったか、入力欄の文字数制限を超えています。コピーして使ってください。',
   'card.listenIn': '{language}で聞く',
   'card.translateFrom': '翻訳元の言語',
   'card.translateTo': '翻訳先の言語',

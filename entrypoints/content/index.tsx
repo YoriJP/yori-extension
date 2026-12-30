@@ -2,6 +2,7 @@ import './style.css';
 
 import { CARD_WIDTH } from '@/components/DraggableCard';
 import { extractCurrentPageContent, seekYouTubeVideo } from '@/lib/content';
+import { captureSelection } from '@/lib/content/replace-selection';
 import { getSelectionContext } from '@/lib/content/selection-context';
 import { getSettings } from '@/lib/storage';
 import type { ExtensionMessage, ExtractPageContentResponse } from '@/lib/types';
@@ -28,7 +29,10 @@ const cardController = createCardController({
 railController = createRailController({
   onSummarize: () => cardController.showSummarizeCard(),
   onTranslate: (railY) => {
-    cardController.showCard('', window.innerWidth - CARD_WIDTH - RAIL_CARD_GAP, railY - 120);
+    cardController.showCard({
+      x: window.innerWidth - CARD_WIDTH - RAIL_CARD_GAP,
+      y: railY - 120,
+    });
   },
   onOpenSettings: openOptionsPage,
 });
@@ -46,7 +50,8 @@ setThumbClickHandler(({ text, x, y }) => {
   thumbRange = null;
   hideThumb();
   const anchor = getSelectionAnchor() ?? { x, y };
-  cardController.showCard(text, anchor.x, anchor.y, 'translate', context);
+  const onReplace = captureSelection(getFocusedElement());
+  cardController.showCard({ text, ...anchor, context, onReplace });
 });
 
 /** Next to the selected text, so the card doesn't cover what it explains. */
@@ -194,12 +199,11 @@ function handleMessage(
         cardController.hideCard();
         return;
       }
-      cardController.showCard(
-        '',
-        window.innerWidth / 2 - CARD_WIDTH / 2,
-        window.innerHeight / 4,
+      cardController.showCard({
+        x: window.innerWidth / 2 - CARD_WIDTH / 2,
+        y: window.innerHeight / 4,
         mode,
-      );
+      });
     } else {
       const anchor = getSelectionAnchor() ?? {
         x: window.innerWidth / 2 - CARD_WIDTH / 2,
@@ -207,7 +211,8 @@ function handleMessage(
       };
       // Text picked in an input or iframe leaves an unrelated page selection behind.
       const context = pageSelection ? getSelectionContext(selection?.getRangeAt(0)) : undefined;
-      cardController.showCard(selectedText, anchor.x, anchor.y, mode, context);
+      const onReplace = captureSelection(focused);
+      cardController.showCard({ text: selectedText, ...anchor, mode, context, onReplace });
     }
   }
 

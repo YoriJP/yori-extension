@@ -45,6 +45,9 @@ export const en = {
   'card.polishPlaceholder': 'Paste text to polish...',
   'card.clear': 'Clear',
   'card.edit': 'Edit',
+  'card.replace': 'Replace',
+  'card.cannotReplace':
+    'Yori couldn’t replace the text. It may have changed, or the answer is too long for the field. Copy the answer instead.',
   'card.listenIn': 'Listen in {language}',
   'card.translateFrom': 'Translate from',
   'card.translateTo': 'Translate to',

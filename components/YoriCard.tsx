@@ -29,7 +29,7 @@ import { ErrorMessage } from './ErrorMessage';
 import { LookupPopover, LookupTrigger } from './LookupPopover';
 import { LearningNotes, NotesArea, getNotes } from './Notes';
 import { SummaryView } from './SummaryView';
-import { CopyButton, IconButton, LanguageSelect, SkeletonLines, Textarea } from './ui';
+import { Button, CopyButton, IconButton, LanguageSelect, SkeletonLines, Textarea } from './ui';
 import { ToggleGroup } from './ui/ToggleGroup';
 
 type CardMode = TranslateMode | 'summarize';
@@ -46,6 +46,8 @@ interface YoriCardProps {
   /** Translate `initialText` right away. Off when it's a restored draft. */
   translateOnOpen?: boolean;
   onTextChange?: (text: string) => void;
+  /** Puts the answer where the text was selected. False when that text has changed. */
+  onReplace?: (text: string) => boolean;
   onOpenSettings: () => void;
 }
 
@@ -71,6 +73,7 @@ export function YoriCard({
   initialMode = 'translate',
   translateOnOpen = true,
   onTextChange,
+  onReplace,
   onOpenSettings,
 }: YoriCardProps) {
   const t = useI18n();
@@ -79,6 +82,7 @@ export function YoriCard({
 
   const [mode, setModeState] = useState<CardMode>(initialMode);
   const [isEditing, setIsEditing] = useState(!initialText);
+  const [notReplaced, setNotReplaced] = useState<string | null>(null);
   const [summaryLength, setSummaryLength] = useState<SummaryLength>('medium');
 
   const translation = useTranslation({
@@ -147,6 +151,10 @@ export function YoriCard({
     setIsEditing(false);
     // On a page, sending unchanged text goes back to its answer instead of paying for another.
     if (isPopup || !translation.hasResult) translation.translate();
+  };
+
+  const replace = () => {
+    if (!onReplace?.(answerText)) setNotReplaced(answerText);
   };
 
   const summarizeAgain = (length: SummaryLength) =>
@@ -391,7 +399,20 @@ export function YoriCard({
                     {translation.hasResult ? (
                       <>
                         <div className={cn('flex items-center', mode === 'translate' && '-ml-2')}>
-                          <CopyButton getText={() => answerText} labeled={mode === 'polish'} />
+                          {onReplace && (
+                            <Button
+                              variant="action"
+                              size="pill"
+                              onClick={replace}
+                              className={cn('mr-1.5', mode === 'translate' && 'ml-2 px-3')}
+                            >
+                              {t('card.replace')}
+                            </Button>
+                          )}
+                          <CopyButton
+                            getText={() => answerText}
+                            labeled={mode === 'polish' && !onReplace}
+                          />
                           {settings.ttsEnabled && (
                             <IconButton
                               icon={isSpeaking ? Square : Volume2}
@@ -405,7 +426,7 @@ export function YoriCard({
                               onClick={() =>
                                 isSpeaking ? stop() : speak(speech.text, speech.lang)
                               }
-                              className={cn(mode === 'polish' && 'ml-1.5')}
+                              className={cn(mode === 'polish' && !onReplace && 'ml-1.5')}
                             />
                           )}
                           {!isPopup && (
@@ -426,6 +447,11 @@ export function YoriCard({
                       </span>
                     )}
                   </div>
+                  {notReplaced === answerText && (
+                    <p role="alert" className="mt-1 text-xs text-destructive">
+                      {t('card.cannotReplace')}
+                    </p>
+                  )}
                   {speechError && settings.ttsEnabled && (
                     <p role="alert" className="mt-1 text-xs text-destructive">
                       {describeError(speechError, t)}
