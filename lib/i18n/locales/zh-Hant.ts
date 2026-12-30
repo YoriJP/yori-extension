@@ -129,7 +129,7 @@ export const zhHant: Messages = {
   'onboarding.checkingKey': '正在檢查金鑰…',
   'onboarding.completeSetup': '完成設定',
   'onboarding.privacy':
-    '你翻譯或摘要的文字會使用你的金鑰直接傳送給 {provider}。Yori 沒有伺服器，也不收集任何資料。',
+    '你翻譯或摘要的文字會使用你的金鑰直接傳送給 {provider}。如果無法判斷詞語是中文還是日文，也會一併傳送所在的句子。Yori 沒有伺服器，也不收集任何資料。',
   'onboarding.selectTitle': '選取即翻譯',
   'onboarding.selectDesc':
     '在網頁上選取任何文字，點一下 Yori 圖示，就能立即取得翻譯和依上下文的解說。',

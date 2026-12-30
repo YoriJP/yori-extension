@@ -1,6 +1,7 @@
 import './style.css';
 
 import { extractCurrentPageContent, seekYouTubeVideo } from '@/lib/content';
+import { getSelectionContext } from '@/lib/content/selection-context';
 import { getSettings } from '@/lib/storage';
 import type { ExtensionMessage, ExtractPageContentResponse } from '@/lib/types';
 import { createCardController } from './overlay/cards';
@@ -40,9 +41,14 @@ const youtubeController = createYouTubeController({
   onSummarize: () => cardController.showSummarizeCard(),
 });
 
+// Kept until the thumb is clicked, so the page around a selection is only read when it's translated.
+let thumbRange: Range | null = null;
+
 setThumbClickHandler(({ text, x, y }) => {
+  const context = getSelectionContext(thumbRange);
+  thumbRange = null;
   hideThumb();
-  cardController.showCard(text, x, y);
+  cardController.showCard(text, x, y, 'translate', context);
 });
 
 async function handleSelection(event: MouseEvent) {
@@ -52,14 +58,18 @@ async function handleSelection(event: MouseEvent) {
   const selectedText = selection.toString().trim();
   if (!selectedText) return;
 
+  const range = selection.getRangeAt(0).cloneRange();
   const settings = await getSettings();
   if (!settings.showIconOnSelection) return;
+
+  thumbRange = range;
 
   showThumb(event.pageX, event.pageY, selectedText);
 }
 
 function handleMouseDown(event: MouseEvent) {
   if (!isEventInsideContainer(event)) {
+    thumbRange = null;
     hideThumb();
     cardController.hideCard();
     cardController.hideSummarizeCard();
@@ -83,8 +93,8 @@ function handleMessage(
     const mode = message.type === 'polish-selection' ? 'polish' : 'translate';
     const selection = window.getSelection();
     // Selections inside inputs and iframes don't appear in getSelection(), but the context menu captured them.
-    const selectedText =
-      selection?.toString().trim() || getTextFieldSelection() || message.text?.trim() || '';
+    const pageSelection = selection?.toString().trim();
+    const selectedText = pageSelection || getTextFieldSelection() || message.text?.trim() || '';
 
     if (!selectedText) {
       // With nothing selected, the shortcut opens Yori to type into, or closes it if it's open.
@@ -117,7 +127,9 @@ function handleMessage(
         y = window.innerHeight / 3;
       }
 
-      cardController.showCard(selectedText, x, y, mode);
+      // Text picked in an input or iframe leaves an unrelated page selection behind.
+      const context = pageSelection ? getSelectionContext(selection?.getRangeAt(0)) : undefined;
+      cardController.showCard(selectedText, x, y, mode, context);
     }
   }
 

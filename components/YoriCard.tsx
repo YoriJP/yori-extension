@@ -1,7 +1,13 @@
 import { useI18n, useSettings, useSummarize, useTTS, useTranslate, useTranslation } from '@/hooks';
 import { describeError } from '@/lib/i18n';
 import { isRTL } from '@/lib/lang';
-import type { ContextWordResult, LangCode, TranslateMode, TranslateResult } from '@/lib/types';
+import type {
+  ContextWordResult,
+  LangCode,
+  SelectionContext,
+  TranslateMode,
+  TranslateResult,
+} from '@/lib/types';
 import { cn } from '@/lib/utils';
 import {
   ArrowRightLeft,
@@ -33,6 +39,7 @@ function isComposing(e: React.KeyboardEvent): boolean {
 
 interface YoriCardProps {
   initialText?: string;
+  initialContext?: SelectionContext;
   initialMode?: TranslateMode;
   onClose?: () => void;
   showCloseButton?: boolean;
@@ -307,6 +314,7 @@ function SelectionTrigger({ rect, onTrigger }: { rect: DOMRect; onTrigger: () =>
 
 export function YoriCard({
   initialText = '',
+  initialContext,
   initialMode = 'translate',
   onClose,
   showCloseButton = true,
@@ -333,6 +341,7 @@ export function YoriCard({
 
   const translation = useTranslation({
     initialText,
+    initialContext,
     initialMode,
     nativeLang: settings.nativeLanguage ?? 'en',
     learningLang: settings.learningLanguage ?? 'en',
