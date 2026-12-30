@@ -47,6 +47,8 @@ setThumbClickHandler(({ text, x, y }) => {
 });
 
 async function handleSelection(event: MouseEvent) {
+  if (isPasswordField(getFocusedElement())) return;
+
   const selection = window.getSelection();
   if (!selection || selection.isCollapsed) return;
 
@@ -73,19 +75,30 @@ function handleKeyDown(event: KeyboardEvent) {
   if (cardController.closeTopCard()) event.stopPropagation();
 }
 
-/** The focused element, looking inside web components, which `activeElement` stops at. */
+/** The focused element, looking inside web components and same-site frames, where `activeElement` stops. */
 function getFocusedElement(): Element | null {
   let element = document.activeElement;
-  while (element?.shadowRoot?.activeElement) element = element.shadowRoot.activeElement;
+  while (element) {
+    // A frame from another site has no readable document.
+    const inner =
+      element.shadowRoot?.activeElement ??
+      (isFrame(element) ? element.contentDocument?.activeElement : null);
+    if (!inner) break;
+    element = inner;
+  }
   return element;
+}
+
+// Elements inside a frame belong to that frame's own classes, so these go by name, not instanceof.
+function isFrame(element: Element | null): element is HTMLIFrameElement {
+  return element?.localName === 'iframe';
 }
 
 /** Also true when a "show password" button has turned the field into a plain text one. */
 function isPasswordField(element: Element | null): boolean {
-  return (
-    element instanceof HTMLInputElement &&
-    (element.type === 'password' || element.autocomplete.includes('password'))
-  );
+  if (element?.localName !== 'input') return false;
+  const { type, autocomplete } = element as HTMLInputElement;
+  return type === 'password' || autocomplete.includes('password');
 }
 
 function getTextFieldSelection(): string {
@@ -105,7 +118,10 @@ function handleMessage(
     const mode = message.type === 'polish-selection' ? 'polish' : 'translate';
     const selection = window.getSelection();
     // Selections inside inputs and iframes don't appear in getSelection(), but the context menu captured them.
-    const selectedText = isPasswordField(getFocusedElement())
+    const focused = getFocusedElement();
+    // What's typed in another site's frame can't be told apart from a password, so leave it alone.
+    const mayBePassword = isPasswordField(focused) || (message.isEditable && isFrame(focused));
+    const selectedText = mayBePassword
       ? ''
       : selection?.toString().trim() || getTextFieldSelection() || message.text?.trim() || '';
 

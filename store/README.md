@@ -57,7 +57,7 @@ Yori helps users understand and write text in other languages: it translates, po
 | --- | --- |
 | `storage` | Saves the user's languages, provider, model, and preferences. Text typed in the toolbar popup is kept in memory until the browser closes, so closing the popup doesn't lose it. |
 | `unlimitedStorage` | Keeps the browser from evicting the IndexedDB database that holds the user's API key, which would sign them out without warning. |
-| `activeTab` | When the user opens the toolbar popup or presses a shortcut, reads the current tab's address to tell whether it is a YouTube video (summarize the transcript) or an article (summarize the page). |
+| `activeTab` | When the user opens the toolbar popup or presses a shortcut, reads the current tab's address to tell whether Yori can run there. Browser pages, such as settings, can't be translated or summarized. |
 | `contextMenus` | Adds "Translate with Yori" and "Summarize this page with Yori" to the right-click menu. |
 | `tts` | Reads the original text or the translation aloud when the user clicks Listen, using only voices installed on the device. |
 | Host permission (content script on all sites) | Yori works on whatever page the user is reading: it shows the translate icon next to selected text, the translation card, and the summarize tab on the page's edge. It checks on the device whether text is selected, to show the icon. It sends text to the user's AI provider only when the user asks to translate, polish, or summarize it. |

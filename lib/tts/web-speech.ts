@@ -31,6 +31,9 @@ export async function speak(options: SpeakOptions): Promise<void> {
   utterance.volume = volume / 100;
 
   const voices = await getVoices();
+  if (signal?.aborted) {
+    throw new Error('Aborted');
+  }
   const voice = pickVoice(voices, locale, ({ name, lang, localService }) => ({
     name,
     lang,

@@ -10,6 +10,7 @@ import {
 import { readApiKeys, writeApiKeys } from '@/lib/secrets';
 import {
   GET_SETTINGS_MESSAGE,
+  SETTINGS_CHANGED_MESSAGE,
   bumpApiKeysRevision,
   getRedactedSettings,
   handleApiKeyMessage,
@@ -139,7 +140,10 @@ export default defineBackground(() => {
 
   // Menus outlive the worker, so relabel them on start too: 'auto' follows the browser language.
   localizeMenus();
-  watchSettings(() => localizeMenus());
+  watchSettings(() => {
+    localizeMenus();
+    tellAllTabs(SETTINGS_CHANGED_MESSAGE);
+  });
 
   browser.runtime.onInstalled.addListener((details) => {
     const createMenus = () => {
@@ -169,6 +173,7 @@ export default defineBackground(() => {
       browser.tabs.sendMessage(tab.id, {
         type: 'translate-selection',
         text: info.selectionText,
+        isEditable: info.editable,
       });
     }
 
@@ -205,12 +210,13 @@ export default defineBackground(() => {
     browser.tabs.sendMessage(tab.id, { type: command }).catch(openPopup);
   });
 
-  watchRailPrefs(async () => {
+  const tellAllTabs = async (type: string) => {
     const tabs = await browser.tabs.query({});
     for (const tab of tabs) {
-      if (tab.id) browser.tabs.sendMessage(tab.id, { type: RAIL_CHANGED_MESSAGE }).catch(() => {});
+      if (tab.id) browser.tabs.sendMessage(tab.id, { type }).catch(() => {});
     }
-  });
+  };
+  watchRailPrefs(() => tellAllTabs(RAIL_CHANGED_MESSAGE));
 
   browser.runtime.onMessage.addListener((message, sender) => {
     const apiKeyResponse = handleApiKeyMessage(message, sender);
@@ -336,7 +342,7 @@ async function selectChromeVoice(
   return pickVoice(usable, locale, (voice) => ({
     name: voice.voiceName ?? '',
     lang: voice.lang ?? '',
-    isRemote: voice.remote ?? false,
+    isRemote: voice.remote !== false,
   }));
 }
 
