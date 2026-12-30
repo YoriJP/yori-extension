@@ -129,7 +129,7 @@ export function useTranslation({
   }, []);
 
   // In translate mode, only pass a target when the user picked one. Otherwise translate() derives it
-  // from the saved settings.
+  // from the user's languages.
   const requestTarget = mode === 'polish' ? sourceLang : (targetLangOverride ?? undefined);
   const requestKey = getRequestKey(mode, sourceLang, mode === 'polish' ? sourceLang : targetLang);
 
@@ -166,6 +166,7 @@ export function useTranslation({
         sourceLang: sourceLangOverride ?? undefined,
         selectionContext,
         targetLang: requestTarget,
+        userLangs: { nativeLanguage: nativeLang, learningLanguage: learningLang },
         signal: abortControllerRef.current.signal,
         onPartialResult: (partial) => {
           if (requestId !== requestIdRef.current) return;
@@ -199,6 +200,8 @@ export function useTranslation({
     sourceLangOverride,
     selectionContext,
     requestTarget,
+    nativeLang,
+    learningLang,
     requestKey,
     showFinished,
     cancelInFlight,

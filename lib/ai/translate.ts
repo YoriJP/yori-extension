@@ -11,6 +11,7 @@ import type {
   LangCode,
   ResponseStyle,
   SelectionContext,
+  Settings,
   TranslateMode,
   TranslationFormality,
 } from '../types';
@@ -32,6 +33,8 @@ export interface TranslateOptions {
   mode: TranslateMode;
   sourceLang?: LangCode;
   targetLang?: LangCode;
+  /** The pair the card opened with, which may since have changed in settings. */
+  userLangs?: Pick<Settings, 'nativeLanguage' | 'learningLanguage'>;
   responseStyle?: ResponseStyle;
   formality?: TranslationFormality;
   /** Where the text was selected, for telling its language when `sourceLang` isn't set. */
@@ -55,12 +58,9 @@ export async function translate(options: TranslateOptions): Promise<TranslateOut
   const { text, mode, context, onPartialResult, signal } = options;
 
   const settings = await getSettings();
-  const {
-    nativeLanguage,
-    learningLanguage,
-    responseStyle: settingsResponseStyle,
-    translationFormality: settingsFormality,
-  } = settings;
+  const { nativeLanguage, learningLanguage } = options.userLangs ?? settings;
+  const { responseStyle: settingsResponseStyle, translationFormality: settingsFormality } =
+    settings;
 
   const responseStyle = options.responseStyle ?? settingsResponseStyle;
   const formality = options.formality ?? settingsFormality;
