@@ -132,7 +132,7 @@ export const ja: Messages = {
   'onboarding.checkingKey': 'キーを確認中…',
   'onboarding.completeSetup': '設定を完了',
   'onboarding.privacy':
-    '翻訳・要約するテキストは、あなたのキーで {provider} に直接送信されます。Yori はサーバーを持たず、データを一切収集しません。',
+    '翻訳・要約するテキストは、あなたのキーで {provider} に直接送信されます。中国語か日本語か判別できない語句の場合は、それを含む一文も送信されます。Yori はサーバーを持たず、データを一切収集しません。',
   'onboarding.selectTitle': '選択して翻訳',
   'onboarding.selectDesc':
     'Web ページ上のテキストを選択して Yori アイコンをクリックすると、文脈に沿った解説付きの翻訳がすぐに表示されます。',

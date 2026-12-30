@@ -111,3 +111,16 @@ it('cancels a request that is running when the model changes', async () => {
   expect(card.isLoading).toBe(false);
   expect(sent).toHaveLength(1);
 });
+
+it('keeps the answer for switching modes back when the AI corrected the language', async () => {
+  options.initialText = '勉強';
+  await withSettings({ learningLanguage: 'ja' });
+  await sent[0]?.answer('reluctantly', { sourceLang: 'zh-Hant', targetLang: 'en' });
+  expect(card.sourceLang).toBe('zh-Hant');
+
+  await act(async () => card.setMode('polish'));
+  await act(async () => card.setMode('translate'));
+
+  expect(card.outputText).toBe('reluctantly');
+  expect(sent).toHaveLength(2);
+});

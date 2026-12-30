@@ -1,10 +1,18 @@
 import { translate } from '@/lib/ai';
 import { calculateTargetLang, detectLanguage, isSameLangFamily } from '@/lib/lang';
-import type { LangCode, Settings, TranslateMode, TranslateResult } from '@/lib/types';
+import type {
+  LangCode,
+  SelectionContext,
+  Settings,
+  TranslateMode,
+  TranslateResult,
+} from '@/lib/types';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 export interface UseTranslationOptions {
   initialText?: string;
+  /** Where `initialText` was selected. Dropped once the text changes. */
+  initialContext?: SelectionContext;
   initialMode?: TranslateMode;
   nativeLang: LangCode;
   learningLang: LangCode;
@@ -74,8 +82,13 @@ export function getAnswerSettings(settings: Settings): string {
   ]);
 }
 
+function getRequestKey(mode: TranslateMode, sourceLang: LangCode, targetLang: LangCode): string {
+  return [mode, sourceLang, targetLang].join('|');
+}
+
 export function useTranslation({
   initialText = '',
+  initialContext,
   initialMode = 'translate',
   nativeLang,
   learningLang,
@@ -90,11 +103,15 @@ export function useTranslation({
   // Source language override: null = auto-detect, non-null = user's explicit choice.
   // Detection follows the current settings, which load after the first render.
   const [sourceLangOverride, setSourceLangOverride] = useState<LangCode | null>(null);
+  const [selectionContext, setSelectionContext] = useState(initialContext);
   const detectedLang = useMemo(
-    () => (text.trim() ? detectLanguage(text, [nativeLang, learningLang]) : nativeLang),
-    [text, nativeLang, learningLang],
+    () =>
+      text.trim() ? detectLanguage(text, [nativeLang, learningLang], selectionContext) : nativeLang,
+    [text, nativeLang, learningLang, selectionContext],
   );
-  const sourceLang = sourceLangOverride ?? detectedLang;
+  // What the AI found the text to be, when detection could only guess.
+  const [identifiedLang, setIdentifiedLang] = useState<LangCode | null>(null);
+  const sourceLang = sourceLangOverride ?? identifiedLang ?? detectedLang;
 
   // Target language override: null = auto-calculate, non-null = user's explicit choice
   const [targetLangOverride, setTargetLangOverride] = useState<LangCode | null>(null);
@@ -143,7 +160,7 @@ export function useTranslation({
   // In translate mode, only pass a target when the user picked one. Otherwise translate() derives it
   // from the saved settings.
   const requestTarget = mode === 'polish' ? sourceLang : (targetLangOverride ?? undefined);
-  const requestKey = [mode, sourceLang, mode === 'polish' ? sourceLang : targetLang].join('|');
+  const requestKey = getRequestKey(mode, sourceLang, mode === 'polish' ? sourceLang : targetLang);
 
   const showFinished = useCallback((output: FinishedTranslation) => {
     setResult(output.result);
@@ -176,7 +193,9 @@ export function useTranslation({
       const output = await translate({
         text: trimmedText,
         mode,
-        sourceLang,
+        // Left out unless the user picked it, so the AI can correct a guess, on a retry too.
+        sourceLang: sourceLangOverride ?? undefined,
+        selectionContext,
         targetLang: requestTarget,
         signal: abortControllerRef.current.signal,
         onPartialResult: (partial) => {
@@ -187,8 +206,14 @@ export function useTranslation({
 
       if (requestId !== requestIdRef.current) return;
 
-      finishedRef.current.set(requestKey, output);
+      // The AI may have corrected the language, so file the answer under what the card will now show.
+      const finishedKey =
+        mode === 'polish' ? requestKey : getRequestKey(mode, output.sourceLang, output.targetLang);
+      finishedRef.current.set(finishedKey, output);
       showFinished(output);
+      if (mode === 'translate' && sourceLangOverride === null) {
+        setIdentifiedLang(output.sourceLang);
+      }
       setIsLoading(false);
     } catch (err) {
       if (requestId !== requestIdRef.current) return;
@@ -199,12 +224,24 @@ export function useTranslation({
         setIsLoading(false);
       }
     }
-  }, [isReady, text, mode, sourceLang, requestTarget, requestKey, showFinished, cancelInFlight]);
+  }, [
+    isReady,
+    text,
+    mode,
+    sourceLangOverride,
+    selectionContext,
+    requestTarget,
+    requestKey,
+    showFinished,
+    cancelInFlight,
+  ]);
 
   const setText = useCallback(
     (newText: string) => {
       if (newText === text) return;
       setTextState(newText);
+      setSelectionContext(undefined);
+      setIdentifiedLang(null);
 
       // Whatever is showing or on its way belongs to the old text.
       cancelInFlight();
@@ -218,11 +255,11 @@ export function useTranslation({
 
       // Reset to auto-target if language family changed
       const detected = detectLanguage(newText, [nativeLang, learningLang]);
-      if (!isSameLangFamily(detected, detectedLang)) {
+      if (!isSameLangFamily(detected, identifiedLang ?? detectedLang)) {
         setTargetLangOverride(null); // Back to auto-calculate
       }
     },
-    [text, nativeLang, learningLang, detectedLang, cancelInFlight],
+    [text, nativeLang, learningLang, identifiedLang, detectedLang, cancelInFlight],
   );
 
   const setSourceLang = useCallback(
@@ -279,6 +316,8 @@ export function useTranslation({
     const newText = outputText;
 
     setTextState(newText);
+    setSelectionContext(undefined);
+    setIdentifiedLang(null);
     setSourceLangOverride(newSource);
     setTargetLangOverride(newTarget); // Explicit choice after swap
 
@@ -299,6 +338,8 @@ export function useTranslation({
     cancelInFlight();
     finishedRef.current.clear();
     setTextState('');
+    setSelectionContext(undefined);
+    setIdentifiedLang(null);
     setResult(null);
     setPartialResult(null);
     setError(null);

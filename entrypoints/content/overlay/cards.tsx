@@ -3,7 +3,7 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { SummarizeCard } from '@/components/SummarizeCard';
 import { YoriCard } from '@/components/YoriCard';
 import { useLangAttribute, useSettings, useTheme } from '@/hooks';
-import type { TranslateMode } from '@/lib/types';
+import type { SelectionContext, TranslateMode } from '@/lib/types';
 import type { ReactNode } from 'react';
 import ReactDOM from 'react-dom/client';
 import { CARD_WRAPPER_ID, SUMMARIZE_CARD_WRAPPER_ID } from './constants';
@@ -29,7 +29,13 @@ export interface CardControllerOptions {
 }
 
 export interface CardController {
-  showCard: (text: string, x: number, y: number, mode?: TranslateMode) => void;
+  showCard: (
+    text: string,
+    x: number,
+    y: number,
+    mode?: TranslateMode,
+    context?: SelectionContext,
+  ) => void;
   hideCard: () => void;
   showSummarizeCard: () => void;
   hideSummarizeCard: () => void;
@@ -64,7 +70,13 @@ export function createCardController({
     }
   };
 
-  const showCard = (text: string, x: number, y: number, mode: TranslateMode = 'translate') => {
+  const showCard = (
+    text: string,
+    x: number,
+    y: number,
+    mode: TranslateMode = 'translate',
+    context?: SelectionContext,
+  ) => {
     const inner = getInnerContainer();
 
     hideCard();
@@ -88,6 +100,7 @@ export function createCardController({
           >
             <YoriCard
               initialText={text}
+              initialContext={context}
               initialMode={mode}
               onClose={hideCard}
               onOpenSettings={onOpenOptions}
