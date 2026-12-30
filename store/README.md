@@ -97,7 +97,7 @@ paste it below, and delete the key after approval.
 ```text
 Yori needs an AI provider API key. Use this Google AI key (free tier, for review only): <KEY>
 
-1. After install, the setup page opens. Pick English as "I speak" and any language as "I'm learning". Choose Google AI and paste the key.
+1. After install, the setup page opens. Pick English as "I speak" and any language as "I'm learning". Choose Google AI, paste the key, and click Continue. Click the Yori icon to try a translation, then Done.
 2. Open any article, select a sentence, and click the Yori icon that appears next to it.
 3. Hover the Yori tab on the right edge of the page and click Summarize.
 4. Click the Yori toolbar icon, switch to Polish, type a sentence with a mistake, and submit.

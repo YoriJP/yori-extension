@@ -120,27 +120,26 @@ export const en = {
   'contextMenu.translate': 'Translate with Yori',
   'contextMenu.summarize': 'Summarize this page with Yori',
 
-  'onboarding.chooseLanguages': 'Choose Languages',
-  'onboarding.chooseLanguagesDesc': "Select your native language and the one you're learning.",
+  'onboarding.title': 'Set up Yori',
+  'onboarding.description':
+    'Choose your languages and add an API key. You can change everything later.',
   'onboarding.iSpeak': 'I speak',
   'onboarding.imLearning': "I'm learning",
-  'onboarding.continue': 'Continue',
-  'onboarding.apiConfig': 'API Configuration',
-  'onboarding.apiConfigDesc': 'Recommended: Google AI for its generous free quota.',
+  'onboarding.googleHint': 'Recommended. Google AI has a free tier.',
   'onboarding.checkingKey': 'Checking key…',
-  'onboarding.completeSetup': 'Complete Setup',
+  'onboarding.completeSetup': 'Continue',
   'onboarding.privacy':
     'Text you translate or summarize goes straight to {provider} with your key. For a word that could be either Chinese or Japanese, the sentence around it goes too. Yori has no server and collects no data.',
-  'onboarding.selectTitle': 'Select & Translate',
-  'onboarding.selectDesc':
-    'Select any text on a webpage and click the Yori icon to get instant translations with context-aware explanations.',
-  'onboarding.moreTitle': 'More Features',
-  'onboarding.moreDesc':
-    'Click the Yori icon in your browser toolbar anytime to translate, polish your writing, or summarize content.',
-  'onboarding.next': 'Next',
-  'onboarding.getStarted': 'Get Started',
+  'onboarding.tryTitle': 'Try it out',
+  'onboarding.tryDescription':
+    'Select text on any page and the Yori icon appears next to it. Click this one to see what you get.',
+  'onboarding.sample':
+    "Don't worry about missing the bus. It turned out to be a blessing in disguise.",
+  'onboarding.refreshNote':
+    'Refresh any tabs you already had open before using Yori there. To translate or polish your own text, click Yori in the browser toolbar.',
+  'onboarding.done': 'Done',
 
-  'error.invalidKey': 'Your API key was rejected. Check it in Yori settings.',
+  'error.invalidKey': "Your API key was rejected. Check that it's complete and still active.",
   'error.noCredits': 'Your provider account is out of credits. Check your plan with the provider.',
   'error.rateLimited':
     'Rate limit or quota reached. Wait a moment, or check your plan with the provider.',

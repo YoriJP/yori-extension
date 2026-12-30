@@ -1,464 +1,216 @@
-import { useI18n, useLocale, useSettings } from '@/hooks';
+import { useI18n, useLocale } from '@/hooks';
 import {
   checkConnection,
   getAllProviders,
   getModelsForProvider,
   getProviderDisplayInfo,
-  getThinkingConfig,
   isModelTextInput,
 } from '@/lib/ai';
-import { describeError, getThinkingLabel } from '@/lib/i18n';
+import { describeError } from '@/lib/i18n';
 import { getPrioritizedLanguageOptions } from '@/lib/lang';
-import { detectSystemLanguage } from '@/lib/types';
-import type { LangCode, ProviderId, ThinkingLevel } from '@/lib/types';
-import { cn } from '@/lib/utils';
-import { ExternalLink, Eye, EyeOff, Key, Languages, Loader2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { Button, Input, Select } from './ui';
-
-type Phase = 'setup' | 'tutorial';
+import { type LangCode, type ProviderId, type Settings, detectSystemLanguage } from '@/lib/types';
+import { ExternalLink, Eye, EyeOff } from 'lucide-react';
+import { type FormEvent, type ReactNode, useState } from 'react';
+import { Button, IconButton, Input, Select } from './ui';
 
 interface OnboardingProps {
-  initialPhase?: Phase;
-  onSetupComplete?: () => void;
-  onTutorialComplete?: () => void;
+  settings: Settings;
+  /** Called once the key works. */
+  onSubmit: (changes: Partial<Settings>) => Promise<void>;
 }
 
-export function Onboarding({ initialPhase, onSetupComplete, onTutorialComplete }: OnboardingProps) {
+/** Everything Yori needs before its first translation. The rest has defaults and lives in settings. */
+export function Onboarding({ settings, onSubmit }: OnboardingProps) {
   const t = useI18n();
-  const locale = useLocale();
-  const { settings, updateMultiple } = useSettings();
-  const [showKey, setShowKey] = useState(false);
-  const [apiKey, setApiKey] = useState('');
-  const [provider, setProvider] = useState<ProviderId>(settings.provider);
-  const [model, setModel] = useState(settings.model);
-  const [customModel, setCustomModel] = useState('');
-  const [thinkingLevel, setThinkingLevel] = useState<ThinkingLevel>('default');
-  const [checkingKey, setCheckingKey] = useState(false);
-  const [keyError, setKeyError] = useState<string | null>(null);
-
-  const hasLanguages = !!settings.nativeLanguage && !!settings.learningLanguage;
-  const hasProviderKey = !!settings.apiKeys[settings.provider];
-  const defaultPhase: Phase =
-    initialPhase ?? (hasLanguages && hasProviderKey ? 'tutorial' : 'setup');
-
-  const [phase, setPhase] = useState<Phase>(defaultPhase);
-  const [setupStep, setSetupStep] = useState(hasLanguages ? 2 : 1);
-  const [tutorialStep, setTutorialStep] = useState(1);
-
   const systemLang = detectSystemLanguage();
-  const defaultLearning = systemLang === 'en' ? 'ja' : 'en';
+
   const [nativeLanguage, setNativeLanguage] = useState<LangCode>(
-    settings.nativeLanguage || systemLang,
+    settings.nativeLanguage ?? systemLang,
   );
   const [learningLanguage, setLearningLanguage] = useState<LangCode>(
-    settings.learningLanguage || defaultLearning,
+    settings.learningLanguage ?? (systemLang === 'en' ? 'ja' : 'en'),
   );
+  const [provider, setProvider] = useState<ProviderId>(settings.provider);
+  const [customModel, setCustomModel] = useState(
+    isModelTextInput(settings.provider) ? settings.model : '',
+  );
+  const [apiKey, setApiKey] = useState(settings.apiKeys[settings.provider] ?? '');
+  const [showKey, setShowKey] = useState(false);
+  const [isChecking, setIsChecking] = useState(false);
+  const [keyError, setKeyError] = useState<string | null>(null);
 
-  const prioritizedOptions = getPrioritizedLanguageOptions(locale);
-
-  const providerOptions = Object.entries(getAllProviders()).map(([id, config]) => ({
+  const languageOptions = getPrioritizedLanguageOptions(useLocale());
+  const providerOptions = Object.entries(getAllProviders()).map(([id, { name }]) => ({
     value: id,
-    label: config.name,
+    label: name,
   }));
+  const { name: providerName, keyUrl } = getProviderDisplayInfo(provider);
+  const needsModelName = isModelTextInput(provider);
 
-  const models = getModelsForProvider(provider);
-  const useTextInput = isModelTextInput(provider);
-
-  const providerDisplayInfo = getProviderDisplayInfo(provider);
-
-  useEffect(() => {
-    setApiKey(settings.apiKeys[provider] || '');
-    setKeyError(null);
-  }, [provider, settings.apiKeys]);
-
-  useEffect(() => {
-    if (models.length > 0 && !models.some((m) => m.id === model)) {
-      setModel(models[0].id);
-    }
-    if (useTextInput) {
-      setCustomModel(model);
-    }
-  }, [models, model, useTextInput]);
-
-  const handleContinue = async () => {
-    await updateMultiple({
-      nativeLanguage,
-      learningLanguage,
-    });
-    setSetupStep(2);
-  };
-
-  const handleComplete = async () => {
-    const finalModel = useTextInput ? customModel : model;
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
     const key = apiKey.trim();
-    setCheckingKey(true);
+    const models = getModelsForProvider(provider);
+    const model = needsModelName
+      ? customModel.trim()
+      : (models.find(({ id }) => id === settings.model) ?? models[0]).id;
+
+    setIsChecking(true);
     setKeyError(null);
     try {
-      await checkConnection({
+      await checkConnection({ provider, model, apiKey: key, baseUrl: settings.baseUrl });
+      await onSubmit({
+        nativeLanguage,
+        learningLanguage,
         provider,
-        model: finalModel,
-        apiKey: key,
-        baseUrl: settings.baseUrl,
+        model,
+        apiKeys: { ...settings.apiKeys, [provider]: key },
       });
     } catch (err) {
       setKeyError(describeError(err, t));
-      return;
     } finally {
-      setCheckingKey(false);
+      setIsChecking(false);
     }
-
-    await updateMultiple({
-      provider,
-      model: finalModel,
-      thinkingLevel: thinkingConfig ? thinkingLevel : 'default',
-      apiKeys: {
-        ...settings.apiKeys,
-        [provider]: key,
-      },
-    });
-    setPhase('tutorial');
-    onSetupComplete?.();
   };
-
-  const handleTutorialNext = () => setTutorialStep((prev) => prev + 1);
-  const handleTutorialBack = () => setTutorialStep((prev) => prev - 1);
-
-  const handleTutorialComplete = () => {
-    if (onTutorialComplete) {
-      onTutorialComplete();
-      return;
-    }
-    window.close();
-  };
-
-  const hasValidKey = apiKey.trim().length > 0;
-
-  const thinkingConfig = getThinkingConfig(useTextInput ? customModel : model);
-
-  const thinkingOptions = thinkingConfig
-    ? [
-        { value: 'default', label: t('common.default') },
-        ...Object.keys(thinkingConfig)
-          .filter((k) => k !== 'type')
-          .map((level) => ({ value: level, label: getThinkingLabel(level, t) })),
-      ]
-    : [];
-
-  const tutorialSteps = [
-    {
-      video: browser.runtime.getURL('/videos/select-text.webm'),
-      title: t('onboarding.selectTitle'),
-      description: t('onboarding.selectDesc'),
-    },
-    {
-      video: browser.runtime.getURL('/videos/click-toolbar.webm'),
-      title: t('onboarding.moreTitle'),
-      description: t('onboarding.moreDesc'),
-    },
-  ];
 
   return (
-    <div className="font-sans flex flex-col h-full bg-background text-foreground rounded-lg overflow-hidden border border-border">
-      {phase === 'setup' && (
-        <div className="flex flex-col h-full max-w-md mx-auto w-full py-8 px-6">
-          {/* Progress */}
-          <div className="flex items-center gap-2 mb-8">
-            <div
-              className={cn(
-                'h-1 flex-1 rounded-full transition-all',
-                setupStep >= 1 ? 'bg-accent' : 'bg-muted',
-              )}
+    <form onSubmit={submit} className="mx-auto w-full max-w-md">
+      <h1 className="text-2xl font-semibold tracking-tight">{t('onboarding.title')}</h1>
+      <p className="mt-1.5 text-muted-foreground">{t('onboarding.description')}</p>
+
+      <div className="card-shadow mt-6 space-y-4 rounded-[22px] bg-surface p-6">
+        <div className="grid grid-cols-2 gap-3">
+          <Field id="onboard-native-lang" label={t('onboarding.iSpeak')}>
+            <Select
+              id="onboard-native-lang"
+              options={languageOptions}
+              value={nativeLanguage}
+              onChange={(value) => setNativeLanguage(value as LangCode)}
+              className="bg-surface-highlight/60"
             />
-            <div
-              className={cn(
-                'h-1 flex-1 rounded-full transition-all',
-                setupStep >= 2 ? 'bg-accent' : 'bg-muted',
-              )}
+          </Field>
+          <Field id="onboard-learning-lang" label={t('onboarding.imLearning')}>
+            <Select
+              id="onboard-learning-lang"
+              options={languageOptions}
+              value={learningLanguage}
+              onChange={(value) => setLearningLanguage(value as LangCode)}
+              className="bg-surface-highlight/60"
             />
-          </div>
-
-          <div className="flex-1 flex flex-col justify-center">
-            {setupStep === 1 && (
-              <div className="space-y-8">
-                <div className="text-center space-y-2">
-                  <div className="w-12 h-12 bg-surface rounded-lg flex items-center justify-center mx-auto mb-4">
-                    <Languages className="w-6 h-6 text-accent" />
-                  </div>
-                  <h1 className="text-2xl font-semibold text-foreground">
-                    {t('onboarding.chooseLanguages')}
-                  </h1>
-                  <p className="text-muted-foreground">{t('onboarding.chooseLanguagesDesc')}</p>
-                </div>
-
-                <div className="space-y-4">
-                  <div className="flex flex-col gap-1">
-                    <label
-                      htmlFor="onboard-native-lang"
-                      className="text-xs font-medium uppercase tracking-wider text-muted-foreground ml-1"
-                    >
-                      {t('onboarding.iSpeak')}
-                    </label>
-                    <Select
-                      id="onboard-native-lang"
-                      options={prioritizedOptions}
-                      value={nativeLanguage}
-                      onChange={(v) => setNativeLanguage(v as LangCode)}
-                      className="h-11 bg-surface border-border text-foreground rounded-lg"
-                    />
-                  </div>
-
-                  <div className="flex flex-col gap-1">
-                    <label
-                      htmlFor="onboard-learning-lang"
-                      className="text-xs font-medium uppercase tracking-wider text-muted-foreground ml-1"
-                    >
-                      {t('onboarding.imLearning')}
-                    </label>
-                    <Select
-                      id="onboard-learning-lang"
-                      options={prioritizedOptions}
-                      value={learningLanguage}
-                      onChange={(v) => setLearningLanguage(v as LangCode)}
-                      className="h-11 bg-surface border-border text-foreground rounded-lg"
-                    />
-                  </div>
-                </div>
-
-                <Button
-                  onClick={handleContinue}
-                  className="w-full h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-lg"
-                >
-                  {t('onboarding.continue')}
-                </Button>
-              </div>
-            )}
-
-            {setupStep === 2 && (
-              <div className="space-y-8">
-                <div className="text-center space-y-2">
-                  <div className="w-12 h-12 bg-surface rounded-lg flex items-center justify-center mx-auto mb-4">
-                    <Key className="w-6 h-6 text-accent" />
-                  </div>
-                  <h1 className="text-2xl font-semibold text-foreground">
-                    {t('onboarding.apiConfig')}
-                  </h1>
-                  <p className="text-muted-foreground">{t('onboarding.apiConfigDesc')}</p>
-                </div>
-
-                <div className="space-y-4">
-                  <div className="flex flex-col gap-1">
-                    <label
-                      htmlFor="onboard-provider"
-                      className="text-xs font-medium uppercase tracking-wider text-muted-foreground ml-1"
-                    >
-                      {t('common.provider')}
-                    </label>
-                    <Select
-                      id="onboard-provider"
-                      options={providerOptions}
-                      value={provider}
-                      onChange={(v) => setProvider(v as ProviderId)}
-                      className="h-11 bg-surface border-border text-foreground rounded-lg"
-                    />
-                  </div>
-
-                  <div className="flex flex-col gap-1">
-                    <div className="flex items-center justify-between ml-1">
-                      <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                        {t('common.apiKey')}
-                      </span>
-                      {providerDisplayInfo.keyUrl && (
-                        <a
-                          href={providerDisplayInfo.keyUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs text-accent hover:text-accent/80 flex items-center gap-1 transition-colors"
-                        >
-                          {t('common.getKey')} <ExternalLink className="w-3 h-3" />
-                        </a>
-                      )}
-                    </div>
-                    <div className="relative">
-                      <Input
-                        type={showKey ? 'text' : 'password'}
-                        value={apiKey}
-                        onChange={(e) => {
-                          setApiKey(e.target.value);
-                          setKeyError(null);
-                        }}
-                        placeholder={t('common.enterApiKey')}
-                        className="h-11 pr-10 bg-surface border-border text-foreground placeholder:text-muted-foreground rounded-lg font-mono text-sm"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowKey(!showKey)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                      >
-                        {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col gap-1">
-                    <label
-                      htmlFor="onboard-model"
-                      className="text-xs font-medium uppercase tracking-wider text-muted-foreground ml-1"
-                    >
-                      {t('common.model')}
-                    </label>
-                    {useTextInput ? (
-                      <Input
-                        id="onboard-model"
-                        type="text"
-                        value={customModel}
-                        onChange={(e) => setCustomModel(e.target.value)}
-                        placeholder={t('common.enterModelName')}
-                        className="h-11 bg-surface border-border text-foreground rounded-lg"
-                      />
-                    ) : (
-                      <Select
-                        id="onboard-model"
-                        options={models.map((m) => ({ value: m.id, label: m.name }))}
-                        value={model}
-                        onChange={setModel}
-                        disabled={models.length === 0}
-                        className="h-11 bg-surface border-border text-foreground rounded-lg"
-                        placeholder={t('common.selectModel')}
-                      />
-                    )}
-                  </div>
-
-                  {thinkingConfig && (
-                    <div className="flex flex-col gap-1">
-                      <label
-                        htmlFor="onboard-thinking"
-                        className="text-xs font-medium uppercase tracking-wider text-muted-foreground ml-1"
-                      >
-                        {t('common.thinkingLevel')}
-                      </label>
-                      <Select
-                        id="onboard-thinking"
-                        options={thinkingOptions}
-                        value={thinkingLevel}
-                        onChange={(v) => setThinkingLevel(v as ThinkingLevel)}
-                        className="h-11 bg-surface border-border text-foreground rounded-lg"
-                      />
-                    </div>
-                  )}
-                </div>
-
-                <div className="space-y-3">
-                  {keyError && <p className="text-sm text-destructive text-center">{keyError}</p>}
-                  <Button
-                    onClick={handleComplete}
-                    disabled={!hasValidKey || checkingKey}
-                    className="w-full h-11 gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {checkingKey ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" /> {t('onboarding.checkingKey')}
-                      </>
-                    ) : (
-                      t('onboarding.completeSetup')
-                    )}
-                  </Button>
-                  <p className="text-xs text-muted-foreground text-center">
-                    {t('onboarding.privacy', { provider: providerDisplayInfo.name })}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setSetupStep(1)}
-                    className="w-full text-sm text-muted-foreground hover:text-foreground py-2 transition-colors"
-                  >
-                    {t('common.back')}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
+          </Field>
         </div>
-      )}
 
-      {phase === 'tutorial' && (
-        <div className="flex flex-col h-full bg-background">
-          {/* Progress */}
-          <div className="flex items-center gap-2 px-6 md:px-14 pt-8 md:pt-12 pb-4">
-            {tutorialSteps.map((step, index) => (
-              <button
-                key={step.title}
-                type="button"
-                onClick={() => setTutorialStep(index + 1)}
-                className={cn(
-                  'h-1 flex-1 rounded-full transition-all',
-                  tutorialStep >= index + 1 ? 'bg-accent' : 'bg-muted hover:bg-muted/80',
-                )}
-              />
-            ))}
-          </div>
+        <Field
+          id="onboard-provider"
+          label={t('common.provider')}
+          hint={provider === 'google' && t('onboarding.googleHint')}
+        >
+          <Select
+            id="onboard-provider"
+            options={providerOptions}
+            value={provider}
+            onChange={(value) => {
+              setProvider(value as ProviderId);
+              setApiKey(settings.apiKeys[value as ProviderId] ?? '');
+              setKeyError(null);
+            }}
+            className="bg-surface-highlight/60"
+          />
+        </Field>
 
-          {/* Content */}
-          <div className="flex-1 px-6 md:px-14 py-6 flex items-center overflow-hidden">
-            <div className="w-full grid md:grid-cols-2 gap-6 md:gap-10 items-start">
-              {/* Video */}
-              <div className="rounded-lg overflow-hidden bg-surface">
-                <video
-                  key={tutorialSteps[tutorialStep - 1].video}
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                  className="w-full aspect-[4/3] object-cover"
-                >
-                  <source src={tutorialSteps[tutorialStep - 1].video} type="video/webm" />
-                </video>
-              </div>
+        {needsModelName && (
+          <Field id="onboard-model" label={t('common.model')}>
+            <Input
+              id="onboard-model"
+              value={customModel}
+              onChange={(e) => setCustomModel(e.target.value)}
+              placeholder={t('common.enterModelName')}
+              className="bg-surface-highlight/60"
+            />
+          </Field>
+        )}
 
-              {/* Text */}
-              <div className="flex flex-col gap-4 md:gap-5 pt-2">
-                <h2 className="text-2xl md:text-4xl font-semibold text-foreground tracking-tight">
-                  {tutorialSteps[tutorialStep - 1].title}
-                </h2>
-                <p className="text-base md:text-lg text-muted-foreground leading-relaxed">
-                  {tutorialSteps[tutorialStep - 1].description}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Navigation */}
-          <div className="px-6 md:px-14 pt-4 pb-8 md:pb-12">
-            <div className="flex items-center justify-between">
-              <Button
-                variant="secondary"
-                size="lg"
-                onClick={handleTutorialBack}
-                className={cn(tutorialStep === 1 && 'opacity-0 pointer-events-none')}
+        <Field
+          id="onboard-key"
+          label={t('common.apiKey')}
+          action={
+            keyUrl && (
+              <a
+                href={keyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1 text-[13px] font-medium text-tag-foreground hover:underline"
               >
-                {t('common.back')}
-              </Button>
-
-              {tutorialStep < tutorialSteps.length ? (
-                <Button
-                  size="lg"
-                  onClick={handleTutorialNext}
-                  className="bg-primary hover:bg-primary/90 text-primary-foreground"
-                >
-                  {t('onboarding.next')}
-                </Button>
-              ) : (
-                <Button
-                  size="lg"
-                  onClick={handleTutorialComplete}
-                  className="bg-accent hover:bg-accent/90 text-accent-foreground"
-                >
-                  {t('onboarding.getStarted')}
-                </Button>
-              )}
-            </div>
+                {t('common.getKey')} <ExternalLink className="size-3" />
+              </a>
+            )
+          }
+        >
+          <div className="relative">
+            <Input
+              id="onboard-key"
+              type={showKey ? 'text' : 'password'}
+              autoComplete="off"
+              value={apiKey}
+              onChange={(e) => {
+                setApiKey(e.target.value);
+                setKeyError(null);
+              }}
+              placeholder={t('common.enterApiKey')}
+              className="bg-surface-highlight/60 pr-10"
+            />
+            <IconButton
+              icon={showKey ? EyeOff : Eye}
+              label={showKey ? t('common.hideApiKey') : t('common.showApiKey')}
+              onClick={() => setShowKey(!showKey)}
+              className="absolute top-0.5 right-0.5 text-muted-foreground"
+            />
           </div>
-        </div>
-      )}
+          {keyError && (
+            <p role="alert" className="mt-1.5 text-[13px] text-destructive">
+              {keyError}
+            </p>
+          )}
+        </Field>
+
+        <Button
+          type="submit"
+          variant="action"
+          size="lg"
+          isLoading={isChecking}
+          disabled={!apiKey.trim() || (needsModelName && !customModel.trim())}
+          className="w-full rounded-full text-sm"
+        >
+          {isChecking ? t('onboarding.checkingKey') : t('onboarding.completeSetup')}
+        </Button>
+      </div>
+
+      <p className="mt-4 text-[13px] text-pretty text-muted-foreground">
+        {t('onboarding.privacy', { provider: providerName })}
+      </p>
+    </form>
+  );
+}
+
+interface FieldProps {
+  id: string;
+  label: string;
+  hint?: ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
+}
+
+function Field({ id, label, hint, action, children }: FieldProps) {
+  return (
+    <div>
+      <div className="mb-1.5 flex items-center justify-between">
+        <label htmlFor={id} className="text-[13px] font-medium">
+          {label}
+        </label>
+        {action}
+      </div>
+      {children}
+      {hint && <p className="mt-1.5 text-[13px] text-muted-foreground">{hint}</p>}
     </div>
   );
 }

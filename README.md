@@ -21,7 +21,7 @@ AI translation and summaries in your browser, with your own API key.
    folder you will keep.
 2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and pick the
    folder.
-3. On the setup page, choose your languages and paste your API key.
+3. On the setup page, choose your languages, paste your API key, and try your first translation.
 
 **To update:** unzip the new release over the same folder, then click reload on Yori in
 `chrome://extensions`. Your settings and key stay.

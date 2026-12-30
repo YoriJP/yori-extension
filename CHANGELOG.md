@@ -26,6 +26,7 @@ can do or will notice, not how the code changed.
 - Your work stays put: clicking the page no longer closes a summary, and the popup keeps what you
   typed. Escape closes one thing at a time.
 - Switching between Translate and Polish and back shows the finished answer without paying again.
+- Setup is one short page, and ends with a real translation to try.
 - Errors now offer Open settings or Retry, whichever can help.
 
 ## 0.12.0-beta

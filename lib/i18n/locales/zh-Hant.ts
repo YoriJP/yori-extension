@@ -121,26 +121,24 @@ export const zhHant: Messages = {
   'contextMenu.translate': '使用 Yori 翻譯',
   'contextMenu.summarize': '使用 Yori 摘要這個頁面',
 
-  'onboarding.chooseLanguages': '選擇語言',
-  'onboarding.chooseLanguagesDesc': '選擇你的母語，以及正在學習的語言。',
+  'onboarding.title': '設定 Yori',
+  'onboarding.description': '選擇語言並加入 API 金鑰，之後隨時可以更改。',
   'onboarding.iSpeak': '我的母語',
   'onboarding.imLearning': '我正在學',
-  'onboarding.continue': '繼續',
-  'onboarding.apiConfig': 'API 設定',
-  'onboarding.apiConfigDesc': '推薦使用 Google AI，免費額度充足。',
+  'onboarding.googleHint': '推薦使用，Google AI 提供免費額度。',
   'onboarding.checkingKey': '正在檢查金鑰…',
-  'onboarding.completeSetup': '完成設定',
+  'onboarding.completeSetup': '繼續',
   'onboarding.privacy':
     '你翻譯或摘要的文字會使用你的金鑰直接傳送給 {provider}。如果無法判斷詞語是中文還是日文，也會一併傳送所在的句子。Yori 沒有伺服器，也不收集任何資料。',
-  'onboarding.selectTitle': '選取即翻譯',
-  'onboarding.selectDesc':
-    '在網頁上選取任何文字，點一下 Yori 圖示，就能立即取得翻譯和依上下文的解說。',
-  'onboarding.moreTitle': '更多功能',
-  'onboarding.moreDesc': '隨時點選瀏覽器工具列上的 Yori 圖示，即可翻譯、潤飾文字或摘要內容。',
-  'onboarding.next': '下一步',
-  'onboarding.getStarted': '開始使用',
+  'onboarding.tryTitle': '試試看',
+  'onboarding.tryDescription':
+    '在任何網頁選取文字，旁邊就會出現 Yori 圖示。點選下面這個圖示看看效果。',
+  'onboarding.sample': '塞翁失馬，焉知非福，這次沒成功也許是好事。',
+  'onboarding.refreshNote':
+    '已經開啟的分頁需要重新整理後才能使用 Yori。想翻譯或潤飾自己寫的文字，請點選瀏覽器工具列上的 Yori。',
+  'onboarding.done': '完成',
 
-  'error.invalidKey': 'API 金鑰遭到拒絕。請到 Yori 設定中檢查。',
+  'error.invalidKey': 'API 金鑰遭到拒絕。請檢查是否完整，以及是否仍然有效。',
   'error.noCredits': '你的供應商帳戶額度已用完。請向供應商確認你的方案。',
   'error.rateLimited': '已達到速率限制或配額上限。請稍候，或向供應商確認你的方案。',
   'error.modelNotFound': '你的金鑰無法使用這個模型。請在 Yori 設定中選擇其他模型。',
