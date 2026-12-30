@@ -14,7 +14,7 @@ SUMMARIZE
 • Summarize a YouTube video from its transcript.
 
 LISTEN
-• Hear the original text or the translation read aloud.
+• Hear the language you're learning read aloud.
 
 YOUR KEY, YOUR PROVIDER
 • Use Google AI (free tier available), OpenAI, or OpenRouter.

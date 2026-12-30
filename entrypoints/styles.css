@@ -18,6 +18,13 @@
   --color-destructive: var(--destructive);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-action: var(--action);
+  --color-action-foreground: var(--action-foreground);
+  --color-note: var(--note);
+  --color-note-border: var(--note-border);
+  --color-tag: var(--tag);
+  --color-tag-foreground: var(--tag-foreground);
+  --color-mark: var(--mark);
 
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
@@ -44,6 +51,14 @@
     --destructive: oklch(0.704 0.191 22.216);
     --success: oklch(0.765 0.177 163.223);
     --warning: oklch(0.879 0.169 91.605);
+    --action: oklch(0.766 0.121 256);
+    --action-foreground: oklch(0.253 0.055 256);
+    --note: oklch(0.222 0.008 275);
+    --note-border: oklch(0.32 0.012 275);
+    --tag: oklch(0.386 0.069 256);
+    --tag-foreground: oklch(0.928 0.035 258);
+    --mark: oklch(0.386 0.069 256);
+    --card-shadow: 0 0 0 1px oklch(1 0 none / 0.13), 0 28px 56px -16px oklch(0 0 none / 0.6);
     --radius: 0.75rem;
   }
 
@@ -66,6 +81,16 @@
     --color-destructive: oklch(0.577 0.245 27.325);
     --color-success: oklch(0.596 0.145 163.225);
     --color-warning: oklch(0.666 0.179 58.318);
+    --color-action: oklch(0.537 0.187 258);
+    --color-action-foreground: oklch(1 0 none);
+    --color-note: oklch(0.971 0.007 258);
+    --color-note-border: oklch(0.935 0.012 258);
+    --color-tag: oklch(0.915 0.036 257);
+    --color-tag-foreground: oklch(0.375 0.12 258);
+    --color-mark: oklch(0.944 0.026 257);
+    --card-shadow:
+      0 0 0 0.5px oklch(0.2 0.03 280 / 0.12), 0 1px 2px oklch(0.2 0.03 280 / 0.04),
+      0 8px 20px -6px oklch(0.2 0.03 280 / 0.1), 0 28px 56px -20px oklch(0.2 0.03 280 / 0.26);
   }
 
   body {
@@ -75,17 +100,44 @@
 
 @layer utilities {
   .animate-in {
-    animation: animate-in 0.15s ease-out forwards;
+    animation: animate-in 0.15s ease-out;
   }
 
   @keyframes animate-in {
     from {
       opacity: 0;
-      transform: translateY(2px);
+      /* Not transform, which would override the one that positions a popover. */
+      translate: 0 2px;
     }
-    to {
-      opacity: 1;
-      transform: translateY(0);
+  }
+
+  .card-shadow {
+    box-shadow: var(--card-shadow);
+  }
+
+  /* Fades text that scrolls out of view. The padding keeps the last line clear of the fade. */
+  .fade-bottom {
+    padding-bottom: 12px;
+    margin-bottom: -6px;
+    mask-image: linear-gradient(to bottom, black calc(100% - 20px), transparent);
+  }
+
+  /* No end state: a lingering transform would trap the fixed-position word lookup inside the card. */
+  .animate-rise {
+    animation: rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-rise,
+    .animate-in {
+      animation: none;
     }
   }
 

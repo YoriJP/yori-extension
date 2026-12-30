@@ -1,4 +1,5 @@
 import { YoriCard } from '@/components/YoriCard';
+import { SkeletonLines } from '@/components/ui';
 import { getSettings } from '@/lib/storage';
 import { type SelectionContext, type Settings, type TranslateMode, isSetUp } from '@/lib/types';
 import { useEffect, useState } from 'react';
@@ -7,6 +8,7 @@ interface TranslateCardProps {
   initialText: string;
   initialContext?: SelectionContext;
   initialMode: TranslateMode;
+  onTextChange?: (text: string) => void;
   onClose: () => void;
   onOpenSettings: () => void;
 }
@@ -35,15 +37,12 @@ export function TranslateCard({ onClose, onOpenSettings, ...props }: TranslateCa
     };
   }, []);
 
-  if (!settings) return null;
-  return (
-    <YoriCard
-      {...props}
-      settings={settings}
-      onClose={onClose}
-      onOpenSettings={onOpenSettings}
-      showCloseButton={false}
-      showSettingsIcon={false}
-    />
-  );
+  if (!settings) {
+    return (
+      <div className="px-6 pt-[22px] pb-[52px]">
+        <SkeletonLines />
+      </div>
+    );
+  }
+  return <YoriCard {...props} layout="page" settings={settings} onOpenSettings={onOpenSettings} />;
 }

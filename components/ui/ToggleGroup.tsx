@@ -13,6 +13,8 @@ export interface ToggleGroupProps<T extends string> {
   onValueChange: (value: T) => void;
   disabled?: boolean;
   size?: 'sm' | 'default';
+  /** `plain` has no tray, for sitting in a row with other actions. */
+  variant?: 'tray' | 'plain';
   className?: string;
 }
 
@@ -22,10 +24,11 @@ export function ToggleGroup<T extends string>({
   onValueChange,
   disabled = false,
   size = 'default',
+  variant = 'tray',
   className,
 }: ToggleGroupProps<T>) {
   return (
-    <div className={cn('flex bg-surface p-1 rounded-lg', className)}>
+    <div className={cn('flex', variant === 'tray' && 'bg-surface p-1 rounded-lg', className)}>
       {options.map((option) => {
         const isSelected = value === option.value;
         const Icon = option.icon;
@@ -38,10 +41,17 @@ export function ToggleGroup<T extends string>({
             onClick={() => onValueChange(option.value)}
             disabled={disabled}
             className={cn(
-              'flex items-center justify-center gap-2 rounded-md font-medium transition-all',
-              size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-xs',
+              'flex items-center justify-center gap-2 font-medium transition-colors whitespace-nowrap',
+              variant === 'plain'
+                ? 'h-7 rounded-full px-2.5 text-[13px]'
+                : cn('rounded-md text-xs', size === 'sm' ? 'px-2.5 py-1' : 'px-3 py-1.5'),
               isSelected
-                ? 'bg-surface-highlight text-foreground shadow-sm'
+                ? cn(
+                    'text-foreground',
+                    variant === 'tray'
+                      ? 'bg-surface-highlight shadow-sm'
+                      : 'bg-surface-highlight/70',
+                  )
                 : 'text-muted-foreground hover:text-foreground',
               disabled && 'opacity-50 cursor-not-allowed',
             )}

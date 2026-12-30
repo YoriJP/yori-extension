@@ -23,6 +23,8 @@ export function fakePage() {
   const matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
   Object.assign(window, { matchMedia, getComputedStyle: () => ({}) });
   const { document, Element, HTMLTextAreaElement } = window;
+  // linkedom has no layout or language of its own.
+  Object.assign(window, { getComputedStyle: () => ({}) });
   const replacements = {
     window,
     document,

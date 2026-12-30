@@ -1,16 +1,19 @@
 import { useI18n } from '@/hooks';
-import { cn, copyRichText, copyText } from '@/lib/utils';
+import { copyRichText, copyText } from '@/lib/utils';
 import { Check, Copy } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Button } from './Button';
+import { IconButton } from './IconButton';
 
 interface CopyButtonProps {
   getText: () => string;
   /** Rendered HTML, so pasting into rich text editors keeps formatting. */
   getHtml?: () => string;
-  size?: 'sm' | 'md';
+  /** Shows the word, for when copying is the main thing to do. */
+  labeled?: boolean;
 }
 
-export function CopyButton({ getText, getHtml, size = 'sm' }: CopyButtonProps) {
+export function CopyButton({ getText, getHtml, labeled = false }: CopyButtonProps) {
   const t = useI18n();
   const [copied, setCopied] = useState(false);
 
@@ -28,24 +31,13 @@ export function CopyButton({ getText, getHtml, size = 'sm' }: CopyButtonProps) {
     if (success) setCopied(true);
   };
 
-  const iconClassName = size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4';
-
-  return (
-    <button
-      type="button"
-      onClick={handleCopy}
-      className={cn(
-        'transition-colors text-muted-foreground hover:text-foreground hover:bg-muted',
-        size === 'sm' ? 'p-1.5 rounded-md' : 'p-2 rounded-lg',
-      )}
-      title={copied ? t('common.copied') : t('common.copy')}
-      aria-label={copied ? t('common.copied') : t('common.copy')}
-    >
-      {copied ? (
-        <Check className={cn(iconClassName, 'text-success')} />
-      ) : (
-        <Copy className={iconClassName} />
-      )}
-    </button>
-  );
+  const label = copied ? t('common.copied') : t('common.copy');
+  if (labeled) {
+    return (
+      <Button variant="action" size="pill" onClick={handleCopy}>
+        {label}
+      </Button>
+    );
+  }
+  return <IconButton icon={copied ? Check : Copy} label={label} onClick={handleCopy} />;
 }

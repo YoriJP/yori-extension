@@ -109,6 +109,17 @@ describe('translate with an unclear source language', () => {
     expect(output.targetLang).toBe('ja');
   });
 
+  it("uses the card's languages when settings have changed since it opened", async () => {
+    replyWith({ translation: 'Bonjour, comment allez-vous ?' });
+    const output = await translate({
+      text: 'Hello, how are you today?',
+      mode: 'translate',
+      userLangs: { nativeLanguage: 'en', learningLanguage: 'fr' },
+    });
+
+    expect(output.targetLang).toBe('fr');
+  });
+
   it('keeps a target the user picked', async () => {
     replyWith({ sourceLang: 'ja', translation: 'study', pronunciation: '' });
     const output = await translate({

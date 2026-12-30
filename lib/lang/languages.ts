@@ -54,6 +54,12 @@ export function getLanguageOptions(
   });
 }
 
+/** The name alone, in the interface language. */
+export function getShortLanguageName(code: LangCode, locale: Locale): string {
+  if (locale === 'en') return languages[code].name;
+  return new Intl.DisplayNames([locale], { type: 'language' }).of(code) ?? languages[code].name;
+}
+
 export function getLanguageName(code: LangCode): string {
   return languages[code]?.name || code;
 }

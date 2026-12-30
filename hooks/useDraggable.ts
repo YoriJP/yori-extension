@@ -9,8 +9,11 @@ interface UseDraggableOptions {
   initialX: number;
   initialY: number;
   width: number;
+  /** Height to leave room for before the element's own is known. */
   height: number;
   edgePadding?: number;
+  /** Called when the user drags the element. */
+  onMove?: () => void;
 }
 
 const INTERACTIVE_SELECTORS = 'button, a, input, textarea, [data-disable-drag]';
@@ -30,12 +33,15 @@ export function useDraggable({
   width,
   height,
   edgePadding = 12,
+  onMove,
 }: UseDraggableOptions) {
-  const wrapperRef = useRef<HTMLDivElement>(null);
+  const wrapperRef = useRef<HTMLElement>(null);
   const dragHandleRef = useRef<HTMLDivElement>(null);
 
   const sizeRef = useRef({ width, height });
   const positionRef = useRef<Position>({ x: 0, y: 0 });
+  const onMoveRef = useRef(onMove);
+  onMoveRef.current = onMove;
   const dragRef = useRef({ isDragging: false, offset: { x: 0, y: 0 } });
 
   const [position, setPosition] = useState<Position>(() => {
@@ -45,6 +51,8 @@ export function useDraggable({
   });
 
   const setPositionSafe = useCallback((next: Position) => {
+    const { x, y } = positionRef.current;
+    if (next.x === x && next.y === y) return;
     positionRef.current = next;
     setPosition(next);
   }, []);
@@ -62,10 +70,7 @@ export function useDraggable({
 
     const updateSize = () => {
       const rect = el.getBoundingClientRect();
-      const nextSize = {
-        width: Math.max(width, rect.width),
-        height: Math.max(height, rect.height),
-      };
+      const nextSize = { width: rect.width, height: rect.height };
       sizeRef.current = nextSize;
       setPositionSafe(clamp(positionRef.current.x, positionRef.current.y, nextSize));
     };
@@ -74,7 +79,7 @@ export function useDraggable({
     const ro = new ResizeObserver(updateSize);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [width, height, clamp, setPositionSafe]);
+  }, [clamp, setPositionSafe]);
 
   // Re-clamp on viewport resize
   useLayoutEffect(() => {
@@ -104,6 +109,7 @@ export function useDraggable({
 
     const onPointerMove = (e: PointerEvent) => {
       if (!dragRef.current.isDragging) return;
+      onMoveRef.current?.();
       setPositionSafe(
         clamp(e.clientX - dragRef.current.offset.x, e.clientY - dragRef.current.offset.y),
       );

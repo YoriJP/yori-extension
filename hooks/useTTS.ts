@@ -47,9 +47,11 @@ export function useTTS(): UseTTSReturn {
   }, []);
 
   const stop = useCallback(() => {
-    controllerRef.current?.abort();
-    controllerRef.current = null;
-    stopSpeaking();
+    if (controllerRef.current) {
+      controllerRef.current.abort();
+      controllerRef.current = null;
+      stopSpeaking();
+    }
     setIsSpeaking(false);
     setError(null);
   }, []);

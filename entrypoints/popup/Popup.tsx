@@ -43,24 +43,24 @@ export function Popup() {
 
   if (!card) {
     return (
-      <div className="font-sans w-[480px] h-[200px] bg-background flex items-center justify-center">
+      <div className="font-sans w-[400px] h-[200px] bg-surface flex items-center justify-center">
         <span className="text-muted-foreground">{t('common.loading')}</span>
       </div>
     );
   }
 
   return (
-    <div className="font-sans w-[480px]">
+    <div className="font-sans w-[400px]">
       {showSettings && <InlineSettings onBack={openCard} onStart={openCard} />}
       <div hidden={showSettings}>
         <YoriCard
           key={card.id}
+          layout="popup"
           settings={card.settings}
           initialText={card.draft}
           translateOnOpen={false}
           onTextChange={savePopupDraft}
           onOpenSettings={() => setShowSettings(true)}
-          showCloseButton={false}
         />
       </div>
     </div>

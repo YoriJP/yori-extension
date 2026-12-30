@@ -102,7 +102,7 @@ it("doesn't repeat a word lookup when settings change", async () => {
   await openCard();
   Object.assign(editor(), { value: DRAFT, selectionStart: 0, selectionEnd: 2 });
   await press(editor(), 'mouseup');
-  await press(button('Lookup'), 'mousedown');
+  await press(button('Lookup'), 'click');
   await changeSettings({ nativeLanguage: 'fr' });
 
   expect(page.sent.map(({ text, context }) => [text, context])).toEqual([['まだ', DRAFT]]);

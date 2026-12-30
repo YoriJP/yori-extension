@@ -91,6 +91,7 @@ export type {
   ContextWordResult,
   SimpleContextWordResult,
   TranslateResult,
+  Insight,
 } from './ai/schemas';
 
 // Alias for backward compatibility
