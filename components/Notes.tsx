@@ -43,7 +43,9 @@ export function LearningNotes({ examples, insights }: NoteList) {
       {examples.map((example, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: entries only ever grow in place.
         <div key={`example-${index}`}>
-          <div className="text-[14.5px] text-foreground/90">{example.sentence}</div>
+          <div data-example className="text-[14.5px] text-foreground/90">
+            {example.sentence}
+          </div>
           <div>{example.translation}</div>
         </div>
       ))}
@@ -51,7 +53,10 @@ export function LearningNotes({ examples, insights }: NoteList) {
         // biome-ignore lint/suspicious/noArrayIndexKey: entries only ever grow in place.
         <div key={`insight-${index}`}>
           {insight.phrase && (
-            <div className="mb-1.5 -ml-px w-fit rounded-md bg-tag px-[7px] py-0.5 font-medium leading-[1.4] text-tag-foreground">
+            <div
+              data-phrase
+              className="mb-1.5 -ml-px w-fit rounded-md bg-tag px-[7px] py-0.5 font-medium leading-[1.4] text-tag-foreground"
+            >
               {insight.phrase}
             </div>
           )}

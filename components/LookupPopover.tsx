@@ -5,8 +5,8 @@ import { Search } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { LearningNotes, NotesArea, getNotes } from './Notes';
 
-// Matches the popover's max-h-[min(20rem,calc(100vh-16px))] content area plus padding.
-const POPOVER_MAX_HEIGHT = 344;
+// Matches the popover's max-h class.
+const POPOVER_MAX_HEIGHT = 320;
 
 export function LookupPopover({
   text,
@@ -76,7 +76,7 @@ export function LookupPopover({
       ? rect.top - 8
       : Math.min(rect.bottom + 8, window.innerHeight - POPOVER_MAX_HEIGHT - 8);
   const safeLeft = isValidRect
-    ? Math.min(Math.max(140, rect.left + rect.width / 2), window.innerWidth - 140)
+    ? Math.min(Math.max(152, rect.left + rect.width / 2), window.innerWidth - 152)
     : window.innerWidth / 2;
 
   const style: React.CSSProperties = {
@@ -91,9 +91,12 @@ export function LookupPopover({
     <div
       ref={containerRef}
       style={style}
-      className="card-shadow animate-in fade-in flex max-h-[min(20rem,calc(100vh-16px))] w-72 flex-col overflow-hidden rounded-2xl bg-surface text-foreground"
+      // Selecting or clicking in here isn't a new selection in the card, which would close this.
+      onMouseUp={(e) => e.stopPropagation()}
+      // In px: the build rewrites rem in class names, and the class would stop matching.
+      className="card-shadow animate-in fade-in custom-scrollbar max-h-[min(320px,calc(100vh-16px))] w-72 overflow-y-auto rounded-2xl bg-surface text-foreground"
     >
-      <div className="shrink-0 px-4 pt-3.5 pb-3 select-text">
+      <div className="px-4 pt-3.5 pb-3 select-text">
         {isLoading ? (
           <output className="text-[13px] text-muted-foreground">{t('card.lookingUp')}</output>
         ) : error ? (

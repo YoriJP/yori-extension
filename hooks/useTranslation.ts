@@ -45,6 +45,8 @@ export interface Translation {
   // Derived
   outputText: string;
   hasResult: boolean;
+  /** Nothing is showing or on its way, so the next step is the user's. */
+  isIdle: boolean;
   isWordMode: boolean;
   isContextMode: boolean;
 }
@@ -111,7 +113,7 @@ export function useTranslation({
   // Finished results for the current text, so switching modes back doesn't pay for them again.
   const finishedRef = useRef(new Map<string, FinishedTranslation>());
   // Whether the opening text gets translated is decided once, when settings first load.
-  const hasDecidedOpeningRef = useRef(false);
+  const [hasDecidedOpening, setHasDecidedOpening] = useState(false);
   // Track previous mode for tab change detection
   const prevModeRef = useRef<TranslateMode>(initialMode);
   // Track user-initiated language changes from dropdowns
@@ -321,10 +323,10 @@ export function useTranslation({
 
   // Auto-translate on initial mount when text comes from page selection
   useEffect(() => {
-    if (!isReady || hasDecidedOpeningRef.current) return;
-    hasDecidedOpeningRef.current = true;
+    if (!isReady || hasDecidedOpening) return;
+    setHasDecidedOpening(true);
     if (initialText && translateOnOpen && autoTranslate) doTranslate();
-  }, [initialText, translateOnOpen, autoTranslate, doTranslate, isReady]);
+  }, [initialText, translateOnOpen, autoTranslate, doTranslate, isReady, hasDecidedOpening]);
 
   // When the mode (tab) changes and there is text, show its finished result or auto-translate
   useEffect(() => {
@@ -383,6 +385,7 @@ export function useTranslation({
     // Derived
     outputText,
     hasResult,
+    isIdle: hasDecidedOpening && !isLoading && !result && !partialResult && !error,
     isWordMode,
     isContextMode,
   };

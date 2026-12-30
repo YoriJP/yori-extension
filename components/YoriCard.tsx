@@ -1,7 +1,7 @@
 import { useI18n, useLocale, useSettings, useSummarize, useTTS, useTranslation } from '@/hooks';
 import type { SummaryLength } from '@/lib/ai';
 import { describeError } from '@/lib/i18n';
-import { detectLanguage, getShortLanguageName, isRTL } from '@/lib/lang';
+import { getShortLanguageName, isRTL } from '@/lib/lang';
 import type {
   LangCode,
   PolishResult,
@@ -116,10 +116,8 @@ export function YoriCard({
   const answerLang = mode === 'polish' ? sourceLang : translation.targetLang;
   const { examples, insights } = getNotes(answer);
 
-  // With automatic translation off, a selection waits in the editor for the user to send it.
-  const waitsForUser =
-    !settingsLoading && !settings.autoTranslate && !answer && !translation.isLoading;
-  const showComposer = isPopup || isEditing || (waitsForUser && !translation.error);
+  // With no answer to show, such as when automatic translation is off, the text waits in the editor.
+  const showComposer = isPopup || isEditing || translation.isIdle;
   const showAnswer = isPopup ? !!answer || translation.isLoading || !!translation.error : true;
 
   const changeMode = (newMode: CardMode) => {
@@ -148,7 +146,10 @@ export function YoriCard({
 
   // What's being read, or couldn't be, belongs to what was showing.
   // biome-ignore lint/correctness/useExhaustiveDependencies: these are the triggers, not inputs.
-  useEffect(() => stop, [text, mode, sourceLang, translation.targetLang, stop]);
+  useEffect(
+    () => stop,
+    [text, mode, sourceLang, translation.targetLang, translation.result, settings.ttsEnabled, stop],
+  );
 
   const isBusy = mode === 'summarize' ? summary.isLoading : translation.isLoading;
 
@@ -191,9 +192,12 @@ export function YoriCard({
   const lookup = useLookup(cardRef, nativeLang, (element) => {
     if (element instanceof HTMLTextAreaElement) return { context: text, contextLang: sourceLang };
     if (element.closest('[data-answer]')) return { context: answerText, contextLang: answerLang };
-    // A note can be in either language, so its own line says more than the answer does.
-    const context = element.textContent ?? '';
-    return { context, contextLang: detectLanguage(context, [sourceLang, answerLang, nativeLang]) };
+    // Notes teach the same language Listen reads, and explain it in the user's own.
+    if (element.closest('[data-phrase]')) return { context: speech.text, contextLang: speech.lang };
+    return {
+      context: element.textContent ?? '',
+      contextLang: element.closest('[data-example]') ? speech.lang : nativeLang,
+    };
   });
 
   if (showSettings) {
@@ -382,7 +386,9 @@ export function YoriCard({
                     >
                       {answer?.pronunciation && isReadingForeign && (
                         <p className="mb-0.5 text-sm leading-normal text-muted-foreground">
-                          <span className="mr-2 font-medium text-foreground/90">{text.trim()}</span>
+                          <span data-phrase className="mr-2 font-medium text-foreground/90">
+                            {text.trim()}
+                          </span>
                           {answer.pronunciation}
                         </p>
                       )}
