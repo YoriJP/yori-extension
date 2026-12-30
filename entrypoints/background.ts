@@ -24,6 +24,7 @@ import {
   type ChromeTtsSpeakMessage,
 } from '@/lib/tts/chrome-tts';
 import { getLocale } from '@/lib/tts/locales';
+import { pickVoice } from '@/lib/tts/voices';
 import type { InterfaceLocale } from '@/lib/types';
 
 const MENU_TITLES: Record<string, MessageKey> = {
@@ -271,6 +272,9 @@ async function speakWithChromeTts(message: ChromeTtsSpeakMessage): Promise<
   if (generation !== speakGeneration) {
     return { ok: true };
   }
+  if (!voice?.voiceName) {
+    return { ok: false, error: `No on-device voice for ${locale}` };
+  }
 
   return new Promise((resolve) => {
     let settled = false;
@@ -289,7 +293,7 @@ async function speakWithChromeTts(message: ChromeTtsSpeakMessage): Promise<
           pitch: 1,
           rate: message.rate,
           volume: message.volume / 100,
-          voiceName: voice?.voiceName,
+          voiceName: voice.voiceName,
           requiredEventTypes: ['end'],
           desiredEventTypes: ['start', 'end', 'interrupted', 'cancelled', 'error'],
           onEvent: (event) => {
@@ -327,37 +331,19 @@ async function selectChromeVoice(
   locale: string,
 ): Promise<ChromeTtsVoice | undefined> {
   const voices = await getChromeVoices(tts);
-  const language = locale.split('-')[0];
-  const candidates = voices.filter((voice) => {
-    if (!voice.lang) return false;
-    // A named voice overrides requiredEventTypes, and without 'end' the speak promise never settles.
-    if (voice.eventTypes && !voice.eventTypes.includes('end')) return false;
-    const voiceLanguage = voice.lang.split('-')[0];
-    return voice.lang === locale || voiceLanguage === language;
-  });
-
-  return candidates.sort((a, b) => scoreChromeVoice(b, locale) - scoreChromeVoice(a, locale))[0];
+  // A named voice overrides requiredEventTypes, and without 'end' the speak promise never settles.
+  const usable = voices.filter((voice) => !voice.eventTypes || voice.eventTypes.includes('end'));
+  return pickVoice(usable, locale, (voice) => ({
+    name: voice.voiceName ?? '',
+    lang: voice.lang ?? '',
+    isRemote: voice.remote ?? false,
+  }));
 }
 
 function getChromeVoices(tts: ChromeTtsApi): Promise<ChromeTtsVoice[]> {
   return new Promise((resolve) => {
     tts.getVoices((voices) => resolve(voices));
   });
-}
-
-function scoreChromeVoice(voice: ChromeTtsVoice, locale: string): number {
-  const language = locale.split('-')[0];
-  const voiceLanguage = voice.lang?.split('-')[0];
-  const name = voice.voiceName?.toLowerCase() || '';
-
-  let score = 0;
-  if (voice.lang === locale) score += 100;
-  if (voiceLanguage === language) score += 50;
-  if (voice.remote) score += 20;
-  if (name.includes('google')) score += 8;
-  if (name.includes('natural') || name.includes('enhanced') || name.includes('premium')) score += 8;
-  if (name.includes('siri') || name.includes('microsoft')) score += 4;
-  return score;
 }
 
 function getChromeTtsApi(): ChromeTtsApi | undefined {

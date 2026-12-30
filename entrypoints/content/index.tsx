@@ -38,6 +38,7 @@ railController = createRailController({
 
 const youtubeController = createYouTubeController({
   onSummarize: () => cardController.showSummarizeCard(),
+  onVideoChange: () => cardController.hideSummarizeCard(),
 });
 
 setThumbClickHandler(({ text, x, y }) => {
@@ -62,12 +63,33 @@ function handleMouseDown(event: MouseEvent) {
   if (!isEventInsideContainer(event)) {
     hideThumb();
     cardController.hideCard();
-    cardController.hideSummarizeCard();
   }
 }
 
+// Keys pressed inside a card reach only the card, which closes itself.
+function handleKeyDown(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || event.isComposing || isEventInsideContainer(event)) return;
+  // The page shouldn't also act on it, such as by closing its own dialog.
+  if (cardController.closeTopCard()) event.stopPropagation();
+}
+
+/** The focused element, looking inside web components, which `activeElement` stops at. */
+function getFocusedElement(): Element | null {
+  let element = document.activeElement;
+  while (element?.shadowRoot?.activeElement) element = element.shadowRoot.activeElement;
+  return element;
+}
+
+/** Also true when a "show password" button has turned the field into a plain text one. */
+function isPasswordField(element: Element | null): boolean {
+  return (
+    element instanceof HTMLInputElement &&
+    (element.type === 'password' || element.autocomplete.includes('password'))
+  );
+}
+
 function getTextFieldSelection(): string {
-  const field = document.activeElement;
+  const field = getFocusedElement();
   if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return '';
   const { selectionStart, selectionEnd, value } = field;
   if (selectionStart === null || selectionEnd === null) return '';
@@ -83,8 +105,9 @@ function handleMessage(
     const mode = message.type === 'polish-selection' ? 'polish' : 'translate';
     const selection = window.getSelection();
     // Selections inside inputs and iframes don't appear in getSelection(), but the context menu captured them.
-    const selectedText =
-      selection?.toString().trim() || getTextFieldSelection() || message.text?.trim() || '';
+    const selectedText = isPasswordField(getFocusedElement())
+      ? ''
+      : selection?.toString().trim() || getTextFieldSelection() || message.text?.trim() || '';
 
     if (!selectedText) {
       // With nothing selected, the shortcut opens Yori to type into, or closes it if it's open.
@@ -166,6 +189,7 @@ export default defineContentScript({
   main(ctx) {
     ctx.addEventListener(document, 'mouseup', handleSelection);
     ctx.addEventListener(document, 'mousedown', handleMouseDown);
+    ctx.addEventListener(document, 'keydown', handleKeyDown, { capture: true });
     browser.runtime.onMessage.addListener(handleMessage);
 
     youtubeController.setup();

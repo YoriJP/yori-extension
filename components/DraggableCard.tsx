@@ -13,6 +13,7 @@ interface DraggableCardProps {
   width: number;
   maxHeight: number;
   onClose?: () => void;
+  onEscape: () => void;
   onOpenSettings?: () => void;
   children: ReactNode;
 }
@@ -24,6 +25,7 @@ export function DraggableCard({
   width,
   maxHeight,
   onClose,
+  onEscape,
   onOpenSettings,
   children,
 }: DraggableCardProps) {
@@ -40,6 +42,10 @@ export function DraggableCard({
     <div
       ref={wrapperRef}
       className="fixed z-2147483647 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.4)] rounded-2xl overflow-hidden border border-border/70 bg-background flex flex-col ring-1 ring-border/30"
+      onKeyDown={(e) => {
+        // Escape while an IME is composing cancels the conversion, not the card.
+        if (e.key === 'Escape' && !e.nativeEvent.isComposing) onEscape();
+      }}
       style={{ left: `${position.x}px`, top: `${position.y}px`, width, maxHeight }}
     >
       <div

@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DiffView } from './DiffView';
+import { ErrorMessage } from './ErrorMessage';
 import { InlineSettings } from './InlineSettings';
 import { SummaryContent } from './SummaryContent';
 import { Button, CopyButton, LanguageSelect, SkeletonLines, Textarea } from './ui';
@@ -34,6 +35,9 @@ function isComposing(e: React.KeyboardEvent): boolean {
 interface YoriCardProps {
   initialText?: string;
   initialMode?: TranslateMode;
+  /** Translate `initialText` right away. Off when it's a restored draft. */
+  translateOnOpen?: boolean;
+  onTextChange?: (text: string) => void;
   onClose?: () => void;
   showCloseButton?: boolean;
   showSettingsIcon?: boolean;
@@ -132,19 +136,19 @@ function SelectionPopover({
         onClose();
       }
     }
-    // Capture at the root so Escape dismisses the popover before the card's own Escape closes the card.
-    function handleKeyDown(event: Event) {
-      if ((event as KeyboardEvent).key === 'Escape') {
+    // Capture at the window so Escape dismisses the popover before anything closes the card, even when
+    // focus is on the page.
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
         event.stopPropagation();
         onClose();
       }
     }
-    const root = containerRef.current?.getRootNode() ?? document;
     document.addEventListener('mousedown', handleClickOutside);
-    root.addEventListener('keydown', handleKeyDown, true);
+    window.addEventListener('keydown', handleKeyDown, true);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
-      root.removeEventListener('keydown', handleKeyDown, true);
+      window.removeEventListener('keydown', handleKeyDown, true);
     };
   }, [onClose]);
 
@@ -308,6 +312,8 @@ function SelectionTrigger({ rect, onTrigger }: { rect: DOMRect; onTrigger: () =>
 export function YoriCard({
   initialText = '',
   initialMode = 'translate',
+  translateOnOpen = true,
+  onTextChange,
   onClose,
   showCloseButton = true,
   showSettingsIcon = true,
@@ -338,6 +344,8 @@ export function YoriCard({
     learningLang: settings.learningLanguage ?? 'en',
     autoTranslate: settings.autoTranslate,
     isReady: isTranslationReady,
+    translateOnOpen,
+    settings,
   });
 
   const {
@@ -368,6 +376,11 @@ export function YoriCard({
 
   const [summarizeText, setSummarizeText] = useState('');
 
+  const typedText = mode === 'summarize' ? summarizeText : translation.text;
+  useEffect(() => {
+    onTextChange?.(typedText);
+  }, [typedText, onTextChange]);
+
   const hasCheckedInitialSettings = useRef(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const summaryMarkdownRef = useRef<HTMLDivElement>(null);
@@ -394,7 +407,8 @@ export function YoriCard({
 
       if (newMode === 'summarize') {
         setSummarizeText(translation.text);
-        translation.clearResults();
+        // Keep a finished translation to come back to, but don't pay for one nobody is waiting on.
+        if (translation.isLoading) translation.clearResults();
         setShowDiff(false);
       } else if (prevMode === 'summarize') {
         translation.setText(summarizeText);
@@ -446,11 +460,8 @@ export function YoriCard({
           translation.translate();
         }
       }
-      if (e.key === 'Escape') {
-        onClose?.();
-      }
     },
-    [translation, onClose],
+    [translation],
   );
 
   const handleSwapLanguages = useCallback(() => {
@@ -661,9 +672,6 @@ export function YoriCard({
                           e.preventDefault();
                           doSummarizeText(summarizeText);
                         }
-                        if (e.key === 'Escape') {
-                          onClose?.();
-                        }
                       }}
                       placeholder={t('card.summarizePlaceholder')}
                       minRows={3}
@@ -691,7 +699,7 @@ export function YoriCard({
 
                   <div className="flex items-center gap-3">
                     <div className="flex-1 h-px bg-border/50" />
-                    <span className="text-xs text-muted-foreground">or</span>
+                    <span className="text-xs text-muted-foreground">{t('common.or')}</span>
                     <div className="flex-1 h-px bg-border/50" />
                   </div>
 
@@ -710,11 +718,15 @@ export function YoriCard({
                 <div className="bg-surface rounded-xl px-4 pt-4 pb-2.5 shadow-sm max-h-[320px] flex flex-col relative animate-in fade-in duration-200">
                   <div className="overflow-y-auto custom-scrollbar flex-1 min-h-0">
                     {summarizeError ? (
-                      <div className="flex flex-col items-center justify-center py-10 gap-2 text-center">
-                        <span className="text-sm text-destructive">
-                          {describeError(summarizeError, t)}
-                        </span>
-                      </div>
+                      <ErrorMessage
+                        error={summarizeError}
+                        onRetry={() =>
+                          summaryContentType === 'text'
+                            ? doSummarizeText(summarizeText)
+                            : doSummarize()
+                        }
+                        onOpenSettings={handleOpenSettings}
+                      />
                     ) : (summaryResult || summaryPartialResult)?.content ? (
                       <SummaryContent
                         ref={summaryMarkdownRef}
@@ -866,11 +878,11 @@ export function YoriCard({
                 <div className="bg-surface rounded-xl px-4 pt-4 pb-2.5 shadow-sm max-h-[220px] flex flex-col animate-in fade-in duration-200">
                   <div data-output-area className="overflow-y-auto custom-scrollbar flex-1 min-h-0">
                     {translation.error ? (
-                      <div className="flex items-center justify-center py-8">
-                        <span className="text-sm text-destructive text-center">
-                          {describeError(translation.error, t)}
-                        </span>
-                      </div>
+                      <ErrorMessage
+                        error={translation.error}
+                        onRetry={() => translation.translate()}
+                        onOpenSettings={handleOpenSettings}
+                      />
                     ) : (
                       <div className="space-y-4">
                         <div className="space-y-2">

@@ -12,6 +12,7 @@ export const ja: Messages = {
   'common.stop': '停止',
   'common.loading': '読み込み中...',
   'common.default': 'デフォルト',
+  'common.or': 'または',
   'common.translate': '翻訳',
   'common.polish': '推敲',
   'common.summarize': '要約',
@@ -160,5 +161,5 @@ export const ja: Messages = {
     'このページは要約できません。通常の Web ページか YouTube 動画でお試しください。',
   'error.refreshToSummarize': 'このページは要約できません。再読み込みしてから再試行してください。',
   'error.speechUnavailable':
-    '音声を再生できません。この言語の音声がブラウザにない可能性があります。',
+    '音声を再生できません。この言語の音声がデバイスにない可能性があります。',
 };

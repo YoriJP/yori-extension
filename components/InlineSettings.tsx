@@ -14,7 +14,7 @@ import {
   getThinkingLabel,
   localeNames,
 } from '@/lib/i18n';
-import { commonLanguages, getLanguageOptions } from '@/lib/lang';
+import { getPrioritizedLanguageOptions } from '@/lib/lang';
 import {
   type RailPrefs,
   changeRailSettings,
@@ -105,9 +105,7 @@ export function InlineSettings({
   const [keyError, setKeyError] = useState<string | null>(null);
   const [customModel, setCustomModel] = useState('');
 
-  const languageOptions = getLanguageOptions(locale).filter((opt) =>
-    commonLanguages.includes(opt.value as LangCode),
-  );
+  const languageOptions = getPrioritizedLanguageOptions(locale);
 
   const providerOptions = Object.entries(getAllProviders()).map(([id, config]) => ({
     value: id,

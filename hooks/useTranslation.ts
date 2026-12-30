@@ -1,6 +1,6 @@
 import { translate } from '@/lib/ai';
 import { calculateTargetLang, detectLanguage, isSameLangFamily } from '@/lib/lang';
-import type { LangCode, TranslateMode, TranslateResult } from '@/lib/types';
+import type { LangCode, Settings, TranslateMode, TranslateResult } from '@/lib/types';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 export interface UseTranslationOptions {
@@ -10,6 +10,9 @@ export interface UseTranslationOptions {
   learningLang: LangCode;
   autoTranslate?: boolean;
   isReady?: boolean;
+  /** Translate `initialText` right away. Off when it's a restored draft. */
+  translateOnOpen?: boolean;
+  settings: Settings;
 }
 
 export interface Translation {
@@ -47,6 +50,8 @@ export interface Translation {
   isContextMode: boolean;
 }
 
+type FinishedTranslation = Awaited<ReturnType<typeof translate>>;
+
 function getOutputText(result: TranslateResult | null): string {
   if (!result) return '';
   if ('translation' in result) return result.translation;
@@ -62,6 +67,8 @@ export function useTranslation({
   learningLang,
   autoTranslate = true,
   isReady = true,
+  translateOnOpen = true,
+  settings,
 }: UseTranslationOptions): Translation {
   const [text, setTextState] = useState(initialText);
   const [mode, setModeState] = useState<TranslateMode>(initialMode);
@@ -88,6 +95,8 @@ export function useTranslation({
   // Request tracking
   const requestIdRef = useRef(0);
   const abortControllerRef = useRef<AbortController | null>(null);
+  // Finished results for the current text, so switching modes back doesn't pay for them again.
+  const finishedRef = useRef(new Map<string, FinishedTranslation>());
   // Track if initial auto-translate has fired (from page selection)
   const hasAutoTranslatedRef = useRef(false);
   // Track previous mode for tab change detection
@@ -117,6 +126,23 @@ export function useTranslation({
     setIsLoading(false);
   }, []);
 
+  // In translate mode, only pass a target when the user picked one. Otherwise translate() derives it
+  // from the saved settings.
+  const requestTarget = mode === 'polish' ? sourceLang : (targetLangOverride ?? undefined);
+  const requestKey = [mode, sourceLang, mode === 'polish' ? sourceLang : targetLang].join('|');
+
+  // The model, style and languages in settings all shape a result.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: settings is the trigger, not an input.
+  useEffect(() => {
+    finishedRef.current.clear();
+  }, [settings]);
+
+  const showFinished = useCallback((output: FinishedTranslation) => {
+    setResult(output.result);
+    setIsWordMode(output.isWordMode);
+    setIsContextMode(output.isContextMode);
+  }, []);
+
   const doTranslate = useCallback(async () => {
     if (!isReady) return;
 
@@ -138,10 +164,6 @@ export function useTranslation({
     setPartialResult(null);
     setResult(null);
 
-    // In translate mode, only pass target when user explicitly overrides it.
-    // Otherwise, allow backend translate() to derive target from persisted settings.
-    const requestTarget = mode === 'polish' ? sourceLang : (targetLangOverride ?? undefined);
-
     try {
       const output = await translate({
         text: trimmedText,
@@ -157,9 +179,8 @@ export function useTranslation({
 
       if (requestId !== requestIdRef.current) return;
 
-      setResult(output.result);
-      setIsWordMode(output.isWordMode);
-      setIsContextMode(output.isContextMode);
+      finishedRef.current.set(requestKey, output);
+      showFinished(output);
       setIsLoading(false);
     } catch (err) {
       if (requestId !== requestIdRef.current) return;
@@ -170,18 +191,20 @@ export function useTranslation({
         setIsLoading(false);
       }
     }
-  }, [isReady, text, mode, sourceLang, targetLangOverride, cancelInFlight]);
+  }, [isReady, text, mode, sourceLang, requestTarget, requestKey, showFinished, cancelInFlight]);
 
   const setText = useCallback(
     (newText: string) => {
+      if (newText === text) return;
       setTextState(newText);
 
-      if (!newText.trim()) {
-        cancelInFlight();
-        setResult(null);
-        setPartialResult(null);
-        return;
-      }
+      // Whatever is showing or on its way belongs to the old text.
+      cancelInFlight();
+      finishedRef.current.clear();
+      setResult(null);
+      setPartialResult(null);
+      setError(null);
+      if (!newText.trim()) return;
 
       setSourceLangOverride(null); // Back to auto-detect
 
@@ -191,7 +214,7 @@ export function useTranslation({
         setTargetLangOverride(null); // Back to auto-calculate
       }
     },
-    [nativeLang, learningLang, detectedLang, cancelInFlight],
+    [text, nativeLang, learningLang, detectedLang, cancelInFlight],
   );
 
   const setSourceLang = useCallback(
@@ -227,13 +250,18 @@ export function useTranslation({
     [targetLangOverride, autoTranslate],
   );
 
-  const setMode = useCallback((newMode: TranslateMode) => {
-    setModeState(newMode);
-    // Clear results when mode changes
-    setResult(null);
-    setPartialResult(null);
-    setError(null);
-  }, []);
+  const setMode = useCallback(
+    (newMode: TranslateMode) => {
+      if (newMode === mode) return;
+      cancelInFlight();
+      setModeState(newMode);
+      // Clear results when mode changes
+      setResult(null);
+      setPartialResult(null);
+      setError(null);
+    },
+    [mode, cancelInFlight],
+  );
 
   const swapLangs = useCallback(() => {
     if (mode === 'polish' || !hasResult) return;
@@ -247,6 +275,7 @@ export function useTranslation({
     setTargetLangOverride(newTarget); // Explicit choice after swap
 
     // Clear old result
+    finishedRef.current.clear();
     setResult(null);
     setPartialResult(null);
   }, [mode, hasResult, sourceLang, targetLang, outputText]);
@@ -260,6 +289,7 @@ export function useTranslation({
 
   const reset = useCallback(() => {
     cancelInFlight();
+    finishedRef.current.clear();
     setTextState('');
     setResult(null);
     setPartialResult(null);
@@ -272,29 +302,29 @@ export function useTranslation({
   // Auto-translate on initial mount when text comes from page selection
   useEffect(() => {
     if (!isReady) return;
-    if (initialText && autoTranslate && !hasAutoTranslatedRef.current) {
+    if (initialText && translateOnOpen && autoTranslate && !hasAutoTranslatedRef.current) {
       hasAutoTranslatedRef.current = true;
       doTranslate();
     }
-  }, [initialText, autoTranslate, doTranslate, isReady]);
+  }, [initialText, translateOnOpen, autoTranslate, doTranslate, isReady]);
 
-  // Auto-translate when mode (tab) changes AND input text already exists
+  // When the mode (tab) changes and there is text, show its finished result or auto-translate
   useEffect(() => {
-    if (!autoTranslate) return;
-
     const prevMode = prevModeRef.current;
     const currentMode = mode;
 
-    // Only auto-translate if:
-    // 1. Mode actually changed (tab switch)
-    // 2. Text exists in input
     if (prevMode !== currentMode && text.trim()) {
-      doTranslate();
+      const finished = finishedRef.current.get(requestKey);
+      if (finished) {
+        showFinished(finished);
+      } else if (autoTranslate) {
+        doTranslate();
+      }
     }
 
     // Update ref for next comparison
     prevModeRef.current = currentMode;
-  }, [mode, text, autoTranslate, doTranslate]);
+  }, [mode, text, requestKey, autoTranslate, doTranslate, showFinished]);
 
   // Auto-translate once per manual language dropdown change, not on later keystrokes.
   useEffect(() => {

@@ -12,6 +12,7 @@ export const zhHant: Messages = {
   'common.stop': '停止',
   'common.loading': '載入中...',
   'common.default': '預設',
+  'common.or': '或',
   'common.translate': '翻譯',
   'common.polish': '潤飾',
   'common.summarize': '摘要',
@@ -150,5 +151,5 @@ export const zhHant: Messages = {
   'error.setupIncomplete': '請先在擴充功能設定中完成設定',
   'error.cannotSummarizePage': '無法摘要這個頁面。請改用一般網頁或 YouTube 影片。',
   'error.refreshToSummarize': '無法摘要這個頁面。請重新整理後再試一次。',
-  'error.speechUnavailable': '無法播放語音。你的瀏覽器可能沒有這個語言的語音。',
+  'error.speechUnavailable': '無法播放語音。你的裝置可能沒有這個語言的語音。',
 };

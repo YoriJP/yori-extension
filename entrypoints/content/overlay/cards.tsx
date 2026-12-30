@@ -33,6 +33,8 @@ export interface CardController {
   hideCard: () => void;
   showSummarizeCard: () => void;
   hideSummarizeCard: () => void;
+  /** Closes the translation if it's open, otherwise the summary. False when neither is open. */
+  closeTopCard: () => boolean;
   isCardOpen: () => boolean;
   isSummarizeCardOpen: () => boolean;
 }
@@ -62,11 +64,6 @@ export function createCardController({
     }
   };
 
-  const openSettings = () => {
-    hideCard();
-    onOpenOptions();
-  };
-
   const showCard = (text: string, x: number, y: number, mode: TranslateMode = 'translate') => {
     const inner = getInnerContainer();
 
@@ -86,13 +83,14 @@ export function createCardController({
             width={TRANSLATE_CARD_WIDTH}
             maxHeight={TRANSLATE_CARD_MAX_HEIGHT}
             onClose={hideCard}
-            onOpenSettings={openSettings}
+            onEscape={closeTopCard}
+            onOpenSettings={onOpenOptions}
           >
             <YoriCard
               initialText={text}
               initialMode={mode}
               onClose={hideCard}
-              onOpenSettings={openSettings}
+              onOpenSettings={onOpenOptions}
               showCloseButton={false}
               showSettingsIcon={false}
             />
@@ -143,6 +141,7 @@ export function createCardController({
             width={SUMMARIZE_CARD_WIDTH}
             maxHeight={SUMMARIZE_CARD_MAX_HEIGHT}
             onClose={hideSummarizeCard}
+            onEscape={closeTopCard}
           >
             <SummarizeCard onClose={hideSummarizeCard} />
           </DraggableCard>
@@ -156,11 +155,19 @@ export function createCardController({
   const isSummarizeCardOpen = () =>
     Boolean(getInnerContainer().querySelector(`#${SUMMARIZE_CARD_WRAPPER_ID}`));
 
+  const closeTopCard = () => {
+    if (isCardOpen()) hideCard();
+    else if (isSummarizeCardOpen()) hideSummarizeCard();
+    else return false;
+    return true;
+  };
+
   return {
     showCard,
     hideCard,
     showSummarizeCard,
     hideSummarizeCard,
+    closeTopCard,
     isCardOpen,
     isSummarizeCardOpen,
   };

@@ -11,10 +11,13 @@ export interface YouTubeController {
 
 export interface YouTubeControllerOptions {
   onSummarize: () => void;
+  /** YouTube navigates in-page, so a summary would outlive its video. */
+  onVideoChange: () => void;
 }
 
 export function createYouTubeController({
   onSummarize,
+  onVideoChange,
 }: YouTubeControllerOptions): YouTubeController {
   let ytButtonRoot: ReactDOM.Root | null = null;
   let observer: MutationObserver | null = null;
@@ -119,6 +122,7 @@ export function createYouTubeController({
         lastVideoId = nextVideoId;
         clearPendingTimeouts();
         removeYouTubeButton();
+        onVideoChange();
       }
     }
 

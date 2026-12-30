@@ -10,6 +10,7 @@ export const en = {
   'common.stop': 'Stop',
   'common.loading': 'Loading...',
   'common.default': 'Default',
+  'common.or': 'or',
   'common.translate': 'Translate',
   'common.polish': 'Polish',
   'common.summarize': 'Summarize',
@@ -152,5 +153,5 @@ export const en = {
   'error.cannotSummarizePage': "Can't summarize this page. Try a regular webpage or YouTube video.",
   'error.refreshToSummarize': "Can't summarize this page. Please refresh and try again.",
   'error.speechUnavailable':
-    'Could not play speech. Your browser may have no voice for this language.',
+    'Could not play speech. Your device may have no voice for this language.',
 } satisfies Record<string, string>;
